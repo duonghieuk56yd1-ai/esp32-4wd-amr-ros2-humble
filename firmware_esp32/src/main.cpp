@@ -30,6 +30,32 @@ constexpr const char* kLidarName = "?";
 
 bool g_config_ok = false;
 
+// Lý do lần rớt/không vào được Wi-Fi gần nhất (ghi từ task sự kiện Wi-Fi, đọc ở loop)
+volatile uint8_t g_wifi_fail_reason = 0;
+
+void onWifiDisconnected(arduino_event_id_t, arduino_event_info_t info) {
+  g_wifi_fail_reason = info.wifi_sta_disconnected.reason;
+}
+
+// Gợi ý cho người mới: mã lỗi Wi-Fi của ESP-IDF -> nguyên nhân hay gặp
+const char* wifiReasonHint(uint8_t reason) {
+  switch (reason) {
+    case WIFI_REASON_NO_AP_FOUND:
+      return "khong thay mang: sai ten WIFI_SSID, mang chi phat 5 GHz, hoac qua xa";
+    case WIFI_REASON_AUTH_FAIL:
+    case WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT:
+    case WIFI_REASON_HANDSHAKE_TIMEOUT:
+    case WIFI_REASON_AUTH_EXPIRE:
+    case WIFI_REASON_MIC_FAILURE:
+      return "thay mang nhung bi tu choi: thuong la sai WIFI_PASSWORD";
+    case WIFI_REASON_ASSOC_FAIL:
+    case WIFI_REASON_ASSOC_TOOMANY:
+      return "router tu choi ket noi: qua nhieu thiet bi, hoac loc dia chi MAC";
+    default:
+      return "xem bang 'Neu sai' Buoi 02";
+  }
+}
+
 void ledWrite(bool on) {
 #if PIN_STATUS_LED >= 0
   digitalWrite(PIN_STATUS_LED, on ? HIGH : LOW);
@@ -117,6 +143,7 @@ void setup() {
   WiFi.mode(WIFI_STA);
   WiFi.setSleep(false);
   WiFi.setAutoReconnect(true);
+  WiFi.onEvent(onWifiDisconnected, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   APP_LOG("MAIN", "Ket noi Wi-Fi \"%s\" | agent %s:%d | LiDAR UDP -> %s:%d", WIFI_SSID, AGENT_IP,
           AGENT_PORT, AGENT_IP, LIDAR_UDP_PORT);
@@ -146,6 +173,13 @@ void loop() {
   // thời gian một lần kết nối + DHCP bình thường để không cắt ngang nó).
   static uint32_t wifi_down_since_ms = 0;
   static bool wifi_down = false;
+  static uint32_t last_wifi_hint_ms = 0;
+  if (WiFi.status() != WL_CONNECTED && g_wifi_fail_reason != 0 &&
+      now - last_wifi_hint_ms >= 5000) {
+    last_wifi_hint_ms = now;
+    const uint8_t reason = g_wifi_fail_reason;
+    APP_LOG("WIFI", "Chua vao duoc \"%s\" (ma %u): %s", WIFI_SSID, reason, wifiReasonHint(reason));
+  }
   if (WiFi.status() != WL_CONNECTED) {
     if (!wifi_down) {
       wifi_down = true;
