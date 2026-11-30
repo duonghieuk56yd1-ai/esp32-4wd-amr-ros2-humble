@@ -351,6 +351,12 @@ nmcli device wifi hotspot ifname wlo1 band bg ssid AMR-NET password amr12345
 Cách 1: cài **VS Code** và extension **PlatformIO IDE** (có giao diện). Cách 2: dòng lệnh như dưới đây.
 Tài liệu này dùng dòng lệnh.
 
+> **Đã cài VS Code + extension PlatformIO IDE?** Extension đã cài PlatformIO vào `~/.platformio/penv`,
+> nên **bỏ qua** 2 lệnh tải và chạy `get-platformio.py`. Vẫn làm **mọi bước còn lại** (thêm PATH, luật
+> udev, nhóm `dialout`, gỡ `brltty`, đăng xuất/đăng nhập). Trong VS Code, mở thư mục
+> `firmware_esp32` (File → Open Folder); các nút ✓ Build, → Upload, 🔌 Serial Monitor ở thanh dưới
+> cùng tương đương `pio run`, `pio run -t upload`, `pio device monitor`.
+
 Công cụ cần thiết:
 
 ```bash
