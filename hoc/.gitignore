@@ -1,0 +1,6 @@
+# Thông tin Wi-Fi thật của bạn: KHÔNG đẩy lên GitHub
+wifi_local.h
+# Thư mục build của PlatformIO trong từng bài
+.pio/
+.vscode/
+__pycache__/

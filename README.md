@@ -9,6 +9,10 @@ Tài liệu này đi theo đúng thứ tự làm việc: **mua linh kiện → �
 nạp firmware → Bước 1 → Bước 2 → Bước 3 → Bước 4**. Làm lần lượt, mỗi bước đều có cách kiểm tra
 "đã đúng chưa" trước khi sang bước sau.
 
+> **Muốn hiểu từ gốc thay vì chỉ chạy lệnh?** Thư mục [hoc/](hoc/) có **11 bài học**, mỗi bài một
+> mục tiêu: nháy LED → `millis()` → Wi-Fi → UDP → ROS 2 cơ bản → node Python → micro-ROS gửi/nhận →
+> encoder → URDF → ghép lại thành dự án này.
+>
 > **Mới có board ESP32 và laptop, chưa có linh kiện khác?** Bắt đầu với
 > [docs/GIAI_DOAN_1_ESP32_LAPTOP.md](docs/GIAI_DOAN_1_ESP32_LAPTOP.md): hướng dẫn từng bước có giải
 > thích (micro-ROS Agent là gì, đọc log Serial, kiểm tra topic, giả lập encoder bằng 2 sợi dây, thử
@@ -718,6 +722,8 @@ esp32-4wd-amr-ros2-humble/
 │   ├── amr_lidar_bridge/           # UDP 8889 → /scan
 │   └── amr_bringup/                # bringup · slam · navigation · calibrate_odom
 │   (ros2_ws/README.md: chi tiết launch, tham số Nav2/SLAM)
+├── hoc/                            # 11 bài học từng bước (mỗi bài một mục tiêu, có code mẫu)
+├── docs/GIAI_DOAN_1_ESP32_LAPTOP.md  # chạy dự án khi mới có ESP32 + laptop
 └── .github/workflows/ci.yml
 ```
 
