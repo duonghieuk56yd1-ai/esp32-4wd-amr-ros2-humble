@@ -54,7 +54,7 @@ Bạn sẽ gặp lại từng topic này ở các buổi sau, và tự kiểm tr
 
 ```
 esp32-4wd-amr-ros2-humble/
-├── firmware_esp32/            ← CHẠY TRÊN ESP32 (Buổi 02, 03, 06, 07, 09)
+├── firmware_esp32/            ← CHẠY TRÊN ESP32 (Buổi 02, 03, 07, 08, 10)
 │   ├── platformio.ini            cấu hình build: board, thư viện micro-ROS, LiDAR
 │   ├── include/                  3 file cấu hình bạn sẽ sửa:
 │   │   ├── secrets.h               Wi-Fi, IP laptop (điền vào secrets_local.h)
@@ -66,10 +66,11 @@ esp32-4wd-amr-ros2-humble/
 ├── ros2_ws/                   ← CHẠY TRÊN LAPTOP ("workspace" ROS 2)
 │   └── src/
 │       ├── amr_description/      mô hình 3D của xe (URDF) + cấu hình RViz     (Buổi 04)
-│       ├── amr_lidar_bridge/     nhận gói LiDAR UDP 8889, phát ra /scan        (Buổi 09)
-│       └── amr_bringup/          các lệnh khởi động + cấu hình SLAM, Nav2      (Buổi 03, 10, 11)
+│       ├── amr_lidar_bridge/     nhận gói LiDAR UDP 8889, phát ra /scan        (Buổi 10)
+│       └── amr_bringup/          các lệnh khởi động + cấu hình SLAM, Nav2      (Buổi 03, 11, 12)
 │
-├── buoi/                      ← lộ trình bạn đang đọc
+├── buoi/                      ← lộ trình bạn đang đọc + 4 phụ lục (mua linh kiện, kỹ năng,
+│                                 đọc hiểu mã nguồn, từ điển thuật ngữ)
 ├── hoc/                       ← bài tập nhỏ tách rời (tuỳ chọn)
 └── README.md                  ← cẩm nang tra cứu đầy đủ
 ```
@@ -83,7 +84,7 @@ các gói đó ở đâu, để `ros2 launch amr_bringup ...` tìm thấy chúng
 | Phần mềm | Vai trò trong dự án |
 |---|---|
 | **ROS 2 Humble Desktop** | nền tảng: topic, TF, RViz, các công cụ `ros2 ...` |
-| **Nav2**, **slam_toolbox** | tự dẫn đường; vẽ bản đồ (Buổi 10, 11) |
+| **slam_toolbox**, **Nav2** | vẽ bản đồ (Buổi 11); tự dẫn đường (Buổi 12) |
 | **teleop_twist_keyboard** | lái robot bằng bàn phím |
 | **xacro**, **joint_state_publisher_gui** | dựng và xem mô hình 3D |
 | **micro-ROS Agent** | "phiên dịch" để ESP32 tham gia ROS 2. Không có gói cài sẵn cho Humble, nên build từ mã nguồn trong workspace |
@@ -92,34 +93,118 @@ các gói đó ở đâu, để `ros2 launch amr_bringup ...` tìm thấy chúng
 
 ## 4. Làm
 
-Các lệnh dài nằm trong [README chính, mục 4](../README.md#4-cài-phần-mềm-trên-laptop-ubuntu-2204).
-Ở đây giải thích **từng nhóm lệnh làm gì**; bạn chạy theo đúng thứ tự.
+Mọi lệnh dưới đây chạy trong **terminal** (`Ctrl+Alt+T`). Mỗi khối là **một lệnh**: chép, dán
+(`Ctrl+Shift+V`), Enter, chờ chạy xong rồi mới sang khối tiếp theo. Lệnh có `sudo` sẽ hỏi mật khẩu
+của bạn; **khi gõ mật khẩu không hiện dấu gì**, cứ gõ rồi Enter. Hỏi `[Y/n]` thì gõ `Y` rồi Enter.
 
-### 4.1. Cài ROS 2 Humble — README mục 4.1
+Chưa quen terminal: đọc [Phụ lục B, mục B.1](phu_luc_b_ky_nang_co_ban.md#b1-terminal-linux) trước.
 
-Ba nhóm lệnh:
+### 4.1. Cài ROS 2 Humble
 
-1. **Locale UTF-8**: ROS cần hệ thống hiểu ký tự Unicode.
-2. **Thêm kho phần mềm của ROS**: Ubuntu mặc định không biết ROS ở đâu; gói `ros2-apt-source` thêm
-   địa chỉ kho và khoá xác thực.
-3. **`sudo apt upgrade` rồi `sudo apt install ros-humble-desktop ros-dev-tools`**. Bắt buộc
-   `upgrade` trước, vì trên Ubuntu 22.04 mới cài, bỏ bước này có thể làm hệ thống gỡ nhầm gói quan
-   trọng.
+**a) Bật bảng mã UTF-8.** ROS cần hệ thống hiểu ký tự Unicode.
 
-Dòng `echo "source /opt/ros/humble/setup.bash" >> ~/.bashrc` làm cho **mọi terminal mới tự nạp ROS**.
-Mở terminal mới và kiểm tra:
+```bash
+sudo apt update && sudo apt install locales
+```
+
+```bash
+sudo locale-gen en_US en_US.UTF-8
+```
+
+```bash
+sudo update-locale LC_ALL=en_US.UTF-8 LANG=en_US.UTF-8
+```
+
+```bash
+export LANG=en_US.UTF-8
+```
+
+**b) Thêm kho phần mềm của ROS.** Ubuntu mặc định không biết tải ROS ở đâu. Gói `ros2-apt-source` thêm
+địa chỉ kho và khoá xác thực.
+
+```bash
+sudo apt install software-properties-common
+```
+
+```bash
+sudo add-apt-repository universe
+```
+
+```bash
+sudo apt update && sudo apt install curl -y
+```
+
+Ba lệnh sau phải chạy **trong cùng một terminal**: lệnh đầu lưu số phiên bản vào một biến, hai lệnh
+sau dùng biến đó.
+
+```bash
+export ROS_APT_SOURCE_VERSION=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/ros-infrastructure/ros-apt-source/releases/latest | awk -F/ '{print $NF}')
+```
+
+```bash
+curl -L -o /tmp/ros2-apt-source.deb "https://github.com/ros-infrastructure/ros-apt-source/releases/download/${ROS_APT_SOURCE_VERSION}/ros2-apt-source_${ROS_APT_SOURCE_VERSION}.$(. /etc/os-release && echo ${UBUNTU_CODENAME:-${VERSION_CODENAME}})_all.deb"
+```
+
+```bash
+sudo dpkg -i /tmp/ros2-apt-source.deb
+```
+
+**c) Cập nhật hệ thống rồi cài ROS 2.** **Bắt buộc `upgrade` trước**: trên Ubuntu 22.04 mới cài, bỏ
+bước này có thể làm hệ thống gỡ nhầm gói quan trọng (`systemd`, `udev`).
+
+```bash
+sudo apt update
+```
+
+```bash
+sudo apt upgrade
+```
+
+`ros-humble-desktop` gồm ROS 2, RViz và các công cụ cơ bản; `ros-dev-tools` gồm `colcon`, `rosdep`,
+`vcs`. Khoảng 2–3 GB, mất 10–30 phút tuỳ mạng:
+
+```bash
+sudo apt install ros-humble-desktop ros-dev-tools
+```
+
+**d) Cho mọi terminal mới tự nạp ROS.** Lệnh đầu thêm một dòng vào cuối file `~/.bashrc` (file tự chạy
+mỗi khi mở terminal); lệnh sau nạp ngay cho terminal hiện tại.
+
+```bash
+echo "source /opt/ros/humble/setup.bash" >> ~/.bashrc
+```
+
+```bash
+source ~/.bashrc
+```
+
+**Kiểm tra** (mở một terminal **mới**):
 
 ```bash
 printenv ROS_DISTRO
 ```
 
-Phải in `humble`.
+Phải in `humble`. Thử thêm ROS chạy được chưa: `ros2 run demo_nodes_cpp talker` in
+`Publishing: 'Hello World: 1'`... (dừng bằng `Ctrl+C`).
 
-### 4.2. Cài Nav2, SLAM và công cụ — README mục 4.2
+### 4.2. Cài Nav2, SLAM và công cụ
 
-Một lệnh `sudo apt install ...` duy nhất. Khoảng 1 GB.
+```bash
+sudo apt install ros-humble-navigation2 ros-humble-nav2-bringup ros-humble-slam-toolbox ros-humble-teleop-twist-keyboard ros-humble-xacro ros-humble-joint-state-publisher-gui ros-humble-tf2-tools git
+```
 
-### 4.3. Tải dự án và build workspace — README mục 4.3
+| Gói | Dùng ở |
+|---|---|
+| `ros-humble-navigation2`, `ros-humble-nav2-bringup` | Nav2 tự dẫn đường (Buổi 12) |
+| `ros-humble-slam-toolbox` | vẽ bản đồ (Buổi 11) |
+| `ros-humble-teleop-twist-keyboard` | lái bằng bàn phím (Buổi 03, 08) |
+| `ros-humble-xacro`, `ros-humble-joint-state-publisher-gui` | dựng và xem mô hình 3D (Buổi 04) |
+| `ros-humble-tf2-tools` | vẽ cây TF ra file PDF (Buổi 03) |
+| `git` | tải mã nguồn |
+
+### 4.3. Tải dự án và build workspace
+
+**a) Tải mã nguồn** về thư mục nhà:
 
 ```bash
 cd ~
@@ -129,23 +214,28 @@ cd ~
 git clone -b claude/sweet-einstein-i4f24j https://github.com/duonghieuk56yd1-ai/esp32-4wd-amr-ros2-humble.git
 ```
 
+`-b claude/sweet-einstein-i4f24j` chọn đúng nhánh có đủ tài liệu này. Đã clone từ trước thì thay hai
+lệnh trên bằng `cd ~/esp32-4wd-amr-ros2-humble && git pull`.
+
 ```bash
 cd ~/esp32-4wd-amr-ros2-humble/ros2_ws
 ```
 
-Tải mã nguồn micro-ROS Agent vào `src/`. File `micro_ros_agent.repos` ghi sẵn cần tải những gì:
+**b) Tải mã nguồn micro-ROS Agent** vào `src/`. Humble không có gói Agent cài sẵn, nên phải build từ mã
+nguồn. File `micro_ros_agent.repos` ghi sẵn cần tải những gì:
 
 ```bash
 vcs import src < micro_ros_agent.repos
 ```
 
-**rosdep** đọc file `package.xml` của mọi gói, tìm xem còn thiếu thư viện nào, rồi cài giúp:
+**c) Cài thư viện còn thiếu.** **rosdep** đọc file `package.xml` của mọi gói, tìm xem còn thiếu thư viện
+nào rồi cài giúp.
 
 ```bash
 sudo rosdep init
 ```
 
-(Nếu báo `already exists` là đã làm rồi, bỏ qua.)
+(Báo `already exists` là đã làm rồi, bỏ qua.)
 
 ```bash
 rosdep update
@@ -155,19 +245,19 @@ rosdep update
 rosdep install --from-paths src --ignore-src -r -y
 ```
 
-**Build** (lần đầu 3–5 phút, do phải build micro-ROS Agent):
+**d) Build.** Lần đầu 3–5 phút, chủ yếu do build micro-ROS Agent:
 
 ```bash
 colcon build --symlink-install
 ```
 
-`--symlink-install`: file Python, launch và cấu hình được **liên kết** thay vì sao chép, nên sửa xong
-không cần build lại.
+`--symlink-install`: file Python, launch và cấu hình được **liên kết** thay vì sao chép, nên sau này sửa
+chúng không cần build lại.
 
 Kết quả đúng: `Summary: N packages finished`. Dòng `1 package had stderr output: amr_lidar_bridge`
-là cảnh báo vô hại của setuptools, không phải lỗi.
+là cảnh báo vô hại của công cụ đóng gói Python, không phải lỗi.
 
-Cho mọi terminal mới tự nạp workspace:
+**e) Cho mọi terminal mới tự nạp workspace:**
 
 ```bash
 echo "source ~/esp32-4wd-amr-ros2-humble/ros2_ws/install/setup.bash" >> ~/.bashrc
@@ -177,7 +267,19 @@ echo "source ~/esp32-4wd-amr-ros2-humble/ros2_ws/install/setup.bash" >> ~/.bashr
 source ~/.bashrc
 ```
 
-### 4.4. Mở tường lửa — README mục 4.4
+**Kiểm tra:**
+
+```bash
+ros2 pkg list | grep -E "amr_|micro_ros_agent"
+```
+
+Phải in đủ 4 dòng: `amr_bringup`, `amr_description`, `amr_lidar_bridge`, `micro_ros_agent`.
+
+> Build micro-ROS Agent lỗi mãi? Có thể dùng **Docker** thay thế: `sudo apt install docker.io`, rồi
+> `sudo usermod -aG docker $USER`, đăng xuất và đăng nhập lại. `bringup.launch.py` tự chạy Agent bằng
+> Docker khi không tìm thấy gói `micro_ros_agent`.
+
+### 4.4. Mở tường lửa cho cổng 8888 và 8889
 
 ```bash
 sudo ufw allow 8888/udp comment 'micro-ROS agent'
@@ -187,19 +289,125 @@ sudo ufw allow 8888/udp comment 'micro-ROS agent'
 sudo ufw allow 8889/udp comment 'AMR LiDAR'
 ```
 
-Vì sao: ESP32 **tự gửi tới** laptop. Tường lửa mặc định chặn gói tin lạ đi vào, ESP32 vẫn tưởng là đã
-gửi xong (UDP không báo nhận), còn laptop không thấy gì.
+```bash
+sudo ufw status
+```
 
-### 4.5. Wi-Fi cho robot — README mục 4.5
+Vì sao: ESP32 **tự gửi tới** laptop. Tường lửa chặn gói tin lạ đi vào; khi đó ESP32 vẫn tưởng đã gửi
+xong (UDP không báo nhận), còn laptop không thấy gì. `ufw status` báo `inactive` (tường lửa đang tắt)
+thì luật chỉ được lưu lại; vẫn nên chạy, để sau này bật tường lửa không bị chặn.
 
-Đọc kỹ và **tắt chế độ tiết kiệm điện Wi-Fi của laptop**. Khi bật, card Wi-Fi "ngủ" giữa các gói,
-làm gói tin tới trễ 100–300 ms. ESP32 coi im lặng quá 0,5 giây là mất kết nối và **ngắt motor**, nên
-robot sẽ chạy giật cục.
+### 4.5. Wi-Fi cho robot
 
-### 4.6. Cài PlatformIO — README mục 4.6
+**Quy tắc chọn mạng:**
 
-Gồm cài PlatformIO, quyền dùng cổng USB (nhóm `dialout`), và gỡ `brltty` (phần mềm hỗ trợ khiếm
-thị trên Ubuntu 22.04, hay "chiếm" cổng USB của ESP32). **Đăng xuất rồi đăng nhập lại** sau bước này.
+* ESP32 chỉ dùng Wi-Fi **2,4 GHz**.
+* Không dùng mạng **"Khách/Guest"** hay mạng có trang đăng nhập (quán cà phê, trường học): chúng chặn
+  các thiết bị nói chuyện với nhau.
+* Laptop và ESP32 phải ở **cùng một mạng**.
+
+**Tắt tiết kiệm điện Wi-Fi của laptop.** Khi bật, card Wi-Fi "ngủ" giữa các gói, làm gói tin tới trễ
+100–300 ms. ESP32 coi im lặng quá 0,5 giây là mất kết nối và **ngắt motor**, nên robot sẽ chạy giật cục.
+
+Xem tên card Wi-Fi (dòng `Interface`, thường là `wlo1` hoặc `wlp2s0`):
+
+```bash
+iw dev
+```
+
+Tắt ngay (thay `wlo1` bằng tên card của bạn):
+
+```bash
+sudo iw dev wlo1 set power_save off
+```
+
+Tắt vĩnh viễn (giữ nguyên sau khi khởi động lại máy):
+
+```bash
+printf '[connection]\nwifi.powersave = 2\n' | sudo tee /etc/NetworkManager/conf.d/wifi-powersave-off.conf
+```
+
+```bash
+sudo systemctl restart NetworkManager
+```
+
+Kiểm tra: `iw dev wlo1 get power_save` phải in `Power save: off`.
+
+**Không có router?** Cho laptop phát Wi-Fi 2,4 GHz (`band bg`). Khi đó IP của laptop là **10.42.0.1**
+(dùng làm `AGENT_IP` ở Buổi 02), và card Wi-Fi thường không vừa phát vừa bắt mạng khác:
+
+```bash
+nmcli device wifi hotspot ifname wlo1 band bg ssid AMR-NET password amr12345
+```
+
+### 4.6. Cài PlatformIO (biên dịch và nạp firmware)
+
+Cách 1: cài **VS Code** và extension **PlatformIO IDE** (có giao diện). Cách 2: dòng lệnh như dưới đây.
+Tài liệu này dùng dòng lệnh.
+
+Công cụ cần thiết:
+
+```bash
+sudo apt install -y python3-venv python3-pip git cmake curl
+```
+
+Tải và chạy bộ cài chính thức của PlatformIO:
+
+```bash
+curl -fsSL -o /tmp/get-platformio.py https://raw.githubusercontent.com/platformio/platformio-core-installer/master/get-platformio.py
+```
+
+```bash
+python3 /tmp/get-platformio.py
+```
+
+Cho terminal biết lệnh `pio` nằm ở đâu:
+
+```bash
+echo 'export PATH="$PATH:$HOME/.platformio/penv/bin"' >> ~/.bashrc
+```
+
+```bash
+source ~/.bashrc
+```
+
+**Quyền dùng cổng USB.** Ubuntu mặc định không cho người dùng thường ghi vào cổng USB-Serial của ESP32.
+Lệnh đầu cài luật udev của PlatformIO; lệnh sau nạp lại luật:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/platformio/platformio-core/develop/platformio/assets/system/99-platformio-udev.rules | sudo tee /etc/udev/rules.d/99-platformio-udev.rules
+```
+
+```bash
+sudo udevadm control --reload-rules && sudo udevadm trigger
+```
+
+Thêm bạn vào nhóm được dùng cổng USB:
+
+```bash
+sudo usermod -a -G dialout,plugdev $USER
+```
+
+Gỡ `brltty` (phần mềm hỗ trợ khiếm thị của Ubuntu 22.04, hay "chiếm" cổng USB của các board dùng chip
+CH340):
+
+```bash
+sudo apt remove -y brltty
+```
+
+**Đăng xuất rồi đăng nhập lại** (hoặc khởi động lại máy) để quyền mới có hiệu lực.
+
+**Kiểm tra:**
+
+```bash
+pio --version
+```
+
+```bash
+groups
+```
+
+`pio --version` in số phiên bản; `groups` có chữ `dialout`.
 
 ### 4.7. Chạy 82 test tự động
 
@@ -245,9 +453,9 @@ pio test -e native
 
 | Hiện tượng | Cách sửa |
 |---|---|
-| `apt` báo `Unable to locate package ros-humble-...` | Chưa thêm kho ROS (4.1 nhóm 2) hoặc chưa `sudo apt update` |
+| `apt` báo `Unable to locate package ros-humble-...` | Chưa thêm kho ROS (mục 4.1 b) hoặc chưa `sudo apt update` |
 | `rosdep install` báo thiếu khoá | Chạy lại `rosdep update` |
-| `colcon build` lỗi ở `micro_ros_agent` | Thiếu Internet khi build (nó tải thêm Micro-XRCE-DDS); chạy lại `colcon build`. Không được thì dùng Docker cho Agent (ghi chú cuối README 4.3) |
+| `colcon build` lỗi ở `micro_ros_agent` | Thiếu Internet khi build (nó tải thêm Micro-XRCE-DDS); chạy lại `colcon build`. Không được thì dùng Docker cho Agent (ghi chú cuối mục 4.3) |
 | `ros2 launch amr_bringup ...` báo `package not found` | Terminal chưa `source install/setup.bash` |
 | `pio: command not found` | Chưa thêm PATH ở 4.6; mở terminal mới |
 

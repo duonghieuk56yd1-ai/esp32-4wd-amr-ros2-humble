@@ -52,13 +52,13 @@ tránh chân "nguy hiểm" của ESP32 (chân flash, chân quyết định chế
 
 | Nhóm | Ví dụ | Dùng ở buổi |
 |---|---|---|
-| 1. Chọn LiDAR | `#define LIDAR_YDLIDAR_X2` | 09 |
-| 2. Cơ khí & encoder | `WHEEL_RADIUS_M 0.0325f`, `ENCODER_PPR 374`, `*_INVERTED` | 06, 08 |
-| 3. Giới hạn tốc độ | `MAX_LINEAR_VEL_MPS 0.40f` | 07 |
-| 4. PID | `PID_KP`, `PID_KI` | 07 |
-| 5. An toàn | `FAILSAFE_TIMEOUT_MS 500`, `CMD_VEL_TIMEOUT_MS 500` | 03, 07 |
+| 1. Chọn LiDAR | `#define LIDAR_YDLIDAR_X2` | 10 |
+| 2. Cơ khí & encoder | `WHEEL_RADIUS_M 0.0325f`, `ENCODER_PPR 374`, `*_INVERTED` | 07, 09 |
+| 3. Giới hạn tốc độ | `MAX_LINEAR_VEL_MPS 0.40f` | 08 |
+| 4. PID | `PID_KP`, `PID_KI` | 08 |
+| 5. An toàn | `FAILSAFE_TIMEOUT_MS 500`, `CMD_VEL_TIMEOUT_MS 500` | 03, 08 |
 | 6. ROS 2 | tên node `esp32_base`, tên topic, tên joint | 03 |
-| 7. LiDAR → UDP | cổng 8889, `LIDAR_ANGLE_CLOCKWISE` | 09 |
+| 7. LiDAR → UDP | cổng 8889, `LIDAR_ANGLE_CLOCKWISE` | 10 |
 
 Mỗi lần sửa một trong 3 file này, **phải nạp lại** firmware thì ESP32 mới biết.
 
@@ -86,7 +86,7 @@ Mỗi lần sửa một trong 3 file này, **phải nạp lại** firmware thì 
 | `agent`, `link` | đã kết nối Agent chưa; bao lâu từ gói tin cuối của laptop | `ON`, dưới ~100 ms |
 | `state` | trạng thái lái: `FAILSAFE` (khoá), `IDLE` (đứng), `RUN` (đang chạy), `FAULT` (lỗi) | xem Buổi 03 |
 | `cmd=(v,w)` | lệnh `/cmd_vel` đang nhận: m/s, rad/s | |
-| `wL=đo/đặt` | tốc độ bánh trái **đo được** / **mong muốn** (rad/s) | đo bám theo đặt (Buổi 07) |
+| `wL=đo/đặt` | tốc độ bánh trái **đo được** / **mong muốn** (rad/s) | đo bám theo đặt (Buổi 08) |
 | `duty` | công suất PWM đang cấp cho mỗi motor (−1…+1) | |
 | `tick` | số đếm encoder mỗi bánh | tăng khi bánh lăn tới |
 | `encErr` | số lần encoder bị nhiễu, mất cạnh | 0 |
@@ -132,7 +132,7 @@ Tên Wi-Fi phân biệt chữ HOA/thường.
 ### 4.3. Chọn LiDAR
 
 Mở `include/robot_config.h`, nhóm 1. Mặc định là YDLIDAR X2. Nếu bạn định mua Camsense X1, thêm `//`
-trước dòng X2 và xoá `//` trước dòng X1. Chưa biết thì cứ để mặc định, Buổi 09 sửa sau.
+trước dòng X2 và xoá `//` trước dòng X1. Chưa biết thì cứ để mặc định, Buổi 10 sửa sau.
 
 ### 4.4. Build
 

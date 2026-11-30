@@ -1,4 +1,4 @@
-# Buổi 05 — Hệ thống nguồn an toàn
+# Buổi 06 — Hệ thống nguồn an toàn
 
 ## 1. Mục tiêu
 
@@ -10,11 +10,14 @@
 
 ## 2. Chuẩn bị
 
+* Xong Buổi 05: khung xe đã lắp, pin và các mạch đã có chỗ đặt.
 * Pin LiPo 3S + **sạc cân bằng** (đã sạc đầy), còi báo pin yếu
-* 2 mạch Buck (hạ áp), cầu chì 5 A + đế, công tắc ≥ 5 A, giắc XT60
+* 2 mạch Buck (hạ áp), cầu chì 5 A + đế, công tắc ≥ 5 A, giắc XT60 khớp với giắc của pin
+* 4 cút nối nhanh **Wago 221-5** (5 lỗ) hoặc cầu đấu vít nhiều cực
 * Tụ hoá 470 µF/25 V, 1000 µF/10 V, 100 µF/10 V
-* Dây AWG20 (đường nguồn), dây nhỏ (tín hiệu)
-* **Đồng hồ vạn năng** (bắt buộc), mỏ hàn, băng keo cách điện hoặc ống co nhiệt
+* Dây silicone AWG18–20 đỏ và đen (đường nguồn), dây dupont (tín hiệu), ống co nhiệt
+* **Đồng hồ vạn năng** (bắt buộc), mỏ hàn (nên ≥ 60 W cho giắc XT60). Chưa quen đo và hàn: đọc
+  [Phụ lục B](phu_luc_b_ky_nang_co_ban.md) trước.
 * **Chưa** nối driver, motor, encoder, LiDAR trong buổi này
 
 ## 3. Hiểu dự án
@@ -61,14 +64,53 @@ chừng.
 
 ## 4. Làm
 
-### 4.1. Lắp nhánh chính (chưa nối tải)
+### 4.1. Làm đường nguồn chính (chưa nối tải)
 
-Pin → giắc XT60 → cầu chì → công tắc → điểm chia 3 nhánh (A, B, C) → đầu vào Buck #1 và Buck #2.
-Mọi GND về **một điểm chung**.
+**Luôn rút pin ra khi hàn hoặc đấu dây.** Trong buổi này, pin chỉ cắm vào ở bước 4.1.7.
 
-**Kiểm tra trước khi cắm pin** (đồng hồ thang đo điện trở hoặc thang kêu "bíp"):
+Sơ đồ đi dây thực tế:
 
-* Giữa (+) và GND của nhánh chính: **không được kêu bíp** (không chập).
+```
+ PIN ══XT60══ đỏ ──[cầu chì 5 A]──[công tắc]── đỏ ──► ┌ cút +12 V ┐──► (A) để sẵn cho TB6612 VM
+                                                      │  Wago 5   │──► (B) Buck #1 IN+
+                                                      └───────────┘──► (C) Buck #2 IN+
+           ══XT60══ đen ────────────────────────────► ┌ cút GND   ┐──► Buck #1 IN−
+                                                      │  2 Wago 5 │──► Buck #2 IN−
+                                                      │ nối nhau  │──► để sẵn: TB6612 GND,
+                                                      └───────────┘    ESP32 GND, LiDAR GND, 2 encoder GND
+```
+
+1. **Hàn giắc XT60** (phía xe, khớp với giắc của pin). Đọc ký hiệu **+** và **−** đúc trên nhựa giắc:
+   dây **đỏ** vào cực **+**, dây **đen** vào cực **−**.
+   * Luồn **ống co nhiệt vào dây trước** khi hàn.
+   * Trong lúc hàn, cắm giắc đang hàn vào một giắc XT60 **rời, không nối gì** (mua dư một cặp): nhựa
+     nóng mềm ra, có giắc đối diện giữ thì chân không bị lệch. **Không** dùng giắc trên pin cho việc
+     này: dây đang hàn sẽ có điện, chạm nhau là chập pin.
+   * Mỏ hàn khoảng 350–380 °C: chân XT60 to, hút nhiệt nhiều.
+2. **Dây đỏ** đi qua **đế cầu chì** rồi tới **công tắc**, sau đó vào **cút +12 V** (1 cút Wago 5 lỗ).
+   Lắp cầu chì 5 A vào đế.
+3. **Dây đen** đi thẳng tới **cút GND**: 2 cút Wago 5 lỗ nối với nhau bằng một đoạn dây đen ngắn, cho
+   đủ chỗ cắm. Đây là **điểm GND chung "hình sao"**: mọi dây GND của mọi khối đều đi **riêng một sợi**
+   về đây, không nối nối tiếp từ khối này sang khối khác.
+4. Từ cút +12 V kéo **3 dây đỏ riêng**: (A) để sẵn tới chỗ đặt TB6612 (nối ở Buổi 07), (B) tới **IN+**
+   của Buck #1, (C) tới **IN+** của Buck #2.
+5. Từ cút GND kéo dây đen tới **IN−** của Buck #1 và **IN−** của Buck #2.
+6. **Kiểm tra trước khi cắm pin** (đồng hồ vạn năng, thang **thông mạch**, có tiếng "bíp"):
+
+   | Đo giữa | Công tắc | Phải |
+   |---|---|---|
+   | Chân + của XT60 và cút +12 V | BẬT | **Bíp** (thông) |
+   | Chân + của XT60 và cút +12 V | TẮT | **Không** bíp |
+   | Cút +12 V và cút GND | BẬT | **Không** bíp. Bíp là đang **chập**: tìm và sửa trước khi đi tiếp |
+   | Chân − của XT60 và cút GND | bất kỳ | **Bíp** |
+
+7. Tắt công tắc, cắm pin. Đo áp (thang **V DC**) giữa cút +12 V và cút GND: **0 V**. Bật công tắc:
+   **11,1–12,6 V** (đúng bằng áp pin). Tắt công tắc.
+
+Đầu ra của mỗi mạch Buck có OUT+ và OUT−. Trên các mạch hạ áp thông dụng (LM2596, Mini-360), **OUT−
+và IN− là một** (nối sẵn trên mạch); kiểm tra bằng thang thông mạch: đo giữa IN− và OUT− phải **bíp**. Các khối dùng 5 V và 3,3 V lấy dây GND ở **OUT− của mạch cấp điện
+cho nó**, và dòng của chúng tự về điểm chung qua dây IN−. Còn dây GND của **motor** (TB6612) thì đi
+thẳng về cút GND. Như vậy **dòng lớn của motor không chạy chung dây** với ESP32.
 
 ### 4.2. Chỉnh 2 mạch Buck (CHƯA nối ESP32)
 
@@ -87,13 +129,14 @@ Mọi GND về **một điểm chung**.
 
 * 1000 µF/10 V ở đầu ra Buck #1 (chân **dài** là +, vạch trắng trên thân là −)
 * 100 µF/10 V ở đầu ra Buck #2
-* 470 µF/25 V để dành cho chân VM của driver (Buổi 06)
+* 470 µF/25 V để dành cho chân VM của driver (Buổi 07)
 
 Tụ hoá cắm **ngược cực** có thể phồng hoặc nổ. Kiểm tra kỹ.
 
 ### 4.4. Cấp nguồn cho ESP32 bằng pin
 
-1. Nối Buck #1 **5 V → chân VIN** của ESP32, GND → GND.
+1. Nối **OUT+** của Buck #1 (5 V) → chân **VIN** của ESP32, **OUT−** của Buck #1 → chân **GND** của
+   ESP32 (dây dupont cái cắm vào chân ESP32; đầu kia hàn hoặc bắt vít vào mạch Buck).
 2. **Tuyệt đối không** nối 5 V vào chân **3V3**.
 3. Bật công tắc. LED ESP32 nháy, rồi sau vài giây nháy chậm.
 4. Trên laptop chạy `ros2 launch amr_bringup bringup.launch.py`. LED phải **sáng liên tục**: robot
@@ -124,4 +167,4 @@ chắc board của bạn có diode này, chỉ cắm USB khi **tắt công tắc
 
 Áp Buck #1, Buck #2, áp pin khi đầy.
 
-**Buổi sau:** [Buổi 06 — Motor và encoder](buoi06_motor_encoder.md)
+**Buổi sau:** [Buổi 07 — Motor và encoder](buoi07_motor_encoder.md)

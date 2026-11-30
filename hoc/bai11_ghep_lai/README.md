@@ -25,7 +25,7 @@ không còn file nào trong dự án là "hộp đen".
 |---|---|---|
 | `firmware_esp32/src/main.cpp` | Bài 1, 2: LED, `millis()`, Serial | Khởi tạo các task FreeRTOS |
 | `firmware_esp32/include/secrets.h` | Bài 3: tách mật khẩu | – |
-| `firmware_esp32/src/microros_task.cpp` | Bài 3, 7, 8: Wi-Fi, publisher, subscriber, ping Agent | Transport UDP tự viết; kết nối lại không cần khởi động lại; đồng bộ giờ |
+| `firmware_esp32/src/microros_task.cpp` | Bài 3, 7, 8: Wi-Fi, publisher, subscriber, ping Agent | Bọc hàm đọc UDP làm nhịp tim; kết nối lại không cần khởi động lại; đồng bộ giờ |
 | `firmware_esp32/src/encoders.cpp` | Bài 9: ngắt, bảng giải mã | Đọc thanh ghi GPIO trực tiếp |
 | `firmware_esp32/src/control_task.cpp` | Bài 2, 8: vòng lặp định kỳ, dùng lệnh `/cmd_vel` | **PID**, **odometry**, FAILSAFE / FAULT |
 | `firmware_esp32/src/lidar_task.cpp` | Bài 4: gửi gói UDP | Đọc LiDAR qua UART, đóng gói nhị phân |

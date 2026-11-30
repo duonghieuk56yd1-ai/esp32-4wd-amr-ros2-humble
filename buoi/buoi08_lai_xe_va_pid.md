@@ -1,4 +1,4 @@
-# Buổi 07 — Lái xe bằng bàn phím: động học và PID
+# Buổi 08 — Lái xe bằng bàn phím: động học và PID
 
 ## 1. Mục tiêu
 
@@ -9,7 +9,7 @@
 
 ## 2. Chuẩn bị
 
-* Xong Buổi 06: chiều motor và encoder đã đúng.
+* Xong Buổi 07: chiều motor và encoder đã đúng.
 * Sàn trống khoảng 2 × 2 m, xa cầu thang và mép bàn.
 * Pin đầy. Laptop ở gần (Wi-Fi tốt).
 
@@ -56,7 +56,7 @@ thảm, xe nặng hay nhẹ. Vì vậy không thể "đặt duty 0,3 là xong". 
   là thành phần **chính** cho motor có hộp số.
 * **D** (`PID_KD` = 0): encoder đo tốc độ khá nhiễu, D sẽ khuếch đại nhiễu, nên dự án để 0.
 * **Chống tích luỹ quá đà (anti-windup):** khi duty đã chạm tối đa mà vẫn chưa đủ (lên dốc, kẹt),
-  phần I ngừng cộng dồn. Nếu không, lúc hết kẹt xe sẽ vọt ga. Có 16 unit test cho PID
+  phần I ngừng cộng dồn. Nếu không, lúc hết kẹt xe sẽ vọt ga. Có 15 unit test cho PID
   (`firmware_esp32/test/test_pid/`).
 
 Vòng PID chạy **50 lần/giây** (`CONTROL_LOOP_HZ`), trong task ưu tiên cao nhất (Buổi 02).
@@ -139,8 +139,8 @@ Giữ `i` cho xe chạy chậm, rồi **tắt Wi-Fi laptop** (biểu tượng m�
 | Hiện tượng | Cách sửa |
 |---|---|
 | Xe chạy giật cục | Phải **giữ** phím; Wi-Fi yếu (xem `link=` trong `[STAT]`); tiết kiệm điện Wi-Fi laptop chưa tắt |
-| Xe đi thẳng nhưng lệch sang một bên | PID chưa bám (xem 4.2); hoặc odometry sai (Buổi 08) |
-| ESP32 reset khi tăng tốc | Brownout: xem lại nguồn (Buổi 05), pin yếu |
+| Xe đi thẳng nhưng lệch sang một bên | PID chưa bám (xem 4.2); hoặc odometry sai (Buổi 09) |
+| ESP32 reset khi tăng tốc | Brownout: xem lại nguồn (Buổi 06), pin yếu |
 | `FAILSAFE` liên tục dù Wi-Fi bật | RSSI quá yếu (< −75 dBm); laptop quá xa |
 | Quay tại chỗ quá nhanh, khó điều khiển | Nhấn `z` vài lần, hoặc chạy teleop với `-p turn:=0.5` |
 
@@ -150,4 +150,4 @@ Giữ `i` cho xe chạy chậm, rồi **tắt Wi-Fi laptop** (biểu tượng m�
 
 Các giá trị PID cuối cùng nếu đã sửa; tốc độ tối đa xe chạy ổn.
 
-**Buổi sau:** [Buổi 08 — Hiệu chỉnh odometry](buoi08_hieu_chinh_odometry.md)
+**Buổi sau:** [Buổi 09 — Hiệu chỉnh odometry](buoi09_hieu_chinh_odometry.md)

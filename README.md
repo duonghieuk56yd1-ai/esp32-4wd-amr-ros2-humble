@@ -9,10 +9,13 @@ Tài liệu này đi theo đúng thứ tự làm việc: **mua linh kiện → �
 nạp firmware → Bước 1 → Bước 2 → Bước 3 → Bước 4**. Làm lần lượt, mỗi bước đều có cách kiểm tra
 "đã đúng chưa" trước khi sang bước sau.
 
-> **Bắt đầu từ đây → [Lộ trình 12 buổi](buoi/README.md)**: đi từ board ESP32 trơn tới robot tự vẽ
+> **Bắt đầu từ đây → [Lộ trình 13 buổi](buoi/README.md)**: đi từ board ESP32 trơn tới robot tự vẽ
 > bản đồ và tự dẫn đường. Mỗi buổi làm một phần của **chính dự án này**, giải thích đúng những file
-> và tham số đang dùng, có kết quả cần thấy, bảng xử lý lỗi và sổ tay ghi số liệu. Cẩm nang dưới đây
-> là phần **tra cứu** cho các buổi đó.
+> và tham số đang dùng, có kết quả cần thấy, bảng xử lý lỗi và sổ tay ghi số liệu. Kèm 4 phụ lục:
+> [mua linh kiện](buoi/phu_luc_a_mua_linh_kien.md), [kỹ năng cơ bản](buoi/phu_luc_b_ky_nang_co_ban.md)
+> (terminal, đo, hàn), [đọc hiểu mã nguồn](buoi/phu_luc_c_doc_hieu_ma_nguon.md),
+> [từ điển thuật ngữ](buoi/phu_luc_d_tu_dien_thuat_ngu.md). Cẩm nang dưới đây là phần **tra cứu** cho
+> các buổi đó.
 >
 > Tuỳ chọn: [hoc/](hoc/) gồm 11 bài tập nhỏ tách rời (nháy LED, UDP, micro-ROS...) để hiểu sâu từng
 > khái niệm; [docs/GIAI_DOAN_1_ESP32_LAPTOP.md](docs/GIAI_DOAN_1_ESP32_LAPTOP.md) là bản gọn của
@@ -722,7 +725,7 @@ esp32-4wd-amr-ros2-humble/
 │   ├── amr_lidar_bridge/           # UDP 8889 → /scan
 │   └── amr_bringup/                # bringup · slam · navigation · calibrate_odom
 │   (ros2_ws/README.md: chi tiết launch, tham số Nav2/SLAM)
-├── buoi/                           # LỘ TRÌNH 12 BUỔI: chạy toàn bộ dự án, hiểu từng phần
+├── buoi/                           # LỘ TRÌNH 13 BUỔI + 4 phụ lục: chạy toàn bộ dự án, hiểu từng phần
 ├── hoc/                            # 11 bài tập nhỏ tách rời (tuỳ chọn)
 ├── docs/GIAI_DOAN_1_ESP32_LAPTOP.md  # chạy dự án khi mới có ESP32 + laptop
 └── .github/workflows/ci.yml

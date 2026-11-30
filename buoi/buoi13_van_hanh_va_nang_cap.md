@@ -1,4 +1,4 @@
-# Buổi 12 — Vận hành hằng ngày, dò lỗi có hệ thống, hướng nâng cấp
+# Buổi 13 — Vận hành hằng ngày, dò lỗi có hệ thống, hướng nâng cấp
 
 ## 1. Mục tiêu
 
@@ -38,15 +38,15 @@ chắn hỏng theo, nên sửa tầng trên trước chỉ mất thời gian.
 
 | Tầng | Kiểm tra | Đúng | Buổi |
 |---|---|---|---|
-| 1. Nguồn | đo áp pin, 5 V, 3,3 V | 11–12,6 V / 5,0 V / 3,3 V | 05 |
+| 1. Nguồn | đo áp pin, 5 V, 3,3 V | 11–12,6 V / 5,0 V / 3,3 V | 06 |
 | 2. ESP32 + Wi-Fi | LED; `[STAT] wifi=OK rssi=` | LED không nháy nhanh; RSSI > −70 | 02 |
 | 3. Kết nối laptop | `[STAT] agent=ON link=` | `ON`, link < 100 ms | 03 |
-| 4. Topic | `ros2 topic hz /odom` / `/scan` | ~30 Hz / 5–7 Hz | 03, 09 |
-| 5. Cây TF | `ros2 run tf2_tools view_frames` | liền mạch (thêm `map` khi chạy SLAM/Nav2) | 03, 10 |
-| 6. Chuyển động | `[STAT] state=` `wL=đo/đặt` | `RUN`, đo bám đặt | 06, 07 |
-| 7. Độ chính xác | đi 1 m, quay 5 vòng | sai < 2 cm, < 10° | 08 |
-| 8. LiDAR | vật phía trước hiện phía trước | đúng hướng | 09 |
-| 9. Bản đồ / định vị | chấm LiDAR trùng tường | trùng | 10, 11 |
+| 4. Topic | `ros2 topic hz /odom` / `/scan` | ~30 Hz / 5–7 Hz | 03, 10 |
+| 5. Cây TF | `ros2 run tf2_tools view_frames` | liền mạch (thêm `map` khi chạy SLAM/Nav2) | 03, 11 |
+| 6. Chuyển động | `[STAT] state=` `wL=đo/đặt` | `RUN`, đo bám đặt | 07, 08 |
+| 7. Độ chính xác | đi 1 m, quay 5 vòng | sai < 2 cm, < 10° | 09 |
+| 8. LiDAR | vật phía trước hiện phía trước | đúng hướng | 10 |
+| 9. Bản đồ / định vị | chấm LiDAR trùng tường | trùng | 11, 12 |
 
 **Bảng tra lỗi đầy đủ:** [README mục 10](../README.md#10-xử-lý-sự-cố).
 
@@ -69,11 +69,12 @@ terminal.
 | Phần | Buổi | Hiểu được |
 |---|---|---|
 | Kiến trúc ESP32 ↔ laptop qua Wi-Fi | 01–03 | micro-ROS, Agent, topic, TF, FreeRTOS 3 task |
-| An toàn | 03, 05, 07 | FAILSAFE, FAULT, timeout lệnh, sơ đồ nguồn chống brownout |
+| An toàn | 03, 06, 08 | FAILSAFE, FAULT, timeout lệnh, sơ đồ nguồn chống brownout |
 | Mô hình robot | 04 | URDF/xacro, các con số phải khớp firmware |
-| Truyền động | 06–07 | TB6612, PWM, encoder ×4, động học vi sai, PID |
-| Đo lường | 08–09 | odometry và hiệu chỉnh, LiDAR → `/scan` |
-| Tự hành | 10–11 | SLAM, `map → odom`, AMCL, costmap, planner, controller |
+| Cơ khí | 05 | 3 điều kiện hình học (đồng trục, nằm ngang, LiDAR thoáng), trọng tâm, vị trí anten |
+| Truyền động | 07–08 | TB6612, PWM, encoder ×4, động học vi sai, PID |
+| Đo lường | 09–10 | odometry và hiệu chỉnh, LiDAR → `/scan` |
+| Tự hành | 11–12 | SLAM, `map → odom`, AMCL, costmap, planner, controller |
 
 Đến đây, mỗi file trong repo đều đã xuất hiện ít nhất một lần trong lộ trình. Khi muốn sửa gì, bạn đã
 biết nó nằm ở đâu và ảnh hưởng tới phần nào.

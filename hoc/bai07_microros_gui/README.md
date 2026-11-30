@@ -183,7 +183,9 @@ gửi `/odom` cũng y như vậy, chỉ là phiếu `Odometry` nhiều ô hơn.
 
 * `firmware_esp32/src/microros_task.cpp` là **phiên bản đầy đủ** của bài này: cùng `rclc_support_init`,
   `rclc_node_init_default` (node `esp32_base`), nhưng tạo nhiều publisher (`/odom`, `/joint_states`,
-  `/tf`), dùng transport Wi-Fi tự viết, và có máy trạng thái kết nối lại mà **không cần khởi động
-  lại** ESP32.
+  `/tf`), tự bật Wi-Fi rồi khai báo địa chỉ Agent cho transport Wi-Fi của thư viện (thay vì gọi
+  `set_microros_wifi_transports`), **bọc hàm đọc UDP** để mọi gói nhận được từ Agent đều tính là
+  "nhịp tim", và có máy trạng thái kết nối lại mà **không cần khởi động lại** ESP32. Đọc giải thích
+  từng phần ở [Phụ lục C](../../buoi/phu_luc_c_doc_hieu_ma_nguon.md#srcmicroros_taskcpp--kết-nối-ros-2).
 * `ros2 launch amr_bringup bringup.launch.py` tự chạy Agent giúp bạn: đó là lệnh của terminal 1 bài
   này, được gói vào launch file.

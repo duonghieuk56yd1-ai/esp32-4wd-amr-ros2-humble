@@ -1,4 +1,4 @@
-# Buổi 08 — Hiệu chỉnh odometry
+# Buổi 09 — Hiệu chỉnh odometry
 
 ## 1. Mục tiêu
 
@@ -9,7 +9,7 @@
 
 ## 2. Chuẩn bị
 
-* Xong Buổi 07: lái được trên sàn.
+* Xong Buổi 08: lái được trên sàn.
 * Sàn phẳng, **cùng loại sàn sẽ chạy SLAM** (thảm và gạch cho kết quả khác nhau).
 * Thước dây ≥ 1,5 m, băng dính để đánh dấu.
 
@@ -138,7 +138,7 @@ cd ~/esp32-4wd-amr-ros2-humble/ros2_ws && colcon test --packages-select amr_brin
 |---|---|
 | Công cụ báo `Chưa nhận đủ /odom` | Bringup chưa chạy; ESP32 chưa kết nối (LED phải sáng liên tục) |
 | Mỗi lần đo ra một số khác nhau nhiều | Bánh trượt: đi chậm hơn; sàn bụi; lốp mòn |
-| Đi thẳng mà xe lệch hẳn sang một bên | Một bánh trượt hoặc PID một bên chưa bám (Buổi 07); bánh lắp lệch |
+| Đi thẳng mà xe lệch hẳn sang một bên | Một bánh trượt hoặc PID một bên chưa bám (Buổi 08); bánh lắp lệch |
 | Quay tại chỗ mà xe "trôi" khỏi chỗ | Bánh mắt trâu kẹt; trọng tâm lệch |
 | Kết quả L lớn hơn thước đo vài mm | Bình thường: L hiệu dụng của lốp cao su thường khác số đo |
 
@@ -146,4 +146,4 @@ cd ~/esp32-4wd-amr-ros2-humble/ros2_ws && colcon test --packages-select amr_brin
 
 `WHEEL_RADIUS_M`, `WHEEL_SEPARATION_M` sau hiệu chỉnh; loại sàn đã đo.
 
-**Hết giai đoạn B.** Khi có LiDAR: [Buổi 09 — LiDAR](buoi09_lidar.md)
+**Hết giai đoạn B.** Khi có LiDAR: [Buổi 10 — LiDAR](buoi10_lidar.md)

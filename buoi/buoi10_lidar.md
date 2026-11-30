@@ -1,4 +1,4 @@
-# Buổi 09 — LiDAR: từ tia laser tới `/scan`
+# Buổi 10 — LiDAR: từ tia laser tới `/scan`
 
 ## 1. Mục tiêu
 
@@ -9,7 +9,7 @@
 
 ## 2. Chuẩn bị
 
-* Xong Buổi 08.
+* Xong Buổi 09.
 * LiDAR YDLIDAR X2/X2L hoặc Camsense X1.
 * Bảng nối dây: [README mục 3.4](../README.md#34-lidar--esp32-serial2-115200-baud).
 
@@ -62,8 +62,8 @@ lại. Hai tham số trong `robot_config.h`:
 
 ### 4.1. Lắp và đấu dây (tắt công tắc)
 
-Gắn LiDAR trên nóc, **dấu 0° (thường là phía có cáp, hoặc mũi tên in trên vỏ) hướng về phía trước
-xe**, càng thẳng càng tốt.
+LiDAR đã gắn ở Buổi 05: chính giữa tầng trên, **hướng 0° quay về phía trước xe** theo hình vẽ trong
+tài liệu của hãng. Lắp lệch một chút không sao, bước 4.4 sẽ đo và bù bằng phần mềm.
 
 | LiDAR | Nối tới |
 |---|---|
@@ -130,7 +130,7 @@ Mỗi lần sửa thì nạp lại firmware và thử lại cả 2 bước.
 ### 4.5. Cập nhật vị trí LiDAR trong mô hình
 
 Đo lại trên xe thật **độ cao tia laser** và **khoảng cách LiDAR tới trục bánh**. Sửa `lidar_height`,
-`lidar_x` trong xacro nếu khác Buổi 04. SLAM dùng chính hai số này để đặt từng tia vào bản đồ.
+`lidar_x` trong xacro nếu khác Buổi 05. SLAM dùng chính hai số này để đặt từng tia vào bản đồ.
 
 ## 5. Kiểm tra cuối buổi
 
@@ -140,7 +140,7 @@ Mỗi lần sửa thì nạp lại firmware và thử lại cả 2 bước.
 - [ ] Khoảng cách 1 m đo trên RViz khớp thực tế
 - [ ] Lái xe quay chậm: tường trên RViz **đứng yên**, không "trôi" theo xe
 
-Mục cuối là kiểm tra tổng hợp: nếu tường trôi theo khi xe quay, hoặc odometry góc sai (Buổi 08), hoặc
+Mục cuối là kiểm tra tổng hợp: nếu tường trôi theo khi xe quay, hoặc odometry góc sai (Buổi 09), hoặc
 hướng LiDAR sai (4.4).
 
 ## 6. Nếu sai
@@ -157,4 +157,4 @@ hướng LiDAR sai (4.4).
 
 `LIDAR_ANGLE_CLOCKWISE`, `LIDAR_YAW_OFFSET_DEG`, `lidar_height`, `lidar_x` cuối cùng.
 
-**Buổi sau:** [Buổi 10 — Vẽ bản đồ bằng SLAM](buoi10_slam_ve_ban_do.md)
+**Buổi sau:** [Buổi 11 — Vẽ bản đồ bằng SLAM](buoi11_slam_ve_ban_do.md)

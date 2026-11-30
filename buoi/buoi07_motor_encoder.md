@@ -1,4 +1,4 @@
-# Buổi 06 — Motor, driver TB6612 và encoder
+# Buổi 07 — Motor, driver TB6612 và encoder
 
 ## 1. Mục tiêu
 
@@ -9,7 +9,7 @@
 
 ## 2. Chuẩn bị
 
-* Xong Buổi 05 (nguồn đã chỉnh, đã đo).
+* Xong Buổi 06 (nguồn đã chỉnh, đã đo).
 * Driver TB6612FNG, 2 motor JGA25-370 có encoder, 2 bánh, tụ 470 µF/25 V, 2 tụ gốm 100 nF.
 * **Kê robot** lên hộp sao cho 2 bánh **không chạm đất** suốt buổi này.
 * Bảng nối dây: [README mục 3](../README.md#3-bảng-nối-dây-chi-tiết).
@@ -157,15 +157,14 @@ Thử lệnh **lùi** (`x: -0.1`) và **quay tại chỗ** (`"{angular: {z: 1.0}
 |---|---|
 | Motor không quay, không FAULT | VM không có điện (đo 12 V ở chân VM); STBY chưa nối GPIO 13 |
 | `FAULT ... khong quay` | Kẹt bánh; dây encoder tuột; VM không có điện |
-| ESP32 reset khi motor chạy (`Brownout`) | Sai sơ đồ nguồn (Buổi 05): ESP32 lấy điện chung motor; thiếu tụ; pin yếu |
+| ESP32 reset khi motor chạy (`Brownout`) | Sai sơ đồ nguồn (Buổi 06): ESP32 lấy điện chung motor; thiếu tụ; pin yếu |
 | `encErr` tăng khi motor chạy | Nhiễu: thiếu tụ 100 nF ở motor; dây encoder chạy sát dây motor (tách xa hoặc xoắn đôi) |
-| Một bánh quay nhanh hơn bánh kia rõ rệt | Bình thường lúc đầu (motor không giống hệt nhau). PID sẽ bù ở Buổi 07 |
+| Một bánh quay nhanh hơn bánh kia rõ rệt | Bình thường lúc đầu (motor không giống hệt nhau). PID sẽ bù ở Buổi 08 |
 | Motor kêu rít | Tần số PWM thấp: kiểm tra `MOTOR_PWM_FREQ_HZ` trong `pinout.h` là 20000 |
 
 ## 7. Ghi vào sổ tay
 
 `MOTOR_LEFT_INVERTED`, `MOTOR_RIGHT_INVERTED`, `ENCODER_LEFT_INVERTED`, `ENCODER_RIGHT_INVERTED`; số
-tick đo được cho 1 vòng bánh. Đo lại **bán kính bánh** và **khoảng cách 2 bánh** trên xe thật; nếu
-khác Buổi 04 thì sửa lại cả xacro lẫn `robot_config.h`.
+tick đo được cho 1 vòng bánh.
 
-**Buổi sau:** [Buổi 07 — Lái xe và PID](buoi07_lai_xe_va_pid.md)
+**Buổi sau:** [Buổi 08 — Lái xe và PID](buoi08_lai_xe_va_pid.md)
