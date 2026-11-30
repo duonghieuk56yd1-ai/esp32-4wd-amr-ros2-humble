@@ -309,10 +309,16 @@ thì luật chỉ được lưu lại; vẫn nên chạy, để sau này bật t
 **Tắt tiết kiệm điện Wi-Fi của laptop.** Khi bật, card Wi-Fi "ngủ" giữa các gói, làm gói tin tới trễ
 100–300 ms. ESP32 coi im lặng quá 0,5 giây là mất kết nối và **ngắt motor**, nên robot sẽ chạy giật cục.
 
-Xem tên card Wi-Fi (dòng `Interface`, thường là `wlo1` hoặc `wlp2s0`):
+Cài công cụ `iw` (Ubuntu cài mặc định có thể chưa có, báo `iw: command not found`):
 
 ```bash
-iw dev
+sudo apt install iw
+```
+
+Xem tên card Wi-Fi (dòng có `TYPE` là `wifi`, thường là `wlo1` hoặc `wlp2s0`):
+
+```bash
+nmcli device
 ```
 
 Tắt ngay (thay `wlo1` bằng tên card của bạn):
@@ -340,10 +346,47 @@ Kiểm tra: `iw dev wlo1 get power_save` phải in `Power save: off`.
 nmcli device wifi hotspot ifname wlo1 band bg ssid AMR-NET password amr12345
 ```
 
+**Dùng 4G phát từ điện thoại?** Được. Điện thoại làm cục phát Wi-Fi, ESP32 và laptop cùng vào mạng
+đó. Dữ liệu robot (`/odom`, `/cmd_vel`, LiDAR) chỉ đi **ESP32 ↔ điện thoại ↔ laptop**, không ra
+Internet, nên **gần như không tốn dung lượng 4G**. Cần làm đủ 5 việc:
+
+1. **Bật băng tần 2,4 GHz** (ESP32 không thấy 5 GHz).
+   * iPhone: Cài đặt → Điểm truy cập cá nhân → bật **Tối đa hoá tương thích**.
+   * Android: Điểm phát sóng → Băng tần AP → **2,4 GHz** (tên mục khác nhau tuỳ hãng).
+2. **Đặt tên Wi-Fi không dấu, không khoảng trắng**, ví dụ `robot01`. iPhone lấy tên máy làm tên Wi-Fi
+   (kiểu `iPhone của Hiếu`, có dấu và dấu nháy cong), rất dễ gõ sai. Đổi ở Cài đặt → Cài đặt chung →
+   Giới thiệu → Tên.
+3. **Cho laptop vào Wi-Fi điện thoại rồi mới xem IP laptop** (Buổi 02, mục lấy IP). Đổi mạng là IP đổi
+   theo. Dải thường gặp: Android `192.168.43.x` hoặc `10.x.x.x`; iPhone `172.20.10.x`. Điền tên Wi-Fi,
+   mật khẩu, IP này vào `secrets_local.h` (Buổi 02), rồi **nạp lại firmware** mỗi khi đổi mạng.
+4. **Giữ điểm phát luôn bật**: iPhone hay tự tắt điểm phát khi khoá màn hình lâu, nên lúc chạy robot
+   để mở sẵn màn hình Điểm truy cập cá nhân. Cắm sạc điện thoại, và để điện thoại **gần chỗ robot chạy**
+   (sóng điện thoại yếu hơn router).
+5. **Vẫn tắt tiết kiệm điện Wi-Fi của laptop** như trên.
+
+> **Đừng cài phần mềm qua 4G.** Buổi này tải vài GB (ROS 2, Nav2, micro-ROS, PlatformIO). Cài bằng
+> Wi-Fi nhà/trường; chỉ dùng 4G lúc chạy robot.
+
+Một số máy Android bật **cách ly thiết bị**: các máy cùng vào điểm phát không thấy nhau. Dấu hiệu:
+ESP32 có `Wi-Fi OK` nhưng chờ Agent mãi, dù IP đúng và tường lửa đã mở. Thử từ laptop (IP ESP32 lấy
+trong log Serial ở Buổi 02):
+
+```bash
+ping IP-cua-ESP32
+```
+
+Không có trả lời thì đổi sang điện thoại khác hoặc dùng router.
+
 ### 4.6. Cài PlatformIO (biên dịch và nạp firmware)
 
 Cách 1: cài **VS Code** và extension **PlatformIO IDE** (có giao diện). Cách 2: dòng lệnh như dưới đây.
 Tài liệu này dùng dòng lệnh.
+
+> **Đã cài VS Code + extension PlatformIO IDE?** Extension đã cài PlatformIO vào `~/.platformio/penv`,
+> nên **bỏ qua** 2 lệnh tải và chạy `get-platformio.py`. Vẫn làm **mọi bước còn lại** (thêm PATH, luật
+> udev, nhóm `dialout`, gỡ `brltty`, đăng xuất/đăng nhập). Trong VS Code, mở thư mục
+> `firmware_esp32` (File → Open Folder); các nút ✓ Build, → Upload, 🔌 Serial Monitor ở thanh dưới
+> cùng tương đương `pio run`, `pio run -t upload`, `pio device monitor`.
 
 Công cụ cần thiết:
 
@@ -458,6 +501,8 @@ pio test -e native
 | `colcon build` lỗi ở `micro_ros_agent` | Thiếu Internet khi build (nó tải thêm Micro-XRCE-DDS); chạy lại `colcon build`. Không được thì dùng Docker cho Agent (ghi chú cuối mục 4.3) |
 | `ros2 launch amr_bringup ...` báo `package not found` | Terminal chưa `source install/setup.bash` |
 | `pio: command not found` | Chưa thêm PATH ở 4.6; mở terminal mới |
+| Dùng 4G điện thoại: ESP32 không thấy Wi-Fi | Điểm phát đang ở 5 GHz: bật **Tối đa hoá tương thích** (iPhone) / băng tần **2,4 GHz** (Android) |
+| Dùng 4G điện thoại: có `Wi-Fi OK` nhưng chờ Agent mãi | IP laptop đã đổi (xem lại, nạp lại firmware); hoặc điện thoại cách ly thiết bị (`ping` IP ESP32 không trả lời) |
 
 ## 7. Ghi vào sổ tay
 
