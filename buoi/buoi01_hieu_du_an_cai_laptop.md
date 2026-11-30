@@ -309,10 +309,16 @@ thì luật chỉ được lưu lại; vẫn nên chạy, để sau này bật t
 **Tắt tiết kiệm điện Wi-Fi của laptop.** Khi bật, card Wi-Fi "ngủ" giữa các gói, làm gói tin tới trễ
 100–300 ms. ESP32 coi im lặng quá 0,5 giây là mất kết nối và **ngắt motor**, nên robot sẽ chạy giật cục.
 
-Xem tên card Wi-Fi (dòng `Interface`, thường là `wlo1` hoặc `wlp2s0`):
+Cài công cụ `iw` (Ubuntu cài mặc định có thể chưa có, báo `iw: command not found`):
 
 ```bash
-iw dev
+sudo apt install iw
+```
+
+Xem tên card Wi-Fi (dòng có `TYPE` là `wifi`, thường là `wlo1` hoặc `wlp2s0`):
+
+```bash
+nmcli device
 ```
 
 Tắt ngay (thay `wlo1` bằng tên card của bạn):

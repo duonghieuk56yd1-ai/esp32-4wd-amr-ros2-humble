@@ -309,7 +309,8 @@ sudo ufw status
 
 * ESP32 **chỉ chạy Wi-Fi 2.4 GHz**. Không dùng mạng "Khách/Guest" (chặn thiết bị nói chuyện với nhau).
 * **Tắt tiết kiệm điện Wi-Fi của Laptop** — nếu bật, gói tin tới Laptop có thể trễ 100–300 ms, robot
-  dễ báo mất kết nối. Xem tên card Wi-Fi bằng `iw dev` (ví dụ `wlo1`), rồi:
+  dễ báo mất kết nối. Cài `iw` nếu chưa có (`sudo apt install iw`), xem tên card Wi-Fi bằng
+  `nmcli device` (dòng `wifi`, ví dụ `wlo1`), rồi:
 
   ```bash
   sudo iw dev wlo1 set power_save off
