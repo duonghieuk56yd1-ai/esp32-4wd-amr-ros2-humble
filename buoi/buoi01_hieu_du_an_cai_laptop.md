@@ -490,7 +490,10 @@ pio test -e native
 - [ ] `pio test -e native` báo 46 test `PASSED`
 - [ ] `sudo ufw status` có `8888/udp` và `8889/udp` (hoặc ufw đang `inactive`)
 - [ ] Xem thử mô hình xe: `ros2 launch amr_description display.launch.py preview:=true`. Hiện xe
-      3D, kéo thanh trượt thì bánh quay.
+      3D, kéo thanh trượt thì bánh quay. Thanh trượt **không phải rqt**: lệnh này tự mở 2 cửa sổ,
+      RViz (xe 3D) và một cửa sổ nhỏ **Joint State Publisher** có 2 thanh `left_wheel_joint`,
+      `right_wheel_joint` (cửa sổ nhỏ hay bị RViz che, tìm trên thanh tác vụ). Bánh tròn nên khó
+      thấy quay; tích **TF** trong RViz để thấy trục của bánh xoay theo.
 
 ## 6. Nếu sai
 

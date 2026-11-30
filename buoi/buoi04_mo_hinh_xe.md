@@ -81,6 +81,20 @@ mà quên tăng `robot_radius`, test `test_footprint_covers_robot_body` sẽ bá
 ros2 launch amr_description display.launch.py preview:=true
 ```
 
+Lệnh này mở **2 cửa sổ**:
+
+* **RViz**: hiển thị xe 3D.
+* **Joint State Publisher** (cửa sổ nhỏ, hay bị RViz che, tìm trên thanh tác vụ): 2 thanh trượt
+  `left_wheel_joint`, `right_wheel_joint`. Kéo thanh trượt = giả vờ bánh quay một góc. Đây không phải
+  rqt; nó do `preview:=true` bật lên, vì chưa có ESP32 gửi góc bánh thật.
+
+Mô hình xe nằm ở `ros2_ws/src/amr_description/urdf/amr_3wd.urdf.xacro` (file **xacro**: URDF có thêm
+biến và phép tính). Muốn xem URDF thuần mà xacro sinh ra:
+
+```bash
+xacro ~/esp32-4wd-amr-ros2-humble/ros2_ws/src/amr_description/urdf/amr_3wd.urdf.xacro > /tmp/amr.urdf
+```
+
 Xoay góc nhìn: giữ chuột trái và kéo; lăn chuột để zoom. Trong bảng *Displays*, tích **TF** để thấy
 trục các link: **đỏ = X = phía trước**, xanh lá = Y = bên trái, xanh dương = Z = lên.
 
