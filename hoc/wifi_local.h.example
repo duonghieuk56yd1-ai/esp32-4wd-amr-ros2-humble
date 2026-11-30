@@ -1,0 +1,14 @@
+// =============================================================================
+//  Mẫu khai báo Wi-Fi dùng chung cho các bài 3, 4, 7, 8.
+//
+//  Cách dùng: chép file này thành wifi_local.h (cùng thư mục hoc/) rồi sửa 3 dòng:
+//      cp wifi_local.h.example wifi_local.h
+//      gedit wifi_local.h
+//
+//  wifi_local.h nằm trong .gitignore nên mật khẩu không bị đẩy lên GitHub.
+// =============================================================================
+#pragma once
+
+#define WIFI_SSID     "TenWiFi_2.4GHz"   // tên mạng Wi-Fi 2.4 GHz (phân biệt HOA/thường)
+#define WIFI_PASSWORD "MatKhauWiFi"      // mật khẩu Wi-Fi
+#define LAPTOP_IP     "192.168.1.100"    // IP của laptop: lệnh  hostname -I
