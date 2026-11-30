@@ -202,6 +202,7 @@ ping -c 10 192.168.1.123
 | `Permission denied` cổng USB | Chưa vào nhóm `dialout` hoặc chưa đăng xuất/đăng nhập lại |
 | `could not open port ... busy` | Serial Monitor đang mở ở terminal khác: `Ctrl+C` ở đó trước khi nạp |
 | LED nháy nhanh mãi, không có `Wi-Fi OK` | Sai tên/mật khẩu Wi-Fi; mạng 5 GHz; mạng "Khách" |
+| Log có `LOI: AGENT_IP ... khong hop le`; dòng `[STAT]` có `stack(c/u/l)=.../0/0` | `AGENT_IP` phải là **đúng một** IP. `hostname -I` in nhiều địa chỉ, chỉ chép địa chỉ Wi-Fi: `"192.168.110.170"`, không phải `"192.168.110.170 172.17.0.1"` |
 | Build lỗi `secrets_local.h` hoặc `AGENT_IP` | Sai cú pháp: mỗi dòng `#define TEN "giá trị"`, có ngoặc kép |
 | Ping không trả lời | Laptop và ESP32 khác mạng; router bật "AP isolation" (chặn thiết bị nói chuyện với nhau) |
 
