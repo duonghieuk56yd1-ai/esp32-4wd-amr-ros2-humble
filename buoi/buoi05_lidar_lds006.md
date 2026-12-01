@@ -95,7 +95,10 @@ chỉnh duty (bộ điều khiển PI, giống PID ở Buổi 10 nhưng đơn gi
 * quay **nhanh** hơn → giảm duty;
 * chưa có dữ liệu → giữ duty khởi động **0,35** để motor bắt đầu quay.
 
-Cộng đồng đo được LDS-006 chỉ gửi điểm đo khi tốc độ nằm khoảng **21500–23750**, nên đích đặt ở giữa.
+Con số `speed` mà LiDAR tự báo xấp xỉ **vòng/phút × 100**. Đo trên máy thật: `speed=29900` khi quay
+**5,0 vòng/giây** (300 vòng/phút), và LiDAR **vẫn gửi điểm đo bình thường**. Cộng đồng đo trên máy họ
+thấy khoảng 21500–23750; đích 22600 nằm trong đó (~3,8 vòng/giây). Dấu hiệu tốc độ sai thật sự là gói
+`FB` (`sai_toc` / log `Motor quet sai toc do` tăng liên tục), không phải con số speed.
 
 ### 3.5. Cấu hình trong `robot_config.h`
 
@@ -219,9 +222,10 @@ Chỉ cần thêm **dây cắm (jumper) cái–cái** và cáp USB. Lấy điệ
    * Bấm `s` mà vẫn `KHONG nhan duoc byte nao` → rút USB, đổi chỗ 2 dây xanh, thử lại.
 3. **Thử cấp điện thẳng cho motor.** Rút USB, cắm dây **đỏ motor vào 3V3**, cắm USB lại, xem chữ sau
    `speed=`:
-   * `vua` và `diem` vài trăm: **dùng được luôn**, sang bước 4.
-   * `CHAM`: rút USB, chuyển dây đỏ motor sang **VIN** (5 V), thử lại.
-   * 3V3 thì `CHAM` mà VIN thì `NHANH`: điện áp cố định không vừa, phải chờ MOSFET để ESP32 điều tốc.
+   * `OK`, `sai_toc` đứng yên và `diem` vài trăm: **dùng được luôn**, sang bước 4. (Đã thử thật: motor ở
+     3V3 quay 5,0 vòng/giây, `speed=29900 OK`, `sai_toc=0`.)
+   * `SAI_TOC` và quay chậm thấy rõ: rút USB, chuyển dây đỏ motor sang **VIN** (5 V), thử lại.
+   * Cả 3V3 lẫn VIN đều `SAI_TOC`: điện áp cố định không vừa, phải chờ MOSFET để ESP32 điều tốc.
    * ESP32 tự khởi động lại khi motor quay: motor ăn quá dòng của chân 3V3, chuyển sang VIN.
 4. **Chạy firmware chính không MOSFET:** trong `firmware_esp32/include/robot_config.h` sửa
    `#define LDS006_MOTOR_CONTROL    1` thành `0`, rồi PROJECT TASKS → esp32dev → Upload and Monitor, và
@@ -293,7 +297,7 @@ lidar=OK 4.3Hz valid=310 sent=52 sendErr=0 decErr=0 lspd=22580 lduty=0.31
 | `4.3Hz` | số vòng quét mỗi giây | khoảng 4–5 |
 | `valid` | số tia (trên 360) đo được ở vòng gần nhất | vài trăm trong phòng |
 | `decErr` | số gói hỏng (sai tổng kiểm) | tăng rất chậm hoặc đứng yên |
-| `lspd` | tốc độ LiDAR tự báo | **21500–23750**, quanh 22600 |
+| `lspd` | tốc độ LiDAR tự báo, ≈ vòng/phút × 100 | ổn định; có MOSFET thì quanh 22600. Máy thật đã thử: 29900 vẫn tốt |
 | `lduty` | duty PWM ESP32 đang cấp cho motor | thường 0,25–0,45 |
 
 Nếu chưa được, đi theo bảng dưới **từ trên xuống**:
@@ -323,12 +327,12 @@ cd ~/esp32-4wd-amr-ros2-humble/firmware_esp32 && pio run -e lds006_test -t uploa
 Mỗi giây in một dòng. Khi chạy tốt:
 
 ```
-[TEST] speed=22610 vua (can 21500..23750) duty=0.33 tu | goi=390/s sai_toc=12 loi_cs=0 | vong=40 4.3Hz | diem=318/360 | 0:845 90:1210 180:2310 270:640 | gan nhat 402 mm @87
+[TEST] speed=29906 (~299 vong/phut) OK duty=0.10 tu | goi=450/s sai_toc=0 loi_cs=0 | vong=102 5.0Hz | diem=240/360 | 0:192 90:0 180:2536 270:1282 | gan nhat 166 mm @356
 ```
 
 | Mục | Nghĩa |
 |---|---|
-| `speed`, `duty` | như `lspd`, `lduty` của firmware chính; `CHAM` / `vua` / `NHANH` so với khoảng LiDAR chịu gửi điểm đo; `tu` = ESP32 tự điều tốc, `tay` = duty đặt bằng phím. Chưa có MOSFET (`LDS006_MOTOR_CONTROL 0`) thì hiện `motor tu cap dien` |
+| `speed`, `duty` | như `lspd`, `lduty` của firmware chính; speed ≈ vòng/phút × 100; `OK` / `SAI_TOC` theo tỉ lệ gói `FB` trong giây vừa rồi; `tu` = ESP32 tự điều tốc, `tay` = duty đặt bằng phím. Chưa có MOSFET (`LDS006_MOTOR_CONTROL 0`) thì hiện `motor tu cap dien` |
 | `goi=…/s` | số gói 22 byte nhận đúng mỗi giây (quay đều thì khoảng 350–450) |
 | `sai_toc` | tổng số gói `FB` (motor sai tốc độ). Tăng mãi = tốc độ chưa ổn |
 | `0:` `90:` `180:` `270:` | khoảng cách (mm) ở 4 góc đó; `0` = không đo được |
@@ -339,7 +343,7 @@ không cần Enter):
 
 | Phím | Làm gì |
 |---|---|
-| `+` / `-` | tăng / giảm duty 0,05 (tự chuyển sang đặt tay): tìm duty mà `speed` vào khoảng 21500–23750 |
+| `+` / `-` | tăng / giảm duty 0,05 (tự chuyển sang đặt tay): tìm duty mà `sai_toc` không tăng |
 | `a` | bật / tắt tự điều tốc |
 | `0` | dừng motor |
 | `s` | gửi lại `startlds$` |
@@ -355,7 +359,7 @@ Dòng báo lỗi và cách hiểu:
 | `KHONG nhan duoc byte nao` (đã tự đảo chân nhiều lần) | LiDAR không gửi gì ở cả hai chiều | dây **đỏ cụm 4 dây** phải ở VIN, **đen cụm 4 dây** ở GND của ESP32 (motor quay chưa chắc mạch LiDAR có điện, vì motor dùng cặp dây riêng); cắm chặt jumper |
 | `Che do DUNG YEN (0x5A 0xA5): khoang cach … mm` | **đường truyền đã tốt**; LiDAR chưa quay nên chỉ đo 1 điểm phía trước | cho motor quay: bấm `a` hoặc `+` |
 | `Nhan … byte/s nhung khong ra goi 22 byte` | có byte nhưng sai định dạng | bấm `h` xem byte thô; không thấy `FA` nào thì kiểm tra lại GND và dây |
-| `speed` dưới 21500 dù `duty` đã 0,80 | motor yếu | nguồn 5 V của motor, dây curoa |
+| `SAI_TOC` và quay chậm dù `duty` đã 0,80 | motor yếu | nguồn 5 V của motor, dây curoa |
 
 Ghi lại `duty` khi `speed` ổn định. Thử xong thì nạp lại firmware chính: **PROJECT TASKS → esp32dev →
 Upload and Monitor**, hoặc:
@@ -407,7 +411,7 @@ theo dữ liệu, rồi đánh dấu lại:
 
 ## 5. Kiểm tra cuối buổi
 
-- [ ] LiDAR quay đều; `[STAT]` có `lidar=OK`, `lspd` trong khoảng 21500–23750
+- [ ] LiDAR quay đều; `[STAT]` có `lidar=OK`, `lspd` ổn định, số lỗi sai tốc độ không tăng
 - [ ] `ros2 topic hz /scan` khoảng 4–5 Hz
 - [ ] Đã dán mũi tên "phía trước" trên LiDAR
 - [ ] Vật bên **trái** mũi tên hiện bên **trái** xe 3D

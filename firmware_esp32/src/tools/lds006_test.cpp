@@ -50,9 +50,10 @@ constexpr uint32_t kPrintPeriodMs = 1000;
 constexpr int kBins = 360;
 // LDS006_MOTOR_CONTROL 0 (robot_config.h): motor cấp điện thẳng, chưa có MOSFET.
 constexpr bool kHasMotorPin = PIN_LIDAR_MOTOR_PWM >= 0 && LDS006_MOTOR_CONTROL != 0;
-// Khoảng speed mà LiDAR gửi điểm đo (cộng đồng đo được).
-constexpr uint16_t kSpeedOkMin = 21500;
-constexpr uint16_t kSpeedOkMax = 23750;
+// Đo thật (LDS-006 của người dùng, 2026-12): speed 29900 khi quay 5,0 vòng/s, nghĩa là
+// speed ≈ vòng/phút × 100, và vẫn gửi điểm đo bình thường (không có gói FB). Khoảng
+// 21500..23750 của cộng đồng chỉ đúng với máy của họ, nên không dùng để phán "sai tốc".
+// Dấu hiệu đúng: tỉ lệ gói FB (sai tốc độ) trong giây vừa rồi.
 
 amr::Lds006Parser g_parser;
 amr::Lds006StillParser g_still;
@@ -235,8 +236,11 @@ void printStatus() {
   static uint32_t last_frames = 0;
   const uint32_t new_bytes = g_bytes - last_bytes;
   const uint32_t new_frames = g_frames - last_frames;
+  static uint32_t last_speed_err = 0;
+  const uint32_t new_speed_err = g_speed_err_frames - last_speed_err;
   last_bytes = g_bytes;
   last_frames = g_frames;
+  last_speed_err = g_speed_err_frames;
 
   if (new_bytes == 0) {
     Serial.printf("[TEST] KHONG nhan duoc byte nao (dang nghe GPIO%d, gui GPIO%d; tu dao chan moi 3 s). "
@@ -267,16 +271,17 @@ void printStatus() {
   }
   const bool fresh = g_speed_ms != 0 && millis() - g_speed_ms < kSpeedStaleMs;
   const uint16_t spd = fresh ? g_speed : 0;
-  const char* speed_word = spd == 0 ? "?" : spd < kSpeedOkMin ? "CHAM" : spd > kSpeedOkMax ? "NHANH" : "vua";
+  // Hơn 1/10 số gói trong giây vừa rồi là gói FB -> LiDAR từ chối tốc độ này.
+  const char* speed_word = spd == 0 ? "?" : (new_speed_err * 10 > new_frames ? "SAI_TOC" : "OK");
   char motor[32];
   if (kHasMotorPin) {
     snprintf(motor, sizeof(motor), "duty=%.2f %s", g_duty, g_auto ? "tu" : "tay");
   } else {
     snprintf(motor, sizeof(motor), "motor tu cap dien");
   }
-  Serial.printf("[TEST] speed=%u %s (can %u..%u) %s | goi=%lu/s sai_toc=%lu loi_cs=%lu | "
+  Serial.printf("[TEST] speed=%u (~%u vong/phut) %s %s | goi=%lu/s sai_toc=%lu loi_cs=%lu | "
                 "vong=%lu %.1fHz | diem=%d/360",
-                spd, speed_word, kSpeedOkMin, kSpeedOkMax, motor,
+                spd, static_cast<unsigned>((spd + 50) / 100), speed_word, motor,
                 static_cast<unsigned long>(new_frames),
                 static_cast<unsigned long>(g_speed_err_frames),
                 static_cast<unsigned long>(g_parser.checksumErrors()),
