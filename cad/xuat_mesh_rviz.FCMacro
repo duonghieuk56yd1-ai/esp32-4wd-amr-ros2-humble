@@ -1,0 +1,196 @@
+# -*- coding: utf-8 -*-
+# =============================================================================
+#  xuat_mesh_rviz.FCMacro — Xuất xe đang mở trong FreeCAD sang RViz
+# -----------------------------------------------------------------------------
+#  Cách dùng: mở Assem1.FCStd (bản bạn đã sửa) -> File > Open file macro này
+#  -> Macro > Execute macro (Ctrl+F6). Kết quả in ở Report view.
+#
+#  Macro làm 3 việc:
+#   1. Xuất ros2_ws/src/amr_description/meshes/{chassis,wheel,lidar}.stl (mm, trục ROS)
+#   2. Đo trên mô hình: bán kính bánh, khoảng cách 2 bánh, độ cao + vị trí LiDAR,
+#      vị trí + bán kính bánh mắt trâu
+#   3. Ghi các số đó vào urdf/amr_3wd.urdf.xacro và firmware_esp32/include/robot_config.h
+#
+#  Chi tiết được chia nhóm theo TÊN (Name hoặc Label trong cây):
+#   * bánh xe     : tên bắt đầu bằng "Lop" hoặc "Mam"   (LopTrai, MamPhai, ...)
+#   * LiDAR       : tên có chữ "Lidar" hoặc "LDS"       (đầu quay: tên có "Dau")
+#   * bánh mắt trâu: tên có "MatTrau" / "mat trau"     (nằm trong chassis)
+#   * còn lại (đang HIỆN) -> thân xe (chassis). Chi tiết bị ẩn (phím Space) không xuất.
+#  Quy ước mô hình: Z lên, đầu xe (bánh mắt trâu) về phía -Y, bánh chủ động ở +Y.
+# =============================================================================
+import os
+import re
+
+import FreeCAD as App
+import Mesh
+import MeshPart
+import Part
+
+LINEAR_DEFLECTION = 0.2      # mm, độ mịn lưới STL
+ANGULAR_DEFLECTION = 0.35    # rad
+
+
+def log(msg):
+    App.Console.PrintMessage(msg + "\n")
+
+
+def warn(msg):
+    App.Console.PrintWarning(msg + "\n")
+
+
+def names_of(obj):
+    return (obj.Name + " " + obj.Label).lower().replace(" ", "")
+
+
+def is_visible(obj):
+    try:
+        return bool(obj.ViewObject.Visibility) if obj.ViewObject else bool(obj.Visibility)
+    except Exception:
+        return bool(getattr(obj, "Visibility", True))
+
+
+def solid_objects(doc):
+    """Các chi tiết có khối đặc, đang hiện, không phải bước con bên trong một Body."""
+    out = []
+    for obj in doc.Objects:
+        if not obj.isDerivedFrom("Part::Feature") or not is_visible(obj):
+            continue
+        parent = obj.getParentGeoFeatureGroup() if hasattr(obj, "getParentGeoFeatureGroup") else None
+        if parent is not None and parent.TypeId == "PartDesign::Body":
+            continue  # Pad/Pocket bên trong Body: đã có trong hình của Body
+        shp = Part.getShape(obj, "", transform=False)
+        if shp.isNull() or (not shp.Solids and not shp.Shells):
+            continue
+        shp = shp.copy()
+        shp.Placement = obj.getGlobalPlacement()
+        out.append((obj, shp))
+    return out
+
+
+def bbox_of(items):
+    bb = App.BoundBox()
+    for _, shp in items:
+        bb.add(shp.BoundBox)
+    return bb
+
+
+def ros_matrix(axle_y, x0, z0):
+    """FreeCAD -> ROS (mm): x = axle_y - Y, y = X - x0, z = Z - z0."""
+    return App.Matrix(0, -1, 0, axle_y,
+                      1, 0, 0, -x0,
+                      0, 0, 1, -z0,
+                      0, 0, 0, 1)
+
+
+def write_stl(items, matrix, path):
+    comp = Part.makeCompound([shp for _, shp in items])
+    mesh = MeshPart.meshFromShape(Shape=comp, LinearDeflection=LINEAR_DEFLECTION,
+                                  AngularDeflection=ANGULAR_DEFLECTION, Relative=False)
+    mesh.transform(matrix)
+    mesh.write(path)
+    bb = mesh.BoundBox
+    log("  %-12s %3d chi tiet, %6d tam giac, X %.1f..%.1f  Y %.1f..%.1f  Z %.1f..%.1f mm" % (
+        os.path.basename(path), len(items), mesh.CountFacets,
+        bb.XMin, bb.XMax, bb.YMin, bb.YMax, bb.ZMin, bb.ZMax))
+
+
+def find_repo(doc):
+    d = os.path.dirname(doc.FileName or "")
+    for _ in range(6):
+        if os.path.isdir(os.path.join(d, "ros2_ws", "src", "amr_description")):
+            return d
+        d = os.path.dirname(d)
+    try:
+        from PySide import QtGui
+        d = QtGui.QFileDialog.getExistingDirectory(None, "Chon thu muc esp32-4wd-amr-ros2-humble")
+        if d and os.path.isdir(os.path.join(d, "ros2_ws", "src", "amr_description")):
+            return d
+    except Exception:
+        pass
+    return None
+
+
+def replace_in_file(path, pattern, value, label):
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    new, n = re.subn(pattern, lambda m: m.group(1) + value + m.group(2), text, count=1)
+    if n != 1:
+        warn("  KHONG tim thay %s trong %s" % (label, path))
+        return
+    if new != text:
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(new)
+    log("  %-38s = %s" % (label, value))
+
+
+def main():
+    doc = App.ActiveDocument
+    if doc is None:
+        warn("Chua mo file nao. Mo Assem1.FCStd truoc.")
+        return
+    repo = find_repo(doc)
+    if repo is None:
+        warn("Khong tim thay thu muc du an (can co ros2_ws/src/amr_description). Luu file .FCStd vao thu muc cad/ cua du an roi chay lai.")
+        return
+
+    items = solid_objects(doc)
+    wheels = [(o, s) for o, s in items if re.match(r"^(lop|mam)", o.Name.lower()) or re.match(r"^(lop|mam)", o.Label.lower())]
+    lidar = [(o, s) for o, s in items if "lidar" in names_of(o) or "lds" in names_of(o)]
+    used = {o.Name for o, _ in wheels + lidar}
+    chassis = [(o, s) for o, s in items if o.Name not in used]
+    if len(wheels) < 2 or not lidar or not chassis:
+        warn("Thieu chi tiet: banh=%d, lidar=%d, than=%d. Kiem tra ten chi tiet (xem dau file macro)." % (len(wheels), len(lidar), len(chassis)))
+        return
+
+    # --- bánh: chia trái/phải theo X, lấy tâm trục và bán kính
+    wb = bbox_of(wheels)
+    mid_x = wb.Center.x
+    left = [(o, s) for o, s in wheels if s.BoundBox.Center.x > mid_x]    # +X FreeCAD = bên trái robot
+    right = [(o, s) for o, s in wheels if s.BoundBox.Center.x <= mid_x]
+    if not left or not right:
+        warn("Khong tach duoc banh trai/phai theo truc X.")
+        return
+    lb, rb = bbox_of(left), bbox_of(right)
+    axle_y = (lb.Center.y + rb.Center.y) / 2
+    axle_z = (lb.Center.z + rb.Center.z) / 2
+    radius = (lb.ZLength + rb.ZLength) / 4
+    ground_z = axle_z - radius
+    separation = abs(lb.Center.x - rb.Center.x)
+    mid_x = (lb.Center.x + rb.Center.x) / 2
+
+    # --- LiDAR: tâm quay = tâm đầu quay; mặt quét = giữa chiều cao đầu quay
+    head = [(o, s) for o, s in lidar if "dau" in names_of(o) or "head" in names_of(o)] or lidar
+    hb = bbox_of(head)
+    lidar_cx, lidar_cy, laser_z = hb.Center.x, hb.Center.y, hb.Center.z
+
+    # --- bánh mắt trâu
+    caster = [(o, s) for o, s in chassis if "mattrau" in names_of(o) and "gia" not in names_of(o)]
+    cb = bbox_of(caster) if caster else None
+
+    log("=== Xuat mesh RViz tu '%s' ===" % doc.Label)
+    meshes = os.path.join(repo, "ros2_ws", "src", "amr_description", "meshes")
+    write_stl(chassis, ros_matrix(axle_y, mid_x, ground_z), os.path.join(meshes, "chassis.stl"))
+    write_stl(left, ros_matrix(axle_y, lb.Center.x, axle_z), os.path.join(meshes, "wheel.stl"))
+    write_stl(lidar, ros_matrix(lidar_cy, lidar_cx, laser_z), os.path.join(meshes, "lidar.stl"))
+    if abs(lidar_cx - mid_x) > 1.0:
+        warn("  LiDAR lech tam xe %.1f mm theo chieu ngang: URDF chi dat LiDAR tren truc giua." % (lidar_cx - mid_x))
+
+    log("=== Ghi thong so vao URDF va firmware ===")
+    xacro = os.path.join(repo, "ros2_ws", "src", "amr_description", "urdf", "amr_3wd.urdf.xacro")
+    fw = os.path.join(repo, "firmware_esp32", "include", "robot_config.h")
+    m = lambda v: "%.4f" % (v / 1000.0)
+    replace_in_file(xacro, r'(<xacro:arg name="wheel_radius" default=")[^"]*(")', m(radius), "wheel_radius (m)")
+    replace_in_file(xacro, r'(<xacro:arg name="wheel_separation" default=")[^"]*(")', m(separation), "wheel_separation (m)")
+    replace_in_file(xacro, r'(<xacro:arg name="lidar_height" default=")[^"]*(")', m(laser_z - ground_z), "lidar_height (m)")
+    replace_in_file(xacro, r'(<xacro:arg name="lidar_x" default=")[^"]*(")', m(axle_y - lidar_cy), "lidar_x (m)")
+    if cb is not None:
+        replace_in_file(xacro, r'(<xacro:property name="caster_x" value=")[^"]*(")', m(axle_y - cb.Center.y), "caster_x (m)")
+        replace_in_file(xacro, r'(<xacro:property name="caster_radius" value=")[^"]*(")', m(cb.ZLength / 2), "caster_radius (m)")
+    else:
+        warn("  Khong thay chi tiet banh mat trau (ten co 'MatTrau'): giu caster_x cu")
+    replace_in_file(fw, r'(#define WHEEL_RADIUS_M\s+)[0-9.]+(f)', m(radius), "WHEEL_RADIUS_M (robot_config.h)")
+    replace_in_file(fw, r'(#define WHEEL_SEPARATION_M\s+)[0-9.]+(f)', m(separation), "WHEEL_SEPARATION_M (robot_config.h)")
+    log("Xong. Tiep theo: colcon build roi chay RViz (xem cad/README.md).")
+
+
+main()
