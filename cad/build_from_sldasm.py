@@ -222,7 +222,7 @@ doc = f'''<?xml version='1.0' encoding='utf-8'?>
 </Document>
 '''
 guidoc = f'''<?xml version='1.0' encoding='utf-8'?>
-<Document SchemaVersion="1" HasExpansion="1">
+<Document SchemaVersion="1">
     <ViewProviderData Count="{len(gui)}">{"".join(gui)}</ViewProviderData>
     <Camera settings=""/>
 </Document>
