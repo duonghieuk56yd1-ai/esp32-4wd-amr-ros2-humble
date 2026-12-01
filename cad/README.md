@@ -1,4 +1,4 @@
-# Mô hình 3D khung xe (chuyển từ SolidWorks sang FreeCAD)
+# Mô hình 3D xe AMR (khung từ SolidWorks + bánh, motor, LiDAR)
 
 Dựng lại **đúng theo file `solidworks/Assem11.SLDASM`** (SolidWorks 2018, lắp ráp `Assem1`), không ước lượng.
 
@@ -27,6 +27,19 @@ File `.SLDASM` có 2 thứ dùng được:
 | `THANTREN` (tấm trên) | 160 × 210 × 3, 4 góc vát 25 × 35, 4 lỗ Ø4,3 |
 | `gaDC`, `MirrorgaDC` | Gá chữ L dày 3, rộng 26. Cánh nằm 26 × 33 bắt tấm dưới (4 lỗ Ø3,2 + lỗ giữa Ø10). Cánh đứng cao 33, bo R5 |
 | `TRUKC` × 4 | Trụ Ø4 dài 43; 2 tấm cách nhau 40 |
+
+## Phần vẽ thêm (không có trong file SolidWorks) — `addons.py`
+
+| Chi tiết | Kích thước (mm) | Nguồn |
+|---|---|---|
+| Motor JGB37-520 có encoder × 2 | Hộp số Ø37 × 26, motor Ø35 × 33, encoder 12, trục Ø6 lệch tâm 7 | Datasheet; ảnh khớp |
+| Bánh gai × 2 | Ø85 × 40, mâm xanh. Tâm 2 bánh cách nhau **238**, tâm trục cao 28,5 dưới tấm dưới | **Đo trên ảnh** |
+| Bánh mắt trâu | Bánh Ø32, đế 38 × 38, 4 ty M4 dài 23, cách tâm tấm 33 về phía trước | **Đo trên ảnh** |
+| LiDAR LDS-006 | Thân Ø78 + đuôi 38 × 70, đầu quay Ø66. Trên 4 cột đồng 30, tâm lệch 36 về phía trước. Tia laser cao khoảng 169 so với mặt đất | **Đo trên ảnh** |
+| Lỗ Ø8 trên cánh đứng của 2 gá | cho trục motor đi qua | Gá JGB37 thật có lỗ này; bản SolidWorks chưa khoét |
+
+"Đo trên ảnh" nghĩa là lấy tấm mica SolidWorks (rộng 180 / 160) làm thước tỉ lệ, sai số khoảng ±3 mm.
+Đo lại bằng thước, sửa bảng `ADD = dict(...)` trong `addons.py`, rồi chạy lại.
 
 Hệ trục trong FreeCAD: gốc = tâm mặt dưới tấm dưới, **Z lên** (tấm trên ở Z = 43…46, gá motor ở Z = −33…0),
 X giữ như SolidWorks, Y = trục Z của SolidWorks (đầu có gá motor là +Y).

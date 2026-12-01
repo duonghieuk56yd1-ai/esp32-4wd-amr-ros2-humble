@@ -139,6 +139,8 @@ for (n, k), M in T.items():
     bb = shp.BoundingBox()
     print(f"{name:16s} X {bb.xmin:7.2f}..{bb.xmax:7.2f}  Y {bb.ymin:7.2f}..{bb.ymax:7.2f}  Z {bb.zmin:6.2f}..{bb.zmax:6.2f}")
 
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'addons.py'), encoding='utf-8').read())
+
 # ---------------------------------------------------------------- xuất STEP
 assy = cq.Assembly(name="Assem1")
 for name, label, shp, col in parts:
