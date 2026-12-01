@@ -252,7 +252,7 @@ const char* noDataHint() {
   if (g_frames_total > 0) {  // có gói nhưng toàn gói báo sai tốc độ
     return "co goi nhung motor quet sai toc do: xem lspd/lduty trong dong [STAT]";
   }
-  return "kiem tra TX LiDAR -> GPIO16, GPIO17 -> RX LiDAR (thu dao 2 day), nguon 5V, motor co quay";
+  return "kiem tra TX LiDAR -> GPIO13, GPIO12 -> RX LiDAR (thu dao 2 day), nguon 5V, motor co quay";
 }
 
 #else
@@ -345,7 +345,7 @@ void driverPoll() {
   g_lidar.loop();  // đọc hết dữ liệu UART đang có, gọi onScanPoint cho từng điểm
 }
 
-const char* noDataHint() { return "kiem tra TX LiDAR -> GPIO16, nguon 5V, chon dung model"; }
+const char* noDataHint() { return "kiem tra TX LiDAR -> GPIO13, nguon 5V, chon dung model"; }
 
 #endif
 

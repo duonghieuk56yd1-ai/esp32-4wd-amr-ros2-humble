@@ -172,7 +172,7 @@ Nhấn nút **EN** trên board để xem log từ lúc khởi động. Thoát b�
 ```
 [MAIN] ESP32 2WD AMR | micro-ROS Humble qua Wi-Fi UDP | LiDAR: LDS-006
 [UROS] Wi-Fi OK: IP 192.168.1.123, RSSI -52 dBm -> tim agent 192.168.1.100:8888
-[LIDAR] Chua nhan duoc du lieu: kiem tra TX LiDAR -> GPIO16, GPIO17 -> RX LiDAR (thu dao 2 day), nguon 5V, motor co quay
+[LIDAR] Chua nhan duoc du lieu: kiem tra TX LiDAR -> GPIO13, GPIO12 -> RX LiDAR (thu dao 2 day), nguon 5V, motor co quay
 [STAT] wifi=OK rssi=-52 agent=-- link=-1ms state=FAILSAFE ...
 ```
 

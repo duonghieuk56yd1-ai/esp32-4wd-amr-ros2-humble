@@ -70,7 +70,7 @@ Sửa trong `include/pinout.h` nếu đấu khác.
 | AIN1 / AIN2 | GPIO 32 / GPIO 33 | |
 | PWMB | GPIO 14 | motor **phải** (kênh B) |
 | BIN1 / BIN2 | GPIO 26 / GPIO 27 | |
-| STBY | GPIO 13 | LOW = standby |
+| STBY | GPIO 17 | LOW = standby |
 | VCC | 3.3 V | logic |
 | VM | nguồn motor (vd 7.4–12 V) | thêm tụ 100–470 µF sát chân VM |
 | AO1/AO2, BO1/BO2 | motor trái, motor phải | |
@@ -92,8 +92,8 @@ tick/vòng ≈ 0.14 mm quãng đường bánh mỗi tick.
 
 | LiDAR | ESP32 | Ghi chú |
 |---|---|---|
-| TX | GPIO 16 (RX2) | 115200 baud |
-| RX (nếu có) | GPIO 17 (TX2) | **LDS-006: bắt buộc** (ESP32 gửi `startlds$`) |
+| TX | GPIO 13 (ESP32 nghe) | 115200 baud. **Không** nối vào GPIO 12 (strapping) |
+| RX (nếu có) | GPIO 12 (ESP32 gửi) | **LDS-006: bắt buộc** (ESP32 gửi `startlds$`) |
 | M_SCTR (YDLIDAR X2) | GPIO 15 | tuỳ chọn; không nối thì LiDAR quay tốc độ mặc định |
 | Motor quét (LDS-006) | GPIO 15 → 220 Ω → gate MOSFET logic-level (IRLZ44N, AOD4184), 10 kΩ gate–GND | motor: 5 V → motor → drain; source → GND; diode 1N5819 song song motor. PWM 20 kHz, PI giữ trường speed ≈ `LDS006_TARGET_SPEED` |
 | VCC | 5 V | dòng khởi động motor LiDAR khá lớn: nên cấp từ nguồn 5 V riêng (buck), không lấy từ chân 5V của DevKit khi cắm USB. LDS-006 ghi 5 V 0,43–0,44 A: cấp từ sạc dự phòng / Buck, không lấy từ cổng USB laptop |
@@ -325,7 +325,7 @@ pio test -e native
 | TF cảnh báo thời gian / extrapolation | Đồng hồ ESP32 đồng bộ với agent; kiểm tra Serial có `Dong bo thoi gian voi agent OK` |
 | Robot chạy giật khi dùng teleop bàn phím | Lệnh chỉ gửi khi bấm phím: giữ phím, hoặc tăng/tắt `CMD_VEL_TIMEOUT_MS` |
 | ESP32 tự reset, log `Brownout detector was triggered` | Nguồn: ESP32 lấy 5 V từ buck riêng đi thẳng từ pin, tụ 1000 µF, GND hình sao (README gốc, mục 2) |
-| `lidar=--` | Dây TX LiDAR → GPIO 16, nguồn 5 V đủ dòng, đúng macro model trong `robot_config.h` |
+| `lidar=--` | Dây TX LiDAR → GPIO 13, nguồn 5 V đủ dòng, đúng macro model trong `robot_config.h` |
 | Scan bị lật gương / lệch góc | Đổi `LIDAR_ANGLE_CLOCKWISE`, chỉnh `LIDAR_YAW_OFFSET_DEG` |
 
 ## Ghi chú kỹ thuật

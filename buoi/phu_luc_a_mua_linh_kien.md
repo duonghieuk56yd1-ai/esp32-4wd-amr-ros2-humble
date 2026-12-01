@@ -42,7 +42,7 @@ Dụng cụ ở mục A.6.
 
 * **Bắt buộc:** chip **ESP32** đời đầu (2 lõi), module **ESP32-WROOM-32** (hoặc 32D, 32E, 32U).
 * **Không mua:**
-  * **ESP32-WROVER**: module này dùng GPIO 16, 17 cho bộ nhớ PSRAM, **trùng chân LiDAR** của dự án.
+  * **ESP32-WROVER**: module này dùng GPIO 16, 17 cho bộ nhớ PSRAM, **trùng chân STBY** (GPIO 17) của dự án.
   * **ESP32-S2, S3, C3, C6**: chip khác, chân khác; firmware được cấu hình cho `esp32dev`.
 * Cổng USB micro hay USB-C đều được; chip USB **CP2102** hay **CH340** đều được (Ubuntu có sẵn driver).
 * Bản 30 chân hay 38 chân đều có đủ các chân dự án dùng, nhưng **vị trí chân khác nhau**: luôn đọc
@@ -53,7 +53,7 @@ Dụng cụ ở mục A.6.
 
 * 2 kênh, mỗi kênh **1,2 A liên tục**, 3,2 A đỉnh. Điện áp motor VM hoạt động tới **13,5 V**: pin 3S
   đầy 12,6 V vẫn trong giới hạn.
-* Có chân **STBY** (dự án dùng GPIO 13).
+* Có chân **STBY** (dự án dùng GPIO 17).
 * Module thường **chưa hàn chân header**: tự hàn (Phụ lục B).
 * **Không mua DRV8833**: chỉ chịu tới 10,8 V, nhỏ hơn áp pin 3S.
 * **Không khuyến khích L298N**: sụt áp khoảng 2 V, toả nhiệt nhiều. Dự án viết và thử cho TB6612.

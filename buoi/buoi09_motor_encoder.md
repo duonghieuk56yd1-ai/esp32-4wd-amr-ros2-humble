@@ -103,7 +103,7 @@ Màu dây có thể khác tuỳ người bán. **Kiểm tra nhãn hoặc hỏi n
 |---|---|
 | GPIO 25 / 32 / 33 | PWMA / AIN1 / AIN2 (bánh trái) |
 | GPIO 14 / 26 / 27 | PWMB / BIN1 / BIN2 (bánh phải) |
-| GPIO 13 | STBY |
+| GPIO 17 | STBY |
 | GND | GND |
 
 | TB6612 | Nối tới |
@@ -155,7 +155,7 @@ Thử lệnh **lùi** (`x: -0.1`) và **quay tại chỗ** (`"{angular: {z: 1.0}
 
 | Hiện tượng | Cách sửa |
 |---|---|
-| Motor không quay, không FAULT | VM không có điện (đo 12 V ở chân VM); STBY chưa nối GPIO 13 |
+| Motor không quay, không FAULT | VM không có điện (đo 12 V ở chân VM); STBY chưa nối GPIO 17 |
 | `FAULT ... khong quay` | Kẹt bánh; dây encoder tuột; VM không có điện |
 | ESP32 reset khi motor chạy (`Brownout`) | Sai sơ đồ nguồn (Buổi 08): ESP32 lấy điện chung motor; thiếu tụ; pin yếu |
 | `encErr` tăng khi motor chạy | Nhiễu: thiếu tụ 100 nF ở motor; dây encoder chạy sát dây motor (tách xa hoặc xoắn đôi) |
