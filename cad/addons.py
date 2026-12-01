@@ -39,11 +39,16 @@ wheel_cx = PLATE_EDGE + A["wheel_gap"] + A["wheel_w"] / 2
 ground_z = shaft_z - R
 
 extra = []   # (name, label, shape, color)
+REF = {}     # gốc toạ độ riêng của từng chi tiết thêm (mặc định: tâm hộp bao)
 BLACK = (0.08, 0.08, 0.08); STEEL = (0.72, 0.72, 0.75); BRASS = (0.80, 0.63, 0.25)
 for side, s in (("Trai", -1), ("Phai", 1)):
     y = A["motor_y"]
     x0 = s * FLANGE_IN
     x1 = x0 - s * A["gear_l"]; x2 = x1 - s * A["motor_l"]; x3 = x2 - s * A["enc_l"]
+    for nm in ("HopSo", "Motor", "Encoder"):
+        REF[f"{nm}{side}"] = (x0, y, gear_z)            # tâm mặt hộp số áp vào gá
+    REF[f"Truc{side}"] = (x0, y, shaft_z)
+    REF[f"Lop{side}"] = REF[f"Mam{side}"] = (s * wheel_cx, y, shaft_z)   # tâm bánh
     extra.append((f"HopSo{side}", f"Hop so JGB37 {side.lower()} [DS]", xcyl(A["gear_d"], x0, x1, y, gear_z).val(), STEEL))
     extra.append((f"Motor{side}", f"Motor 520 {side.lower()} [DS]", xcyl(A["motor_d"], x1, x2, y, gear_z).val(), (0.6, 0.6, 0.63)))
     enc = xcyl(A["motor_d"] + 1, x2, x2 - s * 1.6, y, gear_z).union(xcyl(22, x2 - s * 1.6, x3, y, gear_z))
@@ -85,6 +90,8 @@ for xx in (-14.5, 14.5):
 fork_y = cy + 8
 for xx in (-(A["caster_wheel_w"] / 2 + 2.5), A["caster_wheel_w"] / 2 + 2.5):
     caster = caster.union(zbox(3, 26, ground_z + cw - 4, top - 7, xx, fork_y))
+REF["GiaMatTrau"] = (0.0, cy, 0.0)                  # tâm lỗ bắt dưới tấm dưới
+REF["BanhMatTrau"] = (0.0, fork_y + 4, ground_z + cw)
 extra.append(("GiaMatTrau", "Gia banh mat trau + 4 ty M4 [ANH]", caster.val(), STEEL))
 cwheel = (xcyl(A["caster_wheel_d"], -A["caster_wheel_w"] / 2, A["caster_wheel_w"] / 2, fork_y + 4, ground_z + cw)
           .edges("%CIRCLE").fillet(3))
@@ -97,6 +104,8 @@ so = None
 for (dx, dy) in so_pts:
     h = cq.Workplane("XY").polygon(6, 5.5).extrude(A["lidar_standoff"]).translate((dx, ly + dy, lz))
     so = h if so is None else so.union(h)
+for nm in ("CotDongLidar", "LidarThan", "LidarMotor", "LidarDau"):
+    REF[nm] = (0.0, ly, lz)                         # tâm LiDAR trên mặt tấm trên
 extra.append(("CotDongLidar", f"Cot dong M3 x4 dai {A['lidar_standoff']:.0f} [ANH]", so.val(), BRASS))
 lb = lz + A["lidar_standoff"]
 def lidar_outline(z0, z1, shrink=0.0):

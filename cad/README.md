@@ -44,6 +44,11 @@ File `.SLDASM` có 2 thứ dùng được:
 Hệ trục trong FreeCAD: gốc = tâm mặt dưới tấm dưới, **Z lên** (tấm trên ở Z = 43…46, gá motor ở Z = −33…0),
 X giữ như SolidWorks, Y = trục Z của SolidWorks (đầu có gá motor là +Y).
 
+Mỗi chi tiết giữ hình ở **gốc toạ độ riêng**; vị trí và hướng nằm trong **Placement**, giống SolidWorks:
+
+* Chi tiết SolidWorks giữ gốc của file `.SLDPRT`: tấm ở góc tấm, trụ ở đầu trụ, gá ở góc gá (gá xoay 90°).
+* Bánh xe: gốc ở tâm bánh. Motor: ở tâm mặt hộp số áp vào gá. LiDAR: ở tâm LiDAR trên mặt tấm trên.
+
 Chạy lại (cần `pip install cadquery`):
 
 ```bash

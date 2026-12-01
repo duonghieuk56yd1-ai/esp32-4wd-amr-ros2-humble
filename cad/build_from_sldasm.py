@@ -141,10 +141,46 @@ for (n, k), M in T.items():
 
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'addons.py'), encoding='utf-8').read())
 
-# ---------------------------------------------------------------- xuất STEP
-assy = cq.Assembly(name="Assem1")
+# ---------------------------------------------------------------- Placement từng chi tiết
+# Hình học mỗi chi tiết được đưa về gốc riêng của nó; vị trí/hướng nằm trong Placement
+# (giống SolidWorks: chi tiết SW giữ gốc toạ độ của file .SLDPRT).
+R_FC = FC.copy(); R_FC[:3, 3] = 0
+def trans(p): M = np.eye(4); M[:3, 3] = p; return M
+PLACE = {}
+for (n, k), M in T.items():
+    PLACE[f"{n}_{k}"] = FC @ M @ np.linalg.inv(R_FC)
 for name, label, shp, col in parts:
-    assy.add(shp, name=name, color=cq.Color(*col))
+    if name not in PLACE:
+        ref = REF.get(name)
+        if ref is None:
+            c = shp.BoundingBox().center; ref = (round(c.x, 1), round(c.y, 1), round(c.z, 1))
+        PLACE[name] = trans(ref)
+def to_trsf(M):
+    tr = gp_Trsf(); tr.SetValues(*[float(M[r, c]) for r in range(3) for c in range(4)]); return tr
+local_parts = []
+for name, label, shp, col in parts:
+    P = PLACE[name]
+    loc_shape = place(shp, np.linalg.inv(P))
+    local_parts.append((name, label, loc_shape, col, P))
+    pos = P[:3, 3]
+    print(f"  Placement {name:16s} = ({pos[0]:8.2f}, {pos[1]:8.2f}, {pos[2]:7.2f})")
+
+def axis_angle(R):
+    ang = float(np.arccos(np.clip((np.trace(R) - 1) / 2, -1, 1)))
+    if ang < 1e-9: return (0.0, 0.0, 1.0), 0.0
+    if abs(ang - np.pi) < 1e-6:
+        ax = np.sqrt(np.clip((np.diag(R) + 1) / 2, 0, 1))
+        i = int(np.argmax(ax))
+        for j in range(3):
+            if j != i and R[i, j] < 0: ax[j] = -ax[j]
+        return tuple(ax / np.linalg.norm(ax)), ang
+    ax = np.array([R[2, 1] - R[1, 2], R[0, 2] - R[2, 0], R[1, 0] - R[0, 1]]) / (2 * np.sin(ang))
+    return tuple(ax / np.linalg.norm(ax)), ang
+
+# ---------------------------------------------------------------- xuất STEP (lắp ráp có Placement)
+assy = cq.Assembly(name="Assem1")
+for name, label, shp, col, P in local_parts:
+    assy.add(shp, name=name, loc=cq.Location(to_trsf(P)), color=cq.Color(*col))
 assy.export(os.path.join(OUT, "Assem1.step"))
 
 # ---------------------------------------------------------------- xuất FCStd
@@ -157,9 +193,17 @@ def pstr(n, v): return f'<Property name="{n}" type="App::PropertyString"><String
 def packed(c): r, g, b = [int(round(x * 255)) for x in c]; return (r << 24) | (g << 16) | (b << 8)
 tmp = tempfile.mkdtemp()
 objs, data, gui, files = [], [], [], {}
-for i, (name, label, shp, col) in enumerate(parts):
+from OCP.TopLoc import TopLoc_Location
+for i, (name, label, lshp, col, P) in enumerate(local_parts):
     fn = f"PartShape{i}.brp"
     p = os.path.join(tmp, fn)
+    shp = cq.Shape.cast(lshp.wrapped.Located(TopLoc_Location(to_trsf(P))))
+    (ox, oy, oz), ang = axis_angle(P[:3, :3])
+    q = (np.array([ox, oy, oz]) * np.sin(ang / 2)).tolist() + [float(np.cos(ang / 2))]
+    PL = ('<Property name="Placement" type="App::PropertyPlacement"><PropertyPlacement '
+          f'Px="{P[0,3]:.6f}" Py="{P[1,3]:.6f}" Pz="{P[2,3]:.6f}" '
+          f'Q0="{q[0]:.12f}" Q1="{q[1]:.12f}" Q2="{q[2]:.12f}" Q3="{q[3]:.12f}" '
+          f'A="{ang:.12f}" Ox="{ox:.12f}" Oy="{oy:.12f}" Oz="{oz:.12f}"/></Property>')
     assert BRepTools.Write_s(shp.wrapped, p, False, False, TopTools_FormatVersion_VERSION_1, Message_ProgressRange())
     files[fn] = p
     objs.append(f'<Object type="Part::Feature" name="{name}" id="{i + 1}"/>')
