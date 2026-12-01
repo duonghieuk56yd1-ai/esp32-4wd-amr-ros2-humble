@@ -346,12 +346,13 @@ không cần Enter):
 | `$` | gửi riêng 1 byte `$`: lệnh khởi động của bản STM32 |
 | `d` | in đủ 360 dòng `goc,mm,phan_xa` (chép vào Excel để vẽ) |
 | `h` | in 64 byte thô nhận được: gói đúng bắt đầu bằng `FA` |
+| `w` | đảo vai trò 2 chân data bằng phần mềm, giống đổi chỗ 2 dây xanh. Khi chưa nhận được byte nào, chương trình **tự** làm việc này mỗi 3 giây và báo `CO DU LIEU! Day o GPIO.. la TX cua LiDAR` khi tìm ra |
 
 Dòng báo lỗi và cách hiểu:
 
 | Dòng in ra | Nghĩa | Làm |
 |---|---|---|
-| `KHONG nhan duoc byte nao` | dây data chưa tới ESP32 | đảo 2 dây xanh (mục 4.1), kiểm tra GND chung, rồi bấm `s` |
+| `KHONG nhan duoc byte nao` (đã tự đảo chân nhiều lần) | LiDAR không gửi gì ở cả hai chiều | dây **đỏ cụm 4 dây** phải ở VIN, **đen cụm 4 dây** ở GND của ESP32 (motor quay chưa chắc mạch LiDAR có điện, vì motor dùng cặp dây riêng); cắm chặt jumper |
 | `Che do DUNG YEN (0x5A 0xA5): khoang cach … mm` | **đường truyền đã tốt**; LiDAR chưa quay nên chỉ đo 1 điểm phía trước | cho motor quay: bấm `a` hoặc `+` |
 | `Nhan … byte/s nhung khong ra goi 22 byte` | có byte nhưng sai định dạng | bấm `h` xem byte thô; không thấy `FA` nào thì kiểm tra lại GND và dây |
 | `speed` dưới 21500 dù `duty` đã 0,80 | motor yếu | nguồn 5 V của motor, dây curoa |
