@@ -42,7 +42,7 @@ Dụng cụ ở mục A.6.
 
 * **Bắt buộc:** chip **ESP32** đời đầu (2 lõi), module **ESP32-WROOM-32** (hoặc 32D, 32E, 32U).
 * **Không mua:**
-  * **ESP32-WROVER**: module này dùng GPIO 16, 17 cho bộ nhớ PSRAM, **trùng chân STBY** (GPIO 17) của dự án.
+  * **ESP32-WROVER**: module này dùng GPIO 16, 17 cho bộ nhớ PSRAM, **trùng chân PWMB, STBY** (GPIO 16, 17) của dự án.
   * **ESP32-S2, S3, C3, C6**: chip khác, chân khác; firmware được cấu hình cho `esp32dev`.
 * Cổng USB micro hay USB-C đều được; chip USB **CP2102** hay **CH340** đều được (Ubuntu có sẵn driver).
 * Bản 30 chân hay 38 chân đều có đủ các chân dự án dùng, nhưng **vị trí chân khác nhau**: luôn đọc

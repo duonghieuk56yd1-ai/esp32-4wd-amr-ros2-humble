@@ -158,7 +158,7 @@ và GPIO 36/39 (lỗi phần cứng gây ngắt giả khi bật Wi-Fi). Đổi c
 | GPIO 25 | PWMA | PWM 20 kHz bánh trái |
 | GPIO 32 | AIN1 | chiều bánh trái |
 | GPIO 33 | AIN2 | chiều bánh trái |
-| GPIO 14 | PWMB | PWM 20 kHz bánh phải |
+| GPIO 16 | PWMB | PWM 20 kHz bánh phải |
 | GPIO 26 | BIN1 | chiều bánh phải |
 | GPIO 27 | BIN2 | chiều bánh phải |
 | GPIO 17 | STBY | LOW = standby (2 motor nhả) |
@@ -198,12 +198,12 @@ bằng `*_INVERTED` ở Bước 2.
 | 5V / VCC | Buck #1 **5 V** | ✔ | ✔ | ✔ |
 | GND | GND chung | ✔ | ✔ | ✔ |
 | TX (dữ liệu ra) | **GPIO 13** (ESP32 nghe) | ✔ (qua 1 kΩ) | ✔ | ✔ |
-| RX | **GPIO 12** (ESP32 gửi) | **bắt buộc** (qua 1 kΩ): ESP32 gửi `startlds$` | không cần | không có |
+| RX | **GPIO 14** (ESP32 gửi) | **bắt buộc** (qua 1 kΩ): ESP32 gửi `startlds$` | không cần | không có |
 | M_SCTR (tốc độ motor) | GPIO 15 | không có | tuỳ chọn, không nối thì quay tốc độ mặc định | không có |
 | Motor quét (2 dây riêng) | GPIO 15 → MOSFET | **bắt buộc**: ESP32 điều tốc qua MOSFET | không có | không có |
 
-Tín hiệu TX của X2 và Camsense X1 là mức 3.3 V, nối thẳng vào ESP32. **Không bao giờ nối TX của LiDAR
-vào GPIO 12**: GPIO 12 là chân strapping, bị kéo cao lúc khởi động thì ESP32 không lên (xem
+Tín hiệu TX của X2 và Camsense X1 là mức 3.3 V, nối thẳng vào ESP32. **Không nối LiDAR vào GPIO 12**: chân
+strapping, LDS-006 kéo nó lên cao lúc khởi động và ESP32 không lên (xem
 [Buổi 05 mục 6](buoi/buoi05_lidar_lds006.md#6-nếu-sai)). **LDS-006** không có tài liệu
 hãng: motor quét phải điều tốc bằng PWM qua MOSFET logic-level (IRLZ44N / AOD4184), sơ đồ chi tiết ở
 [Buổi 05](buoi/buoi05_lidar_lds006.md). Chọn model LiDAR trong `robot_config.h` (mục 5.3).
@@ -219,11 +219,11 @@ hãng: motor quét phải điều tốc bằng PWM qua MOSFET logic-level (IRLZ4
 | GND | GND chung | | GPIO 19 | Encoder TRÁI B |
 | GPIO 2 | LED trên board (trạng thái) | | GPIO 23 | Encoder PHẢI A |
 | GPIO 4 | Encoder PHẢI B | | GPIO 25 | TB6612 PWMA |
-| GPIO 12 | LiDAR RX (ESP32 gửi) | | GPIO 26 | TB6612 BIN1 |
+| GPIO 12 | **không dùng** (strapping) | | GPIO 26 | TB6612 BIN1 |
 | GPIO 13 | LiDAR TX (ESP32 nghe) | | GPIO 17 | TB6612 STBY |
-| GPIO 14 | TB6612 PWMB | | GPIO 27 | TB6612 BIN2 |
+| GPIO 14 | LiDAR RX (ESP32 gửi) | | GPIO 27 | TB6612 BIN2 |
 | GPIO 15 | LiDAR M_SCTR (X2, tuỳ chọn) / gate MOSFET motor quét (LDS-006) | | GPIO 32 | TB6612 AIN1 |
-| GPIO 16 | (trống) | | GPIO 33 | TB6612 AIN2 |
+| GPIO 16 | TB6612 PWMB | | GPIO 33 | TB6612 AIN2 |
 | | | | 3V3 | **không dùng** để cấp ngoài |
 
 ---

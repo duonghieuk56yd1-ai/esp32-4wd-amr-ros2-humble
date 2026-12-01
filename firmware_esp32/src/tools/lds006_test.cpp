@@ -4,7 +4,7 @@
 //
 //  Chuyển từ driver STM32F407 của Aluminum-z (Laser-Radar-LDS-006-Drive-Test):
 //    STM32                                  ESP32 (file này)
-//    UART2 PA2/PA3, ngắt từng byte       -> Serial2 GPIO13 (RX) / GPIO12 (TX), đọc trong loop()
+//    UART2 PA2/PA3, ngắt từng byte       -> Serial2 GPIO13 (RX) / GPIO14 (TX), đọc trong loop()
 //    TIM9 PWM 10 kHz chân PE5 -> MOSFET  -> LEDC 20 kHz chân GPIO15 -> MOSFET
 //    pid.c (P+I+D mỗi gói, đích 21500)   -> amr::Lds006SpeedController (PI theo thời gian,
 //                                           đích LDS006_TARGET_SPEED trong robot_config.h)

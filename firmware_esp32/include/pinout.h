@@ -4,16 +4,14 @@
 //  Nguyên tắc chọn chân:
 //   * Không dùng GPIO 6–11 (flash SPI), 1/3 (UART0 nạp code/USB), 0 (strapping:
 //     chế độ boot).
-//   * GPIO 12 cũng là chân strapping (điện áp flash): bị kéo CAO lúc bật/reset thì
-//     ESP32 không khởi động (log lặp "flash read err"). Dự án chỉ dùng nó làm chân
-//     ESP32 GỬI tới RX của LiDAR (ESP32 tự giữ thấp lúc khởi động). Không bao giờ
-//     nối TX của LiDAR vào GPIO 12. Cách sửa dứt điểm (tuỳ chọn, KHÔNG đảo ngược được):
-//     ghi eFuse điện áp flash 3.3 V, xem Buổi 05 mục 6.
+//   * KHÔNG nối gì vào GPIO 12: chân strapping (điện áp flash). LDS-006 kéo nó lên
+//     CAO lúc bật nguồn (cả dây TX lẫn RX) -> ESP32 không khởi động, log lặp
+//     "assert failed: do_core_init ... (flash_ret == ESP_OK)". Đã thử thật, xem Buổi 05 mục 6.
 //   * Encoder chỉ dùng chân có pull-up nội và KHÔNG dùng GPIO 36/39 (lỗi phần
 //     cứng ESP32: ngắt giả khi Wi-Fi/ADC hoạt động).
 //   * GPIO 21/22 để dành cho I2C (ví dụ IMU sau này).
-//   * 6 chân TB6612FNG nằm cùng một hàng header (32,33,25,26,27,14); STBY ở GPIO 17
-//     vì GPIO 12/13 dành cho LiDAR.
+//   * TB6612FNG: 32,33,25,26,27 cùng một hàng header; PWMB ở GPIO 16, STBY ở GPIO 17
+//     vì GPIO 13/14 dành cho LiDAR.
 //
 //  Cấp nguồn encoder bằng 3.3 V (ESP32 KHÔNG chịu được tín hiệu 5 V).
 //  Nối chung GND giữa ESP32, TB6612FNG, nguồn motor và LiDAR.
@@ -31,7 +29,7 @@
 
 #define PIN_MOTOR_R_IN1     26   // BIN1
 #define PIN_MOTOR_R_IN2     27   // BIN2
-#define PIN_MOTOR_R_PWM     14   // PWMB
+#define PIN_MOTOR_R_PWM     16   // PWMB
 
 // PWM phần cứng LEDC: 20 kHz (ngoài ngưỡng nghe, TB6612 hỗ trợ tới 100 kHz)
 #define MOTOR_PWM_FREQ_HZ   20000
@@ -53,7 +51,7 @@
 #define LIDAR_SERIAL        Serial2
 // UART2 của ESP32 gán được vào chân bất kỳ (GPIO matrix), không bắt buộc 16/17.
 #define PIN_LIDAR_RX        13   // ESP32 NGHE  <- chân TX của LiDAR
-#define PIN_LIDAR_TX        12   // ESP32 GỬI   -> chân RX của LiDAR. Strapping: xem đầu file
+#define PIN_LIDAR_TX        14   // ESP32 GỬI   -> chân RX của LiDAR (KHÔNG dùng 12: xem đầu file)
 
 // Chân điều khiển motor quét của LiDAR (tuỳ chọn, -1 = không nối):
 //  * YDLIDAR X2/X2L: chân M_SCTR. Thư viện LDS để chân này ở chế độ INPUT

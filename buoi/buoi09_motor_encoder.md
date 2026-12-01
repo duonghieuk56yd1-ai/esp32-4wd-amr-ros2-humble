@@ -102,7 +102,7 @@ Màu dây có thể khác tuỳ người bán. **Kiểm tra nhãn hoặc hỏi n
 | ESP32 | TB6612 |
 |---|---|
 | GPIO 25 / 32 / 33 | PWMA / AIN1 / AIN2 (bánh trái) |
-| GPIO 14 / 26 / 27 | PWMB / BIN1 / BIN2 (bánh phải) |
+| GPIO 16 / 26 / 27 | PWMB / BIN1 / BIN2 (bánh phải) |
 | GPIO 17 | STBY |
 | GND | GND |
 
