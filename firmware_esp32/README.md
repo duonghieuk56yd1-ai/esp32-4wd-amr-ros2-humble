@@ -95,7 +95,7 @@ tick/vòng ≈ 0.14 mm quãng đường bánh mỗi tick.
 | RX (nếu có) | GPIO 17 (TX2) | **LDS-006: bắt buộc** (ESP32 gửi `startlds$`) |
 | M_SCTR (YDLIDAR X2) | GPIO 15 | tuỳ chọn; không nối thì LiDAR quay tốc độ mặc định |
 | Motor quét (LDS-006) | GPIO 15 → 220 Ω → gate MOSFET logic-level (IRLZ44N, AOD4184), 10 kΩ gate–GND | motor: 5 V → motor → drain; source → GND; diode 1N5819 song song motor. PWM 20 kHz, PI giữ trường speed ≈ `LDS006_TARGET_SPEED` |
-| VCC | 5 V | dòng khởi động motor LiDAR khá lớn: nên cấp từ nguồn 5 V riêng (buck), không lấy từ chân 5V của DevKit khi cắm USB. LDS-006 khởi động mềm (duty 0,35) nên chạy được từ VIN khi cắm USB khoẻ / sạc dự phòng |
+| VCC | 5 V | dòng khởi động motor LiDAR khá lớn: nên cấp từ nguồn 5 V riêng (buck), không lấy từ chân 5V của DevKit khi cắm USB. LDS-006 ghi 5 V 0,43–0,44 A: cấp từ sạc dự phòng / Buck, không lấy từ cổng USB laptop |
 | GND | GND | |
 
 **LDS-006** (LiDAR robot hút bụi Ecovacs Deebot, không có tài liệu hãng): driver riêng

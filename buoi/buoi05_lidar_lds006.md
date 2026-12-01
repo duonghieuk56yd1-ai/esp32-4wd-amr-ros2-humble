@@ -20,7 +20,8 @@ Buổi này **chưa cần** khung xe, motor bánh hay pin. Chỉ cần ESP32 + L
 | Diode **1N5819** (hoặc 1N4007) | chống xung ngược của motor |
 | Breadboard + dây cắm đực-cái | |
 | Đồng hồ vạn năng | [Phụ lục B](phu_luc_b_ky_nang_co_ban.md) |
-| Sạc dự phòng USB (khuyên có) | để mang cụm ESP32 + LiDAR đi vẽ bản đồ ở Buổi 06 |
+| **Sạc dự phòng USB** (cổng ra ≥ 1 A) | **Bắt buộc**: nguồn 5 V riêng cho LiDAR (nhãn LiDAR ghi **5 V, 0,43–0,44 A**, cổng USB laptop không đủ cho cả ESP32 + LiDAR) |
+| **Module USB ra chân** (USB-A đực có 2 chân +5V/GND), hoặc một cáp USB cũ cắt đầu | để lấy 5 V từ sạc dự phòng ra breadboard |
 
 ## 3. Hiểu dự án
 
@@ -115,68 +116,86 @@ Cộng đồng đo được LDS-006 chỉ gửi điểm đo khi tốc độ nằ
 
 ### 4.1. Nhận dạng dây của LDS-006
 
-Lật LiDAR lên. Thường có **2 cụm dây**:
+Lật LiDAR lên. Có **2 cụm dây**:
 
-| Cụm | Số dây | Đi tới đâu |
-|---|---|---|
-| **Motor** | 2 dây | Lần theo dây: đi thẳng vào **motor nhỏ** cạnh dây curoa |
-| **Dữ liệu** | 4 dây | Đi vào **mạch điện** của LiDAR: 5V, GND, TX (LiDAR gửi), RX (LiDAR nhận) |
+| Cụm | Số dây | Màu (LDS-006 thường gặp) | Đi tới đâu |
+|---|---|---|---|
+| **Motor** | 2 dây mảnh, tách riêng | **đỏ + đen** | Đi vào **motor nhỏ** ở phần đuôi, cạnh puly dây curoa |
+| **Dữ liệu** | 4 dây xoắn vào nhau | **đỏ, đen, xanh lá, xanh dương** | Đi vào **mạch điện** của LiDAR |
 
-Màu dây mỗi máy một khác. Một số máy: **đỏ = 5V**, **đen = GND**. Hai dây còn lại là TX và RX.
-**Không chắc thì hỏi lại kèm ảnh chụp rõ đầu dây và mạch.**
+Trong cụm 4 dây: **đỏ = 5V**, **đen = GND**, còn **xanh lá** và **xanh dương** là TX (LiDAR gửi) và RX
+(LiDAR nhận), chưa biết dây nào là dây nào.
 
-> **Không biết dây nào là TX, dây nào là RX?** Không sao. Mục 4.2 có điện trở 1 kΩ trên cả hai dây,
+**Kiểm tra lại bằng đồng hồ vạn năng** (thang Ω, LiDAR chưa cấp điện): đo giữa đỏ và đen của **cụm
+2 dây motor** phải ra **vài Ω tới vài chục Ω** (cuộn dây motor). Nếu ra vậy thì đúng là dây motor.
+
+> **Không biết xanh lá hay xanh dương là TX?** Không sao. Mục 4.2 có điện trở 1 kΩ trên cả hai dây,
 > nên cắm ngược cũng không hỏng gì. Mục 4.5 sẽ thử: không có dữ liệu thì **đổi chỗ 2 dây** này.
 
-### 4.2. Đấu nối (rút USB ESP32 ra trước)
+### 4.2. Đấu nối (rút hết USB ra trước)
+
+Ý tưởng: LiDAR ăn **0,44 A**, nên lấy điện từ **sạc dự phòng** qua một **thanh 5 V** trên breadboard.
+ESP32 chỉ gửi/nhận tín hiệu và bật tắt MOSFET. **GND của tất cả phải nối chung.**
 
 ```
-                 ESP32 DevKit
-                ┌───────────┐
-   LiDAR TX ─1k─┤ GPIO 16   │
-   LiDAR RX ─1k─┤ GPIO 17   │
-                │           │
-                │ GPIO 15 ──┼─220Ω─┬──► G  (MOSFET)
-                │           │     10k
-                │       GND ┼──────┴──► S  (MOSFET)
-                │           │
-                │  VIN (5V) ┼───┬──► LiDAR 5V
-                │           │   └──► Motor dây 1 ──┐
-                │       GND ┼──► LiDAR GND         │  diode 1N5819:
-                └───────────┘   Motor dây 2 ──► D  │  vạch trắng (catốt) về phía 5V,
-                                (MOSFET)           │  nối song song với motor
+  Sạc dự phòng ──USB──► module USB ra chân
+                          +5V ──────────► thanh (+) breadboard ── "5V"
+                          GND ──────────► thanh (−) breadboard ── "GND chung"
+
+  LiDAR cụm 4 dây:                      ESP32 DevKit
+    đỏ   ─────────── 5V                ┌──────────────┐
+    đen  ─────────── GND chung ────────┤ GND          │
+    xanh lá  ── 1kΩ ───────────────────┤ GPIO 16 (RX2)│
+    xanh dương ─ 1kΩ ──────────────────┤ GPIO 17 (TX2)│
+                                       │              │
+  LiDAR cụm 2 dây motor:               │ GPIO 15 ──220Ω──┬──► G ┐
+    đỏ  ─────────── 5V                 └──────────────┘ 10kΩ    │ MOSFET
+    đen ─────────────────────────────────────────────── │ ──► D ┤ IRLZ44N
+                                       GND chung ───────┴──► S ┘
+
+  Diode 1N5819 song song với motor: vạch trắng (catốt) về phía đỏ (5V), đầu kia về phía đen
 ```
 
 Từng dây:
 
 | Từ | Tới | Ghi chú |
 |---|---|---|
-| LiDAR **5V** | ESP32 **VIN** | VIN là 5 V lấy từ cổng USB của ESP32 |
-| LiDAR **GND** | ESP32 **GND** | |
-| LiDAR **TX** | điện trở 1 kΩ → **GPIO 16** | ESP32 nghe |
-| LiDAR **RX** | điện trở 1 kΩ → **GPIO 17** | ESP32 gửi `startlds$` |
-| Motor dây 1 | ESP32 **VIN** (5 V) | |
-| Motor dây 2 | MOSFET chân **D** (drain) | |
-| MOSFET chân **S** (source) | ESP32 **GND** | |
+| Module USB **+5V** | thanh **(+)** breadboard | từ đây gọi là "5V" |
+| Module USB **GND** | thanh **(−)** breadboard | từ đây gọi là "GND chung" |
+| ESP32 **GND** | GND chung | **bắt buộc**, thiếu dây này tín hiệu sai hết |
+| Dữ liệu **đỏ** | 5V | |
+| Dữ liệu **đen** | GND chung | |
+| Dữ liệu **xanh lá** | điện trở 1 kΩ → **GPIO 16** | thử trước như TX của LiDAR |
+| Dữ liệu **xanh dương** | điện trở 1 kΩ → **GPIO 17** | thử trước như RX của LiDAR |
+| Motor **đỏ** | 5V | |
+| Motor **đen** | MOSFET chân **D** (drain) | |
+| MOSFET chân **S** (source) | GND chung | |
 | MOSFET chân **G** (gate) | điện trở 220 Ω → **GPIO 15** | |
-| MOSFET chân **G** | điện trở 10 kΩ → **GND** | giữ motor **tắt** lúc ESP32 đang khởi động |
-| Diode 1N5819 | song song với motor: **vạch trắng về phía 5 V** | |
+| MOSFET chân **G** | điện trở 10 kΩ → GND chung | giữ motor **tắt** lúc ESP32 đang khởi động |
+| Diode 1N5819 | nối giữa motor đỏ và motor đen, **vạch trắng về phía đỏ** | chống xung ngược |
 
 **IRLZ44N nhìn từ mặt có chữ, chân chỉ xuống: trái → phải là G, D, S.** Module MOSFET thì đọc chữ in
-trên module (thường ghi `PWM/SIG`, `VIN+/-`, `OUT+/-`). Khi đó chân PWM nối GPIO 15, OUT nối motor.
+trên module (thường ghi `PWM/SIG`, `VIN+/-`, `OUT+/-`): chân PWM nối GPIO 15, VIN+/− nối 5V/GND chung,
+OUT+/− nối motor đỏ/đen.
 
-**Kiểm tra trước khi cắm USB** (đồng hồ ở thang thông mạch, [Phụ lục B](phu_luc_b_ky_nang_co_ban.md)):
+**Không** nối 5V của sạc dự phòng vào chân **3V3** của ESP32.
 
-- [ ] VIN và GND **không** kêu (không chập)
-- [ ] GPIO 15 và GND **không** kêu
+**Kiểm tra trước khi cắm điện** (đồng hồ ở thang thông mạch, [Phụ lục B](phu_luc_b_ky_nang_co_ban.md)):
 
-### 4.3. Nguồn: cắm USB vào đâu
+- [ ] 5V và GND chung **không** kêu (không chập)
+- [ ] GPIO 15 và GND chung **không** kêu
+- [ ] GND của ESP32 và GND chung **có** kêu (đã nối chung)
 
-* **Ngồi bàn, xem log:** cắm ESP32 vào laptop. Một số cổng USB laptop yếu: nếu ESP32 cứ khởi động lại
-  khi LiDAR quay (log in lại `[MAIN] ESP32 2WD AMR ...`), cắm qua **hub USB có nguồn riêng**, hoặc
-  dùng sạc dự phòng.
-* **Đi vẽ bản đồ (Buổi 06):** cắm ESP32 vào **sạc dự phòng**. Cả cụm không cần dây nối laptop nữa,
-  dữ liệu đi qua Wi-Fi.
+### 4.3. Thứ tự cắm điện
+
+* **Ngồi bàn, xem log:** cắm ESP32 vào **laptop** (để nạp và đọc log), cắm module USB vào **sạc dự
+  phòng** (để nuôi LiDAR). Hai nguồn, chung GND.
+* **Đi vẽ bản đồ (Buổi 06):** rút cáp laptop ra, nối thêm 1 dây từ **5V** breadboard sang chân **VIN**
+  của ESP32. Cả cụm chạy bằng một sạc dự phòng, dữ liệu đi qua Wi-Fi. Đừng nối dây VIN khi đang cắm cáp
+  laptop.
+
+Nếu ESP32 cứ khởi động lại khi LiDAR bắt đầu quay (log in lại `[MAIN] ESP32 2WD AMR ...`), sạc dự
+phòng yếu hoặc đang ở chế độ "dòng thấp": dùng cổng 2 A, hoặc cục sạc điện thoại 5 V/2 A.
 
 ### 4.4. Nạp firmware
 
@@ -220,7 +239,7 @@ Nếu chưa được, đi theo bảng dưới **từ trên xuống**:
 
 | Thấy | Nghĩa là | Làm |
 |---|---|---|
-| LiDAR **không quay** | Motor không có điện | Kiểm tra dây motor, MOSFET (đúng chân G-D-S?), dây VIN |
+| LiDAR **không quay** | Motor không có điện | Sạc dự phòng có bật không; dây motor; MOSFET đúng chân G-D-S? Đo áp giữa 5V và GND chung: phải ~5 V |
 | Quay, nhưng `lspd=0` và log báo `Chua nhan duoc du lieu` | ESP32 không nhận được byte nào | **Đổi chỗ 2 dây TX/RX** (mục 4.1). Vẫn không được: kiểm tra GND chung |
 | `lspd` có số nhưng `lidar=--`, log báo `Motor quet sai toc do` | Có gói, nhưng toàn gói "sai tốc độ" | Xem `lduty`: kẹt ở **0,80** = motor yếu (dây curoa trượt, nguồn yếu). Kẹt ở **0,10** = quay quá nhanh ngay cả khi duty thấp, kiểm tra MOSFET có bị chập D–S không |
 | `decErr` tăng nhanh (hàng trăm mỗi giây) | Nhiễu trên dây | Dây ngắn lại, xoắn TX với GND |
@@ -279,7 +298,7 @@ theo dữ liệu, rồi đánh dấu lại:
 
 | Hiện tượng | Cách sửa |
 |---|---|
-| ESP32 khởi động lại liên tục khi LiDAR bắt đầu quay | Nguồn USB yếu: dùng hub có nguồn hoặc sạc dự phòng (mục 4.3) |
+| ESP32 khởi động lại liên tục khi LiDAR bắt đầu quay | Đang nuôi LiDAR bằng cổng USB laptop/VIN khi cắm laptop: chuyển LiDAR sang sạc dự phòng (mục 4.2–4.3); sạc dự phòng yếu thì dùng cổng 2 A |
 | MOSFET nóng | Dùng nhầm loại không phải logic-level (IRF520): đổi IRLZ44N / D4184 |
 | LiDAR quay ngay cả khi rút GPIO 15 | Thiếu điện trở 10 kΩ G–GND, hoặc MOSFET chập |
 | `lidar=OK` nhưng laptop không có `/scan` | Tường lửa: `sudo ufw allow 8889/udp` |
