@@ -52,6 +52,8 @@
 //  * YDLIDAR X2/X2L: chân M_SCTR. Thư viện LDS để chân này ở chế độ INPUT
 //    (thả nổi) khi chạy -> LiDAR quay tốc độ mặc định; không nối cũng được.
 //  * Camsense X1: không dùng.
+//  * LDS-006: nối vào cực G (gate) của MOSFET kênh N logic-level (AO3400,
+//    IRLZ44N...) đóng cắt dây âm của motor quét. Cần điện trở 10k từ G xuống GND.
 #define PIN_LIDAR_MOTOR_PWM 15
 #define PIN_LIDAR_MOTOR_EN  -1
 #define LIDAR_PWM_CH        2    // kênh 2 -> timer 1 (khác timer của motor)

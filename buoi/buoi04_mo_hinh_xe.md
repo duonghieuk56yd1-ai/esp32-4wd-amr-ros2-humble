@@ -45,7 +45,7 @@ Các **tham số chính** nằm ở đầu file:
 | `wheel_separation` | 0.18 | khoảng cách **tâm** 2 bánh (m) | `WHEEL_SEPARATION_M` |
 | `lidar_height` | 0.14 | độ cao **tia laser** so với sàn (m) | xe thật |
 | `lidar_x` | 0.06 | LiDAR nằm trước trục bánh bao nhiêu (m) | xe thật |
-| `lidar_yaw` | 0.0 | góc xoay khi lắp LiDAR (rad) | để 0; firmware bù góc (Buổi 10) |
+| `lidar_yaw` | 0.0 | góc xoay khi lắp LiDAR (rad) | để 0; firmware bù góc (Buổi 12) |
 | `use_meshes` | false | dùng hình STL từ FreeCAD | – |
 
 Phía dưới là các `property` cho thân xe (`chassis_length`, `chassis_width`...) và bánh mắt trâu
@@ -81,6 +81,20 @@ mà quên tăng `robot_radius`, test `test_footprint_covers_robot_body` sẽ bá
 ros2 launch amr_description display.launch.py preview:=true
 ```
 
+Lệnh này mở **2 cửa sổ**:
+
+* **RViz**: hiển thị xe 3D.
+* **Joint State Publisher** (cửa sổ nhỏ, hay bị RViz che, tìm trên thanh tác vụ): 2 thanh trượt
+  `left_wheel_joint`, `right_wheel_joint`. Kéo thanh trượt = giả vờ bánh quay một góc. Đây không phải
+  rqt; nó do `preview:=true` bật lên, vì chưa có ESP32 gửi góc bánh thật.
+
+Mô hình xe nằm ở `ros2_ws/src/amr_description/urdf/amr_3wd.urdf.xacro` (file **xacro**: URDF có thêm
+biến và phép tính). Muốn xem URDF thuần mà xacro sinh ra:
+
+```bash
+xacro ~/esp32-4wd-amr-ros2-humble/ros2_ws/src/amr_description/urdf/amr_3wd.urdf.xacro > /tmp/amr.urdf
+```
+
 Xoay góc nhìn: giữ chuột trái và kéo; lăn chuột để zoom. Trong bảng *Displays*, tích **TF** để thấy
 trục các link: **đỏ = X = phía trước**, xanh lá = Y = bên trái, xanh dương = Z = lên.
 
@@ -94,7 +108,7 @@ trục các link: **đỏ = X = phía trước**, xanh lá = Y = bên trái, xan
 | **LiDAR cách trục bánh** | Theo chiều dọc xe, từ trục bánh tới tâm LiDAR (về phía trước là dương) | ví dụ 60 mm |
 | **Điểm xa nhất của thân** | Từ tâm trục bánh tới góc thân xe xa nhất | để tính `robot_radius` |
 
-Chưa lắp xe? Dùng số người bán ghi, và **đo lại ở Buổi 05** khi đã lắp khung.
+Chưa lắp xe? Dùng số người bán ghi, và **đo lại ở Buổi 07** khi đã lắp khung.
 
 ### 4.3. Cập nhật mô hình
 
@@ -158,4 +172,4 @@ Hình vẽ chỉ đổi phần **hiển thị**. Các con số ở mục 4.3 v�
 
 Bán kính bánh, khoảng cách 2 bánh, độ cao LiDAR, khoảng cách LiDAR tới trục bánh.
 
-**Hết giai đoạn A.** Khi có linh kiện: [Buổi 05 — Kiểm tra linh kiện và lắp khung xe](buoi05_lap_khung_xe.md)
+**Hết giai đoạn A.** Có LiDAR rồi thì sang [Buổi 05 — LiDAR LDS-006](buoi05_lidar_lds006.md). Chưa có LiDAR mà đã có khung, motor thì có thể làm [Buổi 07](buoi07_lap_khung_xe.md) trước.

@@ -7,7 +7,7 @@ Workspace chạy trên **Laptop Ubuntu 22.04 + ROS 2 Humble**, nói chuyện v�
 |---|---|
 | `amr_description` | URDF/Xacro `amr_3wd.urdf.xacro` tham số hoá; `display.launch.py` (robot_state_publisher + RViz2 `robot_view.rviz`) |
 | `amr_lidar_bridge` | Node Python nhận gói LiDAR UDP **8889** từ ESP32 → `/scan` (`sensor_msgs/LaserScan`, `frame_id = laser_frame`) |
-| `amr_bringup` | `bringup.launch.py` (micro-ROS agent UDP **8888** + LiDAR bridge + URDF + RViz2), `slam.launch.py` (slam_toolbox), `navigation.launch.py` (Nav2) |
+| `amr_bringup` | `bringup.launch.py` (micro-ROS agent UDP **8888** + LiDAR bridge + URDF + RViz2), `slam.launch.py` (slam_toolbox), `slam_handheld.launch.py` (vẽ bản đồ cầm tay, chỉ LiDAR), `navigation.launch.py` (Nav2) |
 
 ```
 ESP32 ── UDP 8888 ──> micro_ros_agent ──> /odom, /tf (odom→base_footprint), /joint_states
@@ -169,6 +169,19 @@ quay ≤ 0.5 rad/s) quanh khu vực, quay lại điểm xuất phát để đón
 mkdir -p ~/maps && ros2 run nav2_map_server map_saver_cli -f ~/maps/amr_map
 ```
 
+### 3b. Vẽ bản đồ cầm tay khi chưa có động cơ (slam_toolbox, chỉ LiDAR)
+
+```bash
+ros2 launch amr_bringup slam_handheld.launch.py
+```
+
+Chỉ cần ESP32 + LiDAR (không cần micro-ROS agent, **không** chạy cùng `bringup.launch.py`): launch
+phát TF `odom → base_footprint` đứng yên, slam_toolbox tìm vị trí hoàn toàn bằng so khớp vòng quét
+(`mapper_params_handheld.yaml`: `minimum_travel_distance/heading = 0`, `minimum_time_interval 0.3`,
+`correlation_search_space_dimension 0.8`). Cầm cụm LiDAR đi chậm (~0,3 m/s), xoay chậm, quay lại điểm
+xuất phát, rồi lưu bằng `map_saver_cli` như trên. Chạy thử với LiDAR giả lập đi bộ quanh phòng 7 × 5 m:
+sai số vị trí trung bình 9 cm. Hướng dẫn đầy đủ: [Buổi 06](../buoi/buoi06_slam_cam_tay.md).
+
 ### 4. Dẫn đường tự động (Nav2)
 
 Đặt robot tại **đúng chỗ bắt đầu quét bản đồ** (AMCL khởi tạo ở gốc `map`), rồi:
@@ -201,7 +214,7 @@ ros2 launch amr_bringup navigation.launch.py slam:=true
 | `velocity_smoother` | 20 Hz, OPEN_LOOP, ≤ 0.30 m/s, ≤ 1.5 rad/s | gửi `/cmd_vel` đều (không dính timeout 500 ms của firmware), không phụ thuộc odom trễ |
 | Footprint | hình tròn 0.21 m quanh `base_link` | phủ vùng thân xe quét qua khi quay quanh trục bánh sau |
 | Costmap | lớp `obstacle_layer` 2D từ `/scan`, inflation 0.35 m | LiDAR 2D, robot nhỏ |
-| AMCL | `DifferentialMotionModel`, laser 0.1–8 m, `set_initial_pose` tại gốc map | xe vi sai, LiDAR X2/Camsense |
+| AMCL | `DifferentialMotionModel`, laser 0.1–8 m, `set_initial_pose` tại gốc map | xe vi sai, LiDAR LDS-006/X2/Camsense |
 
 ### slam_toolbox (`amr_bringup/config/mapper_params_online_async.yaml`)
 
@@ -227,13 +240,13 @@ ros2 launch amr_bringup navigation.launch.py slam:=true
 colcon test && colcon test-result --verbose
 ```
 
-82 test:
+87 test:
 
 | Package | Test |
 |---|---|
 | `amr_lidar_bridge` (38) | giải mã gói LiDAR "AMRL" (fixture do bộ đóng gói C++ của firmware tạo, gói "vàng" mà firmware cũng giải mã, fuzz, mọi kiểu gói hỏng/cắt cụt), chuyển sang `LaserScan` và chọn stamp, node bridge nhận UDP thật → `/scan`, flake8, pep257 |
 | `amr_description` (13) | cây TF, kích thước, quán tính, mỗi link một màu; chế độ `use_meshes` (chỉ đổi visual), STL đúng đơn vị/gốc toạ độ, bán kính bánh trong `wheel.stl` khớp URDF |
-| `amr_bringup` (31) | launch file nạp được và không rò tham số, tham số Nav2/SLAM, footprint; **tên topic/frame thống nhất** giữa firmware ↔ URDF ↔ bridge ↔ slam_toolbox ↔ Nav2 ↔ RViz; thông số khớp firmware (bán kính & khoảng cách bánh, joint, cổng UDP, giới hạn vận tốc); toán của `calibrate_odom` |
+| `amr_bringup` (36) | launch file nạp được và không rò tham số, tham số Nav2/SLAM, footprint; **tên topic/frame thống nhất** giữa firmware ↔ URDF ↔ bridge ↔ slam_toolbox ↔ Nav2 ↔ RViz; thông số khớp firmware (bán kính & khoảng cách bánh, joint, cổng UDP, giới hạn vận tốc); toán của `calibrate_odom`; cấu hình SLAM cầm tay (`slam_handheld.launch.py` không chạy agent, tham số chỉ khác bản trên xe đúng 4 dòng) |
 
 ## Xử lý sự cố
 

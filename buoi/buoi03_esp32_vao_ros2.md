@@ -46,7 +46,7 @@ odom                         ← gốc: vị trí xe lúc ESP32 khởi động
 * `odom → base_footprint` **do ESP32 tính** từ encoder: xe đã đi bao xa, quay bao nhiêu so với lúc
   bật. Đây là **odometry**.
 * Phần dưới **do laptop tính** từ mô hình URDF (Buổi 04) và góc bánh trong `/joint_states`.
-* Buổi 11 sẽ thêm một tầng trên cùng: `map → odom`.
+* Buổi 06 và 13 sẽ thêm một tầng trên cùng: `map → odom`.
 
 ### 3.3. Máy trạng thái an toàn (`control_task.cpp`)
 

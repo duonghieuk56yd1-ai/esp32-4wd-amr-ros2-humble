@@ -15,7 +15,8 @@ import yaml
 PKG_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO_DIR = os.path.abspath(os.path.join(PKG_DIR, '..', '..', '..'))
 FIRMWARE_INCLUDE = os.path.join(REPO_DIR, 'firmware_esp32', 'include')
-LAUNCH_FILES = ['bringup.launch.py', 'slam.launch.py', 'navigation.launch.py']
+LAUNCH_FILES = ['bringup.launch.py', 'slam.launch.py', 'slam_handheld.launch.py',
+                'navigation.launch.py']
 
 
 def load_yaml(name):
@@ -160,3 +161,33 @@ def test_matches_firmware():
     assert smoother['max_velocity'][2] <= float(fw['MAX_ANGULAR_VEL_RAD_S'])
     rpp = nav2['controller_server']['ros__parameters']['FollowPath']
     assert rpp['desired_linear_vel'] <= float(fw['MAX_LINEAR_VEL_MPS'])
+
+
+def test_slam_handheld_params():
+    """SLAM cầm tay: không odometry -> xử lý vòng quét theo thời gian, cửa sổ tìm rộng."""
+    hand = load_yaml('mapper_params_handheld.yaml')['slam_toolbox']['ros__parameters']
+    base = load_yaml('mapper_params_online_async.yaml')['slam_toolbox']['ros__parameters']
+    assert (hand['map_frame'], hand['odom_frame'], hand['base_frame']) == \
+        ('map', 'odom', 'base_footprint')
+    assert hand['scan_topic'] == '/scan' and hand['mode'] == 'mapping'
+    assert hand['minimum_travel_distance'] == 0.0 and hand['minimum_travel_heading'] == 0.0
+    assert hand['use_scan_matching'] is True
+    assert hand['correlation_search_space_dimension'] > base['correlation_search_space_dimension']
+    assert 0.0 < hand['minimum_time_interval'] <= base['minimum_time_interval']
+    fw = firmware_defines()
+    assert hand['max_laser_range'] <= float(fw['LIDAR_RANGE_MAX_M'])
+    # Các tham số khác giữ giống bản dùng trên xe
+    changed = {k for k in base if hand.get(k) != base[k]}
+    assert changed == {'minimum_travel_distance', 'minimum_travel_heading',
+                       'minimum_time_interval', 'correlation_search_space_dimension'}
+
+
+def test_slam_handheld_launch_has_no_agent():
+    """Odom đứng yên do launch phát; micro-ROS agent (ESP32 phát odom) sẽ giành TF."""
+    with open(os.path.join(PKG_DIR, 'launch', 'slam_handheld.launch.py'), encoding='utf-8') as f:
+        source = f.read()
+    assert 'micro_ros_agent' not in source and 'bringup.launch.py' not in source
+    assert "name='lidar_bridge'" in source and "name='slam_toolbox'" in source
+    assert "'--frame-id', 'odom', '--child-frame-id', 'base_footprint'" in source
+    assert launch_defaults('slam_handheld.launch.py')['slam_params_file'].endswith(
+        'mapper_params_handheld.yaml')

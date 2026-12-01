@@ -1,4 +1,4 @@
-# Buổi 11 — Vẽ bản đồ phòng bằng SLAM
+# Buổi 13 — Vẽ bản đồ phòng bằng SLAM
 
 ## 1. Mục tiêu
 
@@ -7,8 +7,8 @@
 
 ## 2. Chuẩn bị
 
-* Xong Buổi 10: `/scan` đúng hướng, tường đứng yên khi xe quay.
-* Odometry đã hiệu chỉnh (Buổi 09).
+* Xong Buổi 12: `/scan` đúng hướng, tường đứng yên khi xe quay.
+* Odometry đã hiệu chỉnh (Buổi 11).
 * Phòng gọn: dọn dây điện dưới sàn, đóng cửa các phòng không muốn vẽ.
 * Pin đầy.
 
@@ -16,7 +16,7 @@
 
 ### 3.1. Vấn đề: odometry trôi dần
 
-Odometry (Buổi 09) **cộng dồn** từng bước nhỏ. Mỗi bước sai một chút (bánh trượt, sàn gồ ghề), và sai
+Odometry (Buổi 11) **cộng dồn** từng bước nhỏ. Mỗi bước sai một chút (bánh trượt, sàn gồ ghề), và sai
 số **tích luỹ mãi**. Đi một vòng quanh phòng, xe có thể tưởng mình lệch vài chục cm so với thật.
 
 **SLAM** (Simultaneous Localization And Mapping: vừa định vị vừa vẽ bản đồ) dùng LiDAR để sửa:
@@ -62,12 +62,24 @@ slam.launch.py
 | `transform_timeout` | 0.5 | chờ TF tới 0,5 s, vì `/odom` qua Wi-Fi có thể trễ |
 | `map_update_interval` | 3.0 | vẽ lại ảnh bản đồ mỗi 3 giây |
 
+### 3.4. So với lúc vẽ cầm tay (Buổi 06)
+
+| | Buổi 06 (cầm tay) | Buổi này (trên xe) |
+|---|---|---|
+| Launch | `slam_handheld.launch.py` (không Agent) | `slam.launch.py` (có Agent) |
+| `odom → base_footprint` | đứng yên | ESP32 tính từ encoder |
+| Tham số | `mapper_params_handheld.yaml` | `mapper_params_online_async.yaml` |
+| SLAM tìm vị trí mới | trong ±40 cm quanh vị trí cũ, không có gợi ý | quanh vị trí **odometry dự đoán**, ±25 cm là đủ |
+| Độ cao mặt quét | tuỳ cách cầm | **đúng độ cao robot** (~14 cm): thấy đúng những gì robot sẽ va phải |
+
+Vì vậy bản đồ vẽ bằng robot chính xác hơn, và **đây là bản đồ Nav2 dùng** ở Buổi 14.
+
 ## 4. Làm
 
 ### 4.1. Khởi động
 
 Đặt xe ở **điểm xuất phát** dễ nhận ra (ví dụ góc thảm, mũi xe hướng thẳng một bức tường). **Đánh dấu
-bằng băng dính** vị trí và hướng. Buổi 12 sẽ cần đặt xe về đúng chỗ này.
+bằng băng dính** vị trí và hướng. Buổi 14 sẽ cần đặt xe về đúng chỗ này.
 
 Terminal 1 (tắt bringup cũ nếu đang chạy):
 
@@ -86,7 +98,7 @@ ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -p speed:=0.15 -
 
 ### 4.2. Lái để vẽ bản đồ đẹp
 
-* **Đi chậm** (≤ 0,2 m/s) và **quay chậm**. LiDAR chỉ quét 5–7 vòng mỗi giây; quay nhanh thì mỗi vòng
+* **Đi chậm** (≤ 0,2 m/s) và **quay chậm**. LiDAR chỉ quét 4–7 vòng mỗi giây; quay nhanh thì mỗi vòng
   quét bị "méo", tường bị nhoè.
 * Đi **dọc tường**, cách tường 0,5–1 m. **Dừng một chút ở góc phòng**.
 * Đi hết các khu vực cần vẽ. Ô xám còn nhiều ở đâu thì đi tới đó.
@@ -94,7 +106,7 @@ ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -p speed:=0.15 -
   cái để khớp lại. Đó là dấu hiệu tốt.
 
 **Theo dõi trên RViz:** tường phải là **một nét mảnh, liền**. Tường bị **đôi** hoặc **nhoè** là sai số
-lớn: đi chậm lại, và kiểm tra lại Buổi 09–10.
+lớn: đi chậm lại, và kiểm tra lại Buổi 11–12.
 
 ### 4.3. Lưu bản đồ
 
@@ -111,7 +123,7 @@ Tạo 2 file:
 | `~/maps/amr_map.pgm` | **ảnh** bản đồ, mở được bằng trình xem ảnh: trắng = trống, đen = vật cản, xám = chưa biết |
 | `~/maps/amr_map.yaml` | **mô tả** ảnh: mỗi điểm ảnh bao nhiêu mét (`resolution: 0.05`), góc dưới trái ảnh nằm ở toạ độ nào (`origin`), ngưỡng trống/vật cản |
 
-Tên `amr_map` là tên Buổi 12 dùng mặc định.
+Tên `amr_map` là tên Buổi 14 dùng mặc định.
 
 Mở ảnh xem thử:
 
@@ -135,7 +147,7 @@ vết nhiễu. Robot sẽ tin bản đồ đã sửa.
 | Hiện tượng | Cách sửa |
 |---|---|
 | RViz báo không có frame `map` | slam_toolbox chưa nhận đủ `/scan` hoặc TF: kiểm tra `ros2 topic hz /scan`; ESP32 đã kết nối chưa |
-| Tường bị đôi, bản đồ xoay lệch dần | Quay chậm hơn; odometry góc sai (Buổi 09, phần L); hướng LiDAR sai (Buổi 10) |
+| Tường bị đôi, bản đồ xoay lệch dần | Quay chậm hơn; odometry góc sai (Buổi 11, phần L); hướng LiDAR sai (Buổi 12) |
 | Bản đồ "nhảy" lung tung | Hành lang dài, trống, giống nhau: LiDAR không có gì để so khớp. Đi gần vật có hình dạng đặc trưng |
 | Cảnh báo `Message Filter dropping message` | TF tới trễ (Wi-Fi). Thỉnh thoảng thì không sao; liên tục thì kiểm tra `link=` trong `[STAT]` |
 | `map_saver_cli` báo timeout | slam.launch.py đã tắt: phải lưu **khi nó còn chạy** |
@@ -144,4 +156,4 @@ vết nhiễu. Robot sẽ tin bản đồ đã sửa.
 
 Vị trí và hướng xuất phát; tên file bản đồ.
 
-**Buổi sau:** [Buổi 12 — Nav2 tự dẫn đường](buoi12_nav2_tu_dan_duong.md)
+**Buổi sau:** [Buổi 14 — Nav2 tự dẫn đường](buoi14_nav2_tu_dan_duong.md)

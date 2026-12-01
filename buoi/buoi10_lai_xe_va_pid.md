@@ -1,4 +1,4 @@
-# Buổi 08 — Lái xe bằng bàn phím: động học và PID
+# Buổi 10 — Lái xe bằng bàn phím: động học và PID
 
 ## 1. Mục tiêu
 
@@ -9,7 +9,7 @@
 
 ## 2. Chuẩn bị
 
-* Xong Buổi 07: chiều motor và encoder đã đúng.
+* Xong Buổi 09: chiều motor và encoder đã đúng.
 * Sàn trống khoảng 2 × 2 m, xa cầu thang và mép bàn.
 * Pin đầy. Laptop ở gần (Wi-Fi tốt).
 
@@ -139,8 +139,8 @@ Giữ `i` cho xe chạy chậm, rồi **tắt Wi-Fi laptop** (biểu tượng m�
 | Hiện tượng | Cách sửa |
 |---|---|
 | Xe chạy giật cục | Phải **giữ** phím; Wi-Fi yếu (xem `link=` trong `[STAT]`); tiết kiệm điện Wi-Fi laptop chưa tắt |
-| Xe đi thẳng nhưng lệch sang một bên | PID chưa bám (xem 4.2); hoặc odometry sai (Buổi 09) |
-| ESP32 reset khi tăng tốc | Brownout: xem lại nguồn (Buổi 06), pin yếu |
+| Xe đi thẳng nhưng lệch sang một bên | PID chưa bám (xem 4.2); hoặc odometry sai (Buổi 11) |
+| ESP32 reset khi tăng tốc | Brownout: xem lại nguồn (Buổi 08), pin yếu |
 | `FAILSAFE` liên tục dù Wi-Fi bật | RSSI quá yếu (< −75 dBm); laptop quá xa |
 | Quay tại chỗ quá nhanh, khó điều khiển | Nhấn `z` vài lần, hoặc chạy teleop với `-p turn:=0.5` |
 
@@ -150,4 +150,4 @@ Giữ `i` cho xe chạy chậm, rồi **tắt Wi-Fi laptop** (biểu tượng m�
 
 Các giá trị PID cuối cùng nếu đã sửa; tốc độ tối đa xe chạy ổn.
 
-**Buổi sau:** [Buổi 09 — Hiệu chỉnh odometry](buoi09_hieu_chinh_odometry.md)
+**Buổi sau:** [Buổi 11 — Hiệu chỉnh odometry](buoi11_hieu_chinh_odometry.md)

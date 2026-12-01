@@ -4,7 +4,7 @@
 
 * Nắm được robot gồm những phần nào, dữ liệu chạy từ đâu tới đâu.
 * Biết mỗi thư mục trong repo làm gì.
-* Laptop cài đủ phần mềm, build được workspace, và **82 test tự động đều qua**. Tức là phần mềm trên
+* Laptop cài đủ phần mềm, build được workspace, và **87 test tự động đều qua**. Tức là phần mềm trên
   máy bạn giống hệt bản đã kiểm tra.
 
 ## 2. Chuẩn bị
@@ -54,20 +54,20 @@ Bạn sẽ gặp lại từng topic này ở các buổi sau, và tự kiểm tr
 
 ```
 esp32-4wd-amr-ros2-humble/
-├── firmware_esp32/            ← CHẠY TRÊN ESP32 (Buổi 02, 03, 07, 08, 10)
+├── firmware_esp32/            ← CHẠY TRÊN ESP32 (Buổi 02, 03, 05, 09, 10)
 │   ├── platformio.ini            cấu hình build: board, thư viện micro-ROS, LiDAR
 │   ├── include/                  3 file cấu hình bạn sẽ sửa:
 │   │   ├── secrets.h               Wi-Fi, IP laptop (điền vào secrets_local.h)
 │   │   ├── pinout.h                chân ESP32 nối với gì
 │   │   └── robot_config.h          kích thước bánh, PID, giới hạn tốc độ, LiDAR...
 │   ├── src/                      chương trình chính, chia 3 "task" chạy song song
-│   └── lib/amr_core/             toán thuần: PID, động học, giải mã encoder (có test trên PC)
+│   └── lib/amr_core/             toán thuần: PID, động học, giải mã encoder, LiDAR LDS-006 (có test trên PC)
 │
 ├── ros2_ws/                   ← CHẠY TRÊN LAPTOP ("workspace" ROS 2)
 │   └── src/
 │       ├── amr_description/      mô hình 3D của xe (URDF) + cấu hình RViz     (Buổi 04)
-│       ├── amr_lidar_bridge/     nhận gói LiDAR UDP 8889, phát ra /scan        (Buổi 10)
-│       └── amr_bringup/          các lệnh khởi động + cấu hình SLAM, Nav2      (Buổi 03, 11, 12)
+│       ├── amr_lidar_bridge/     nhận gói LiDAR UDP 8889, phát ra /scan        (Buổi 05)
+│       └── amr_bringup/          các lệnh khởi động + cấu hình SLAM, Nav2      (Buổi 03, 06, 13, 14)
 │
 ├── buoi/                      ← lộ trình bạn đang đọc + 4 phụ lục (mua linh kiện, kỹ năng,
 │                                 đọc hiểu mã nguồn, từ điển thuật ngữ)
@@ -84,7 +84,7 @@ các gói đó ở đâu, để `ros2 launch amr_bringup ...` tìm thấy chúng
 | Phần mềm | Vai trò trong dự án |
 |---|---|
 | **ROS 2 Humble Desktop** | nền tảng: topic, TF, RViz, các công cụ `ros2 ...` |
-| **slam_toolbox**, **Nav2** | vẽ bản đồ (Buổi 11); tự dẫn đường (Buổi 12) |
+| **slam_toolbox**, **Nav2** | vẽ bản đồ (cầm tay Buổi 06, trên xe Buổi 13); tự dẫn đường (Buổi 14) |
 | **teleop_twist_keyboard** | lái robot bằng bàn phím |
 | **xacro**, **joint_state_publisher_gui** | dựng và xem mô hình 3D |
 | **micro-ROS Agent** | "phiên dịch" để ESP32 tham gia ROS 2. Không có gói cài sẵn cho Humble, nên build từ mã nguồn trong workspace |
@@ -195,9 +195,9 @@ sudo apt install ros-humble-navigation2 ros-humble-nav2-bringup ros-humble-slam-
 
 | Gói | Dùng ở |
 |---|---|
-| `ros-humble-navigation2`, `ros-humble-nav2-bringup` | Nav2 tự dẫn đường (Buổi 12) |
-| `ros-humble-slam-toolbox` | vẽ bản đồ (Buổi 11) |
-| `ros-humble-teleop-twist-keyboard` | lái bằng bàn phím (Buổi 03, 08) |
+| `ros-humble-navigation2`, `ros-humble-nav2-bringup` | Nav2 tự dẫn đường (Buổi 14) |
+| `ros-humble-slam-toolbox` | vẽ bản đồ (Buổi 06, 13) |
+| `ros-humble-teleop-twist-keyboard` | lái bằng bàn phím (Buổi 03, 10) |
 | `ros-humble-xacro`, `ros-humble-joint-state-publisher-gui` | dựng và xem mô hình 3D (Buổi 04) |
 | `ros-humble-tf2-tools` | vẽ cây TF ra file PDF (Buổi 03) |
 | `git` | tải mã nguồn |
@@ -452,7 +452,7 @@ groups
 
 `pio --version` in số phiên bản; `groups` có chữ `dialout`.
 
-### 4.7. Chạy 82 test tự động
+### 4.7. Chạy 87 test tự động
 
 ```bash
 cd ~/esp32-4wd-amr-ros2-humble/ros2_ws
@@ -485,12 +485,15 @@ pio test -e native
 - [ ] `printenv ROS_DISTRO` in `humble` ở terminal mới
 - [ ] `ros2 pkg list | grep -E "amr_|micro_ros_agent"` in đủ 4 dòng: `amr_bringup`,
       `amr_description`, `amr_lidar_bridge`, `micro_ros_agent`
-- [ ] `colcon test-result` báo `0 errors, 0 failures` (tổng số nó đếm hơi lớn hơn 82 vì tính cả
+- [ ] `colcon test-result` báo `0 errors, 0 failures` (tổng số nó đếm hơi lớn hơn 87 vì tính cả
       vài mục kiểm tra phụ; vài mục `skipped` là bình thường)
-- [ ] `pio test -e native` báo 46 test `PASSED`
+- [ ] `pio test -e native` báo 54 test `PASSED`
 - [ ] `sudo ufw status` có `8888/udp` và `8889/udp` (hoặc ufw đang `inactive`)
 - [ ] Xem thử mô hình xe: `ros2 launch amr_description display.launch.py preview:=true`. Hiện xe
-      3D, kéo thanh trượt thì bánh quay.
+      3D, kéo thanh trượt thì bánh quay. Thanh trượt **không phải rqt**: lệnh này tự mở 2 cửa sổ,
+      RViz (xe 3D) và một cửa sổ nhỏ **Joint State Publisher** có 2 thanh `left_wheel_joint`,
+      `right_wheel_joint` (cửa sổ nhỏ hay bị RViz che, tìm trên thanh tác vụ). Bánh tròn nên khó
+      thấy quay; tích **TF** trong RViz để thấy trục của bánh xoay theo.
 
 ## 6. Nếu sai
 

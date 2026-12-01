@@ -1,4 +1,4 @@
-# Buổi 06 — Hệ thống nguồn an toàn
+# Buổi 08 — Hệ thống nguồn an toàn
 
 ## 1. Mục tiêu
 
@@ -10,7 +10,7 @@
 
 ## 2. Chuẩn bị
 
-* Xong Buổi 05: khung xe đã lắp, pin và các mạch đã có chỗ đặt.
+* Xong Buổi 07: khung xe đã lắp, pin và các mạch đã có chỗ đặt.
 * Pin LiPo 3S + **sạc cân bằng** (đã sạc đầy), còi báo pin yếu
 * 2 mạch Buck (hạ áp), cầu chì 5 A + đế, công tắc ≥ 5 A, giắc XT60 khớp với giắc của pin
 * 4 cút nối nhanh **Wago 221-5** (5 lỗ) hoặc cầu đấu vít nhiều cực
@@ -92,7 +92,7 @@ Sơ đồ đi dây thực tế:
 3. **Dây đen** đi thẳng tới **cút GND**: 2 cút Wago 5 lỗ nối với nhau bằng một đoạn dây đen ngắn, cho
    đủ chỗ cắm. Đây là **điểm GND chung "hình sao"**: mọi dây GND của mọi khối đều đi **riêng một sợi**
    về đây, không nối nối tiếp từ khối này sang khối khác.
-4. Từ cút +12 V kéo **3 dây đỏ riêng**: (A) để sẵn tới chỗ đặt TB6612 (nối ở Buổi 07), (B) tới **IN+**
+4. Từ cút +12 V kéo **3 dây đỏ riêng**: (A) để sẵn tới chỗ đặt TB6612 (nối ở Buổi 09), (B) tới **IN+**
    của Buck #1, (C) tới **IN+** của Buck #2.
 5. Từ cút GND kéo dây đen tới **IN−** của Buck #1 và **IN−** của Buck #2.
 6. **Kiểm tra trước khi cắm pin** (đồng hồ vạn năng, thang **thông mạch**, có tiếng "bíp"):
@@ -129,7 +129,7 @@ thẳng về cút GND. Như vậy **dòng lớn của motor không chạy chung 
 
 * 1000 µF/10 V ở đầu ra Buck #1 (chân **dài** là +, vạch trắng trên thân là −)
 * 100 µF/10 V ở đầu ra Buck #2
-* 470 µF/25 V để dành cho chân VM của driver (Buổi 07)
+* 470 µF/25 V để dành cho chân VM của driver (Buổi 09)
 
 Tụ hoá cắm **ngược cực** có thể phồng hoặc nổ. Kiểm tra kỹ.
 
@@ -141,6 +141,9 @@ Tụ hoá cắm **ngược cực** có thể phồng hoặc nổ. Kiểm tra k�
 3. Bật công tắc. LED ESP32 nháy, rồi sau vài giây nháy chậm.
 4. Trên laptop chạy `ros2 launch amr_bringup bringup.launch.py`. LED phải **sáng liên tục**: robot
    đã chạy bằng pin và kết nối không dây.
+5. LiDAR (Buổi 05) đang lấy 5 V từ chân **VIN** của ESP32 nên giờ cũng chạy bằng pin qua Buck #1, không
+   phải đấu lại. Muốn gọn hơn, chuyển dây 5V của LiDAR và dây motor quét sang **thẳng OUT+ của Buck #1**,
+   GND sang **cút GND chung**: dòng lớn không phải chạy qua board ESP32.
 
 **Cắm USB để xem log khi đang chạy pin?** Hầu hết board DevKit V1 có diode bảo vệ nên được. Nếu không
 chắc board của bạn có diode này, chỉ cắm USB khi **tắt công tắc pin**.
@@ -167,4 +170,4 @@ chắc board của bạn có diode này, chỉ cắm USB khi **tắt công tắc
 
 Áp Buck #1, Buck #2, áp pin khi đầy.
 
-**Buổi sau:** [Buổi 07 — Motor và encoder](buoi07_motor_encoder.md)
+**Buổi sau:** [Buổi 09 — Motor và encoder](buoi09_motor_encoder.md)

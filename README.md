@@ -1,7 +1,7 @@
 # Robot tự hành ESP32 + LiDAR · micro-ROS · ROS 2 Humble qua Wi-Fi — Cẩm nang A–Z
 
 Robot vi sai 3 bánh: **2 bánh chủ động phía sau có encoder** (JGA25-370 + TB6612FNG) và **1 bánh
-mắt trâu phía trước**, LiDAR 2D (**YDLIDAR X2** hoặc **Camsense X1**). ESP32 nói chuyện với Laptop
+mắt trâu phía trước**, LiDAR 2D (**LDS-006**, **YDLIDAR X2** hoặc **Camsense X1**). ESP32 nói chuyện với Laptop
 **hoàn toàn không dây qua Wi-Fi UDP**; Laptop chạy ROS 2 Humble để hiển thị 3D, quét bản đồ (SLAM) và
 tự dẫn đường tránh vật cản (Nav2).
 
@@ -9,7 +9,7 @@ Tài liệu này đi theo đúng thứ tự làm việc: **mua linh kiện → �
 nạp firmware → Bước 1 → Bước 2 → Bước 3 → Bước 4**. Làm lần lượt, mỗi bước đều có cách kiểm tra
 "đã đúng chưa" trước khi sang bước sau.
 
-> **Bắt đầu từ đây → [Lộ trình 13 buổi](buoi/README.md)**: đi từ board ESP32 trơn tới robot tự vẽ
+> **Bắt đầu từ đây → [Lộ trình 15 buổi](buoi/README.md)**: đi từ board ESP32 trơn tới robot tự vẽ
 > bản đồ và tự dẫn đường. Mỗi buổi làm một phần của **chính dự án này**, giải thích đúng những file
 > và tham số đang dùng, có kết quả cần thấy, bảng xử lý lỗi và sổ tay ghi số liệu. Kèm 4 phụ lục:
 > [mua linh kiện](buoi/phu_luc_a_mua_linh_kien.md), [kỹ năng cơ bản](buoi/phu_luc_b_ky_nang_co_ban.md)
@@ -58,7 +58,7 @@ nạp firmware → Bước 1 → Bước 2 → Bước 3 → Bước 4**. Làm l
 | `/odom` | `nav_msgs/Odometry` | ESP32 | 30 Hz |
 | `/joint_states` | `sensor_msgs/JointState` (`left_wheel_joint`, `right_wheel_joint`) | ESP32 | 30 Hz |
 | `/tf` `odom → base_footprint` | `tf2_msgs/TFMessage` | ESP32 | 30 Hz |
-| `/scan` (`frame_id = laser_frame`) | `sensor_msgs/LaserScan` | `amr_lidar_bridge` | ~7 Hz (X2), ~5 Hz (X1) |
+| `/scan` (`frame_id = laser_frame`) | `sensor_msgs/LaserScan` | `amr_lidar_bridge` | ~7 Hz (X2), ~5 Hz (X1), ~4–5 Hz (LDS-006) |
 | `/tf` `base_footprint → base_link → bánh xe, laser_frame` | URDF | `robot_state_publisher` | 30 Hz |
 | `/tf` `map → odom` | | slam_toolbox (Bước 3) hoặc AMCL (Bước 4) | |
 
@@ -73,7 +73,7 @@ nạp firmware → Bước 1 → Bước 2 → Bước 3 → Bước 4**. Làm l
 | Động cơ **JGA25-370 12 V có encoder Hall**, hộp số 1:34 | 2 | 11 xung/vòng motor × 34 = **374 xung/vòng bánh** |
 | Bánh xe Ø65 mm (bán kính 32.5 mm) + khớp nối trục | 2 | |
 | Bánh mắt trâu (ball caster) | 1 | gắn phía trước |
-| LiDAR **YDLIDAR X2/X2L** *hoặc* **Camsense X1** | 1 | UART 115200, nguồn 5 V |
+| LiDAR **LDS-006** *hoặc* **YDLIDAR X2/X2L** *hoặc* **Camsense X1** | 1 | UART 115200, nguồn 5 V. LDS-006 cần thêm 1 MOSFET logic-level (IRLZ44N) điều tốc motor quét |
 | Pin **LiPo 3S** 11.1 V (1500–2200 mAh, ≥ 20C) + sạc cân bằng | 1 | đầy 12.6 V, cạn 9.9 V |
 | Mạch hạ áp **Buck #1: 5 V, ≥ 3 A** (LM2596, XL4015, MP1584…) | 1 | cho ESP32 + LiDAR |
 | Mạch hạ áp **Buck #2: 3.3 V** (Mini-360, LM2596 chỉnh 3.3 V…) | 1 | cho 2 encoder + logic TB6612 |
@@ -193,16 +193,21 @@ bằng `*_INVERTED` ở Bước 2.
 
 ### 3.4. LiDAR ↔ ESP32 (Serial2, 115200 baud)
 
-| LiDAR | ESP32 / nguồn | YDLIDAR X2/X2L | Camsense X1 |
-|---|---|---|---|
-| 5V / VCC | Buck #1 **5 V** | ✔ | ✔ |
-| GND | GND chung | ✔ | ✔ |
-| TX (dữ liệu ra) | **GPIO 16** (RX2) | ✔ | ✔ |
-| RX | GPIO 17 (TX2) | không cần | không có |
-| M_SCTR (tốc độ motor) | GPIO 15 | tuỳ chọn, không nối thì quay tốc độ mặc định | không có |
+| LiDAR | ESP32 / nguồn | LDS-006 | YDLIDAR X2/X2L | Camsense X1 |
+|---|---|---|---|---|
+| 5V / VCC | Buck #1 **5 V** | ✔ | ✔ | ✔ |
+| GND | GND chung | ✔ | ✔ | ✔ |
+| TX (dữ liệu ra) | **GPIO 16** (RX2) | ✔ (qua 1 kΩ) | ✔ | ✔ |
+| RX | GPIO 17 (TX2) | **bắt buộc** (qua 1 kΩ): ESP32 gửi `startlds$` | không cần | không có |
+| M_SCTR (tốc độ motor) | GPIO 15 | không có | tuỳ chọn, không nối thì quay tốc độ mặc định | không có |
+| Motor quét (2 dây riêng) | GPIO 15 → MOSFET | **bắt buộc**: ESP32 điều tốc qua MOSFET | không có | không có |
 
-Tín hiệu TX của X2 và Camsense X1 là mức 3.3 V, nối thẳng vào ESP32. Chọn model LiDAR trong
-`robot_config.h` (mục 5.3).
+Tín hiệu TX của X2 và Camsense X1 là mức 3.3 V, nối thẳng vào ESP32. **LDS-006** không có tài liệu
+hãng: motor quét phải điều tốc bằng PWM qua MOSFET logic-level (IRLZ44N / AOD4184), sơ đồ chi tiết ở
+[Buổi 05](buoi/buoi05_lidar_lds006.md). Chọn model LiDAR trong `robot_config.h` (mục 5.3).
+
+> **Mới có ESP32 + LiDAR, chưa có khung xe, motor?** Vẫn vẽ được bản đồ bằng cách cầm cụm LiDAR đi quanh
+> phòng: `ros2 launch amr_bringup slam_handheld.launch.py` ([Buổi 06](buoi/buoi06_slam_cam_tay.md)).
 
 ### 3.5. Tra cứu theo chân ESP32
 
@@ -214,7 +219,7 @@ Tín hiệu TX của X2 và Camsense X1 là mức 3.3 V, nối thẳng vào ESP3
 | GPIO 4 | Encoder PHẢI B | | GPIO 25 | TB6612 PWMA |
 | GPIO 13 | TB6612 STBY | | GPIO 26 | TB6612 BIN1 |
 | GPIO 14 | TB6612 PWMB | | GPIO 27 | TB6612 BIN2 |
-| GPIO 15 | LiDAR M_SCTR (tuỳ chọn) | | GPIO 32 | TB6612 AIN1 |
+| GPIO 15 | LiDAR M_SCTR (X2, tuỳ chọn) / gate MOSFET motor quét (LDS-006) | | GPIO 32 | TB6612 AIN1 |
 | GPIO 16 | LiDAR TX | | GPIO 33 | TB6612 AIN2 |
 | GPIO 17 | LiDAR RX (tuỳ chọn) | | 3V3 | **không dùng** để cấp ngoài |
 
@@ -382,7 +387,8 @@ EOF
 ### 5.3. Chọn LiDAR — 1 dòng trong `include/robot_config.h`
 
 ```c
-#define LIDAR_YDLIDAR_X2        // YDLIDAR X2 / X2L
+#define LIDAR_LDS006            // LDS-006 (Ecovacs Deebot) — mặc định
+// #define LIDAR_YDLIDAR_X2     // YDLIDAR X2 / X2L
 // #define LIDAR_CAMSENSE_X1    // Camsense X1
 ```
 
@@ -414,12 +420,12 @@ pio device monitor
 (Thoát bằng `Ctrl+C`.) Log mẫu khi mọi thứ đúng:
 
 ```
-[     52][MAIN] ESP32 2WD AMR | micro-ROS Humble qua Wi-Fi UDP | LiDAR: YDLIDAR X2/X2L/S2
+[     52][MAIN] ESP32 2WD AMR | micro-ROS Humble qua Wi-Fi UDP | LiDAR: LDS-006
 [   2310][UROS] Wi-Fi OK: IP 192.168.1.123, RSSI -52 dBm -> tim agent 192.168.1.100:8888
 [   2890][UROS] Da ket noi micro-ROS agent (node 'esp32_base', client key 0x1A2B3C4D)
 [   2960][UROS] Dong bo thoi gian voi agent OK
 [   3000][STAT] wifi=OK rssi=-52 agent=ON link=8ms state=FAILSAFE cmd=(0.00,0.00) ...
-[   3000][STAT] odom=(0.000 m, 0.000 m, 0.0 deg) v=0.00 w=0.00 | lidar=OK 7.0Hz valid=325 ...
+[   3000][STAT] odom=(0.000 m, 0.000 m, 0.0 deg) v=0.00 w=0.00 | lidar=OK 4.3Hz valid=310 ... lspd=22580 lduty=0.31 ...
 ```
 
 `state=FAILSAFE` lúc mới bật là **bình thường**: motor chỉ được phép chạy sau khi nhận lệnh
@@ -457,7 +463,7 @@ ros2 launch amr_bringup bringup.launch.py
 ```
 
 Vài giây sau LED **sáng liên tục**, terminal agent in `session established`, `lidar_bridge` in
-`Nhận LiDAR YDLIDAR X2 từ 192.168.1.123: 360 tia, 7.0 Hz…`.
+`Nhận LiDAR LDS-006 từ 192.168.1.123: 360 tia, 4.3 Hz…`.
 
 **1.4. Kiểm tra** (mở terminal mới):
 
@@ -648,6 +654,7 @@ xem [`ros2_ws/README.md`](ros2_ws/README.md#cấu-hình-chính).
 | Xem robot | `ros2 launch amr_bringup bringup.launch.py` |
 | Lái tay | `ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -p speed:=0.15 -p turn:=0.8` |
 | Quét bản đồ | `ros2 launch amr_bringup slam.launch.py` |
+| Quét bản đồ cầm tay (chưa có động cơ) | `ros2 launch amr_bringup slam_handheld.launch.py` |
 | Lưu bản đồ | `ros2 run nav2_map_server map_saver_cli -f ~/maps/amr_map` |
 | Tự dẫn đường | `ros2 launch amr_bringup navigation.launch.py` |
 
@@ -683,7 +690,7 @@ tick, odometry, LiDAR, stack các task) — dán 2 dòng này khi cần hỏi l�
 
 ## 11. Kiểm thử tự động & CI
 
-Firmware — 46 unit test chạy trên PC, không cần ESP32:
+Firmware — 54 unit test chạy trên PC, không cần ESP32:
 
 ```bash
 cd ~/esp32-4wd-amr-ros2-humble/firmware_esp32 && pio test -e native
@@ -695,8 +702,9 @@ cd ~/esp32-4wd-amr-ros2-humble/firmware_esp32 && pio test -e native
 | `test_pid` | P/I/D, kẹp đầu ra, anti-windup, D trên giá trị đo + lọc, đối xứng tiến/lùi, đổi gain không giật, vòng kín với mô hình motor JGA25 (bám đích, đảo chiều, chịu tải, hồi phục sau bão hoà) |
 | `test_scan_packet` | gom tia LiDAR (đổi chiều quay, bù góc, giữ điểm gần nhất), đóng gói/giải mã UDP, gói hỏng, gói do bộ mã hoá Python tạo ra |
 | `test_quadrature` | giải mã encoder x4, nảy cạnh, mất cạnh, bộ đếm tràn 32 bit |
+| `test_lds006` | giải mã gói LiDAR LDS-006, bắt lại đầu gói khi lệch, bộ điều tốc motor quét |
 
-ROS 2 — 82 test (giải mã gói LiDAR UDP, node bridge, URDF, launch, tham số Nav2/SLAM, công cụ hiệu
+ROS 2 — 87 test (giải mã gói LiDAR UDP, node bridge, URDF, launch, tham số Nav2/SLAM, công cụ hiệu
 chỉnh odometry, **đối chiếu tên topic/frame và thông số giữa firmware ↔ URDF ↔ bridge ↔ SLAM ↔ Nav2 ↔
 RViz**, flake8/pep257):
 
@@ -718,15 +726,15 @@ esp32-4wd-amr-ros2-humble/
 │   ├── platformio.ini
 │   ├── include/                    # secrets.h · pinout.h · robot_config.h
 │   ├── src/                        # control_task (Core 1) · microros_task (Core 1) · lidar_task (Core 0)
-│   ├── lib/amr_core/               # PID, động học, encoder, gói LiDAR (logic thuần, test trên PC)
-│   ├── test/                       # 4 bộ unit test Unity
+│   ├── lib/amr_core/               # PID, động học, encoder, gói LiDAR, driver LDS-006 (logic thuần, test trên PC)
+│   ├── test/                       # 5 bộ unit test Unity
 │   └── README.md                   # chi tiết firmware, định dạng gói UDP, failsafe
 ├── ros2_ws/src/
 │   ├── amr_description/            # URDF/Xacro + RViz2 (robot_view.rviz) + meshes/ (STL từ FreeCAD)
 │   ├── amr_lidar_bridge/           # UDP 8889 → /scan
-│   └── amr_bringup/                # bringup · slam · navigation · calibrate_odom
+│   └── amr_bringup/                # bringup · slam · slam_handheld · navigation · calibrate_odom
 │   (ros2_ws/README.md: chi tiết launch, tham số Nav2/SLAM)
-├── buoi/                           # LỘ TRÌNH 13 BUỔI + 4 phụ lục: chạy toàn bộ dự án, hiểu từng phần
+├── buoi/                           # LỘ TRÌNH 15 BUỔI + 4 phụ lục: chạy toàn bộ dự án, hiểu từng phần
 ├── hoc/                            # 11 bài tập nhỏ tách rời (tuỳ chọn)
 ├── docs/GIAI_DOAN_1_ESP32_LAPTOP.md  # chạy dự án khi mới có ESP32 + laptop
 └── .github/workflows/ci.yml

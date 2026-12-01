@@ -27,6 +27,7 @@ RVIZ_FILES = {
     'robot_view.rviz': (os.path.join(SRC_DIR, 'amr_description', 'rviz', 'robot_view.rviz'),
                         'odom'),
     'slam.rviz': (os.path.join(PKG_DIR, 'rviz', 'slam.rviz'), 'map'),
+    'slam_handheld.rviz': (os.path.join(PKG_DIR, 'rviz', 'slam_handheld.rviz'), 'map'),
     'navigation.rviz': (os.path.join(PKG_DIR, 'rviz', 'navigation.rviz'), 'map'),
 }
 
