@@ -229,10 +229,12 @@ guidoc = f'''<?xml version='1.0' encoding='utf-8'?>
 '''
 dst = os.path.join(OUT, "Assem1.FCStd")
 with zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as z:
+    # FreeCAD đọc các file trong gói THEO ĐÚNG THỨ TỰ đăng ký: Document.xml -> PartShape* (theo thứ tự
+    # đối tượng) -> GuiDocument.xml. Đặt sai thứ tự thì các hình phía sau bị bỏ qua (shape is invalid).
     z.writestr("Document.xml", doc)
-    z.writestr("GuiDocument.xml", guidoc)
     for fn, p in files.items():
         z.write(p, fn)
+    z.writestr("GuiDocument.xml", guidoc)
     thumb = os.path.join(OUT, "thumb.png")
     if os.path.exists(thumb):
         z.write(thumb, "thumbnails/Thumbnail.png")
