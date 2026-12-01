@@ -7,7 +7,8 @@
 // ===========================================================================
 //  1. CHỌN LIDAR — chỉ để lại ĐÚNG 1 dòng #define, comment dòng còn lại
 // ===========================================================================
-#define LIDAR_YDLIDAR_X2        // YDLIDAR X2 / X2L / S2  (UART 115200, ~7 Hz)
+#define LIDAR_LDS006            // LDS-006 (robot hút bụi Ecovacs Deebot) (UART 115200, ~4 Hz)
+// #define LIDAR_YDLIDAR_X2     // YDLIDAR X2 / X2L / S2  (UART 115200, ~7 Hz)
 // #define LIDAR_CAMSENSE_X1    // Camsense X1 / X2       (UART 115200, ~5.2 Hz)
 
 // ===========================================================================
@@ -122,6 +123,18 @@
 #define LIDAR_RANGE_MIN_M       0.08f
 #define LIDAR_RANGE_MAX_M       8.0f
 #define LIDAR_ANGLE_CLOCKWISE   1
+#elif defined(LIDAR_LDS006)
+#define LIDAR_RANGE_MIN_M       0.12f
+#define LIDAR_RANGE_MAX_M       8.0f
+// Chưa có tài liệu hãng về chiều góc: mặc định theo họ LiDAR cùng giao thức
+// (góc tăng theo chiều kim đồng hồ). KIỂM TRA bằng phép thử tay ở Buổi 05.
+#define LIDAR_ANGLE_CLOCKWISE   1
+// Motor quét của LDS-006 không tự giữ tốc độ:
+//  1 = ESP32 băm xung PWM vào cực G của MOSFET (chân PIN_LIDAR_MOTOR_PWM) và tự
+//      giữ trường speed quanh LDS006_TARGET_SPEED (khuyên dùng);
+//  0 = bạn tự cấp điện cho motor (LiDAR chỉ gửi điểm đo khi tốc độ vừa phải).
+#define LDS006_MOTOR_CONTROL    1
+#define LDS006_TARGET_SPEED     22600     // giữa khoảng 21500..23750 cộng đồng đo được
 #endif
 
 // ===========================================================================

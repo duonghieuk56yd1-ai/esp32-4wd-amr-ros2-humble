@@ -24,6 +24,8 @@ namespace {
 constexpr const char* kLidarName = "YDLIDAR X2/X2L/S2";
 #elif defined(LIDAR_CAMSENSE_X1)
 constexpr const char* kLidarName = "Camsense X1/X2";
+#elif defined(LIDAR_LDS006)
+constexpr const char* kLidarName = "LDS-006";
 #else
 constexpr const char* kLidarName = "?";
 #endif
@@ -99,11 +101,12 @@ void updateStatusLed(uint32_t now) {
       static_cast<unsigned long>(s.encoder_errors[1]));
   Serial.printf(
       "[%8lu][STAT] odom=(%.3f m, %.3f m, %.1f deg) v=%.2f w=%.2f | lidar=%s %.1fHz valid=%u "
-      "sent=%lu sendErr=%lu decErr=%lu | stack(c/u/l)=%u/%u/%u heap=%lu\r\n",
+      "sent=%lu sendErr=%lu decErr=%lu lspd=%u lduty=%.2f | stack(c/u/l)=%u/%u/%u heap=%lu\r\n",
       static_cast<unsigned long>(millis()), s.x, s.y, s.yaw * 57.29578, s.linear, s.angular,
       l.receiving ? "OK" : "--", l.scan_hz, static_cast<unsigned>(l.last_valid),
       static_cast<unsigned long>(l.scans_sent), static_cast<unsigned long>(l.send_errors),
-      static_cast<unsigned long>(l.decode_errors), control::stackHighWaterMark(),
+      static_cast<unsigned long>(l.decode_errors), static_cast<unsigned>(l.motor_speed),
+      l.motor_duty, control::stackHighWaterMark(),
       microros::stackHighWaterMark(), lidar::stackHighWaterMark(),
       static_cast<unsigned long>(ESP.getFreeHeap()));
 }

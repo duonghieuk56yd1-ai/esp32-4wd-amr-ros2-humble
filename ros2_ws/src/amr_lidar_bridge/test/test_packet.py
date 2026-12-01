@@ -120,6 +120,7 @@ def test_flags_and_model_names():
     assert decode(encode([1], intensities=[5])).flags == FLAG_INTENSITY
     assert decode(encode([1], model=1)).model_name == 'YDLIDAR X2'
     assert decode(encode([1], model=2)).model_name == 'Camsense X1'
+    assert decode(encode([1], model=3)).model_name == 'LDS-006'
     assert decode(encode([1], model=7)).model_name == 'unknown(7)'
 
 

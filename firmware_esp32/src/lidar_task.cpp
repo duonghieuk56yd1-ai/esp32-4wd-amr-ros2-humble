@@ -15,14 +15,16 @@
 #include "shared_state.h"
 
 // ---- Chọn driver LiDAR theo robot_config.h -------------------------------------------
-#if defined(LIDAR_YDLIDAR_X2) && defined(LIDAR_CAMSENSE_X1)
-#error "robot_config.h: chi duoc chon MOT loai LiDAR (LIDAR_YDLIDAR_X2 hoac LIDAR_CAMSENSE_X1)"
+#if (defined(LIDAR_YDLIDAR_X2) + defined(LIDAR_CAMSENSE_X1) + defined(LIDAR_LDS006)) > 1
+#error "robot_config.h: chi duoc chon MOT loai LiDAR (LIDAR_LDS006, LIDAR_YDLIDAR_X2 hoac LIDAR_CAMSENSE_X1)"
+#elif defined(LIDAR_LDS006)
+#include "amr_lds006.h"  // driver riêng (thư viện LDS chưa hỗ trợ LDS-006)
 #elif defined(LIDAR_YDLIDAR_X2)
 #include <LDS_YDLIDAR_X2_X2L.h>
 #elif defined(LIDAR_CAMSENSE_X1)
 #include <LDS_CAMSENSE_X1.h>
 #else
-#error "robot_config.h: chua chon LiDAR (LIDAR_YDLIDAR_X2 hoac LIDAR_CAMSENSE_X1)"
+#error "robot_config.h: chua chon LiDAR (LIDAR_LDS006, LIDAR_YDLIDAR_X2 hoac LIDAR_CAMSENSE_X1)"
 #endif
 
 static_assert(LIDAR_SCAN_BINS >= 90 && LIDAR_SCAN_BINS <= amr::ScanAssembler::kMaxBins,
@@ -36,7 +38,9 @@ static_assert(LIDAR_RANGE_MIN_M > 0.0f && LIDAR_RANGE_MAX_M > LIDAR_RANGE_MIN_M 
 namespace lidar {
 namespace {
 
-#if defined(LIDAR_YDLIDAR_X2)
+#if defined(LIDAR_LDS006)
+constexpr amr::LidarModel kModel = amr::LidarModel::kLds006;
+#elif defined(LIDAR_YDLIDAR_X2)
 LDS_YDLIDAR_X2_X2L g_lidar;  // YDLIDAR X2 / X2L / S2
 constexpr amr::LidarModel kModel = amr::LidarModel::kYdlidarX2;
 #else
@@ -76,6 +80,175 @@ bool g_have_scan_start = false;
 uint32_t g_points_total = 0;
 uint32_t g_last_point_ms = 0;
 
+// Đóng gói & gửi vòng quét vừa xong; `now_us` là lúc bắt đầu vòng mới.
+void finishScan(int64_t now_us) {
+  const int64_t start_us = g_scan_start_us;
+  const bool had_start = g_have_scan_start;
+  g_scan_start_us = now_us;
+  g_have_scan_start = true;
+
+  if (!had_start) {  // vòng đầu tiên bắt đầu giữa chừng -> thiếu tia, bỏ
+    g_scan.clear();
+    return;
+  }
+  const float scan_time_s = static_cast<float>(now_us - start_us) * 1e-6f;
+  if (scan_time_s < kMinScanTimeS || scan_time_s > kMaxScanTimeS) {
+    g_scan.clear();
+    return;
+  }
+
+  amr::ScanMeta meta;
+  meta.model = kModel;
+  meta.seq = g_seq++;
+  meta.stamp_ns = static_cast<uint64_t>(shared::toRosTimeNs(start_us, &meta.ros_time));
+  meta.scan_time_s = scan_time_s;
+
+  g_stats.scan_hz = 1.0f / scan_time_s;
+  g_stats.last_valid = g_scan.validCount();
+
+  const size_t len = amr::encodeScanPacket(g_scan, meta, kSendIntensity, g_tx, sizeof(g_tx));
+  if (len > 0 && g_sock >= 0 && WiFi.isConnected()) {
+    const int sent = sendto(g_sock, g_tx, len, 0, reinterpret_cast<const sockaddr*>(&g_dest),
+                            sizeof(g_dest));
+    if (sent == static_cast<int>(len)) {
+      ++g_stats.scans_sent;
+    } else {
+      ++g_stats.send_errors;
+    }
+  }
+  g_scan.clear();
+}
+
+#if defined(LIDAR_LDS006)
+// ---- Driver LDS-006 -------------------------------------------------------------------
+constexpr uint32_t kStartResendMs = 2000;      // chưa có gói nào -> gửi lại "startlds$"
+constexpr uint32_t kMotorPeriodMs = 50;        // chu kỳ điều tốc motor quét
+constexpr uint32_t kSpeedStaleMs = 300;        // speed cũ hơn -> coi như chưa biết
+constexpr uint32_t kMotorPwmFreqHz = 20000;    // ngoài ngưỡng nghe
+constexpr uint8_t kMotorPwmBits = 10;
+
+amr::Lds006Parser g_parser;
+amr::Lds006RevolutionDetector g_revolution;
+amr::Lds006SpeedConfig makeSpeedConfig() {
+  amr::Lds006SpeedConfig cfg;
+  cfg.target = static_cast<float>(LDS006_TARGET_SPEED);
+  return cfg;
+}
+amr::Lds006SpeedController g_speed(makeSpeedConfig());
+uint32_t g_last_frame_ms = 0;          // gói hợp lệ gần nhất (kể cả gói báo sai tốc độ)
+uint32_t g_frames_total = 0;
+uint32_t g_speed_error_frames = 0;
+uint16_t g_last_speed = 0;
+uint32_t g_last_start_cmd_ms = 0;
+constexpr bool kMotorControl = LDS006_MOTOR_CONTROL != 0 && PIN_LIDAR_MOTOR_PWM >= 0;
+
+void lds006SendStart() {
+  LIDAR_SERIAL.write(reinterpret_cast<const uint8_t*>(amr::kLds006StartCommand),
+                     sizeof(amr::kLds006StartCommand) - 1);
+  g_last_start_cmd_ms = millis();
+}
+
+void lds006MotorWrite(float duty) {
+  if (!kMotorControl) return;
+  const uint32_t max = (1u << kMotorPwmBits) - 1u;
+  const uint32_t value = static_cast<uint32_t>(duty * static_cast<float>(max) + 0.5f);
+#if ESP_ARDUINO_VERSION_MAJOR >= 3
+  ledcWriteChannel(LIDAR_PWM_CH, value);
+#else
+  ledcWrite(LIDAR_PWM_CH, value);
+#endif
+}
+
+void lds006HandleFrame(const amr::Lds006Frame& f) {
+  g_last_frame_ms = millis();
+  g_last_speed = f.speed;
+  ++g_frames_total;
+  if (f.speedError()) {  // motor quá nhanh/chậm: gói không có điểm đo
+    ++g_speed_error_frames;
+    return;
+  }
+  if (g_revolution.newRevolution(f.sector())) finishScan(esp_timer_get_time());
+  for (uint8_t j = 0; j < amr::kLds006PointsPerFrame; ++j) {
+    ++g_points_total;
+    if (!amr::lds006DistanceValid(f.distance_mm[j])) continue;
+    g_scan.addPoint(f.angleDeg(j), static_cast<float>(f.distance_mm[j]),
+                    static_cast<float>(f.reflectivity[j]));
+  }
+  g_last_point_ms = g_last_frame_ms;
+}
+
+void driverInit() {
+  LIDAR_SERIAL.begin(amr::kLds006Baud, SERIAL_8N1, PIN_LIDAR_RX, PIN_LIDAR_TX);
+  if (kMotorControl) {
+    // Đặt duty khởi động TRƯỚC: motor cần quay mới có dữ liệu.
+#if ESP_ARDUINO_VERSION_MAJOR >= 3
+    ledcAttachChannel(PIN_LIDAR_MOTOR_PWM, kMotorPwmFreqHz, kMotorPwmBits, LIDAR_PWM_CH);
+#else
+    ledcSetup(LIDAR_PWM_CH, kMotorPwmFreqHz, kMotorPwmBits);
+    ledcAttachPin(PIN_LIDAR_MOTOR_PWM, LIDAR_PWM_CH);
+#endif
+    lds006MotorWrite(g_speed.duty());
+  }
+  lds006SendStart();
+  APP_LOG("LIDAR", "LDS-006 @ %lu baud, gui \"%s\"; motor quet: %s",
+          static_cast<unsigned long>(amr::kLds006Baud), amr::kLds006StartCommand,
+          kMotorControl ? "ESP32 dieu toc qua MOSFET" : "tu cap dien (LDS006_MOTOR_CONTROL 0)");
+  if (kMotorControl) {
+    APP_LOG("LIDAR", "PWM motor GPIO%d %lu Hz, giu speed ~%d", PIN_LIDAR_MOTOR_PWM,
+            static_cast<unsigned long>(kMotorPwmFreqHz), LDS006_TARGET_SPEED);
+  }
+}
+
+void driverPoll() {
+  uint8_t buf[256];
+  int avail;
+  while ((avail = LIDAR_SERIAL.available()) > 0) {
+    const size_t want = static_cast<size_t>(avail) < sizeof(buf) ? static_cast<size_t>(avail) : sizeof(buf);
+    const size_t n = LIDAR_SERIAL.read(buf, want);
+    if (n == 0) break;
+    amr::Lds006Frame frame;
+    for (size_t i = 0; i < n; ++i) {
+      if (g_parser.push(buf[i], frame)) lds006HandleFrame(frame);
+    }
+  }
+  g_stats.decode_errors = g_parser.checksumErrors();
+
+  const uint32_t now = millis();
+  const bool have_frames = g_frames_total > 0 && now - g_last_frame_ms < kStartResendMs;
+  if (!have_frames && now - g_last_start_cmd_ms >= kStartResendMs) lds006SendStart();
+
+  static uint32_t last_motor_ms = 0;
+  static uint32_t last_speed_warn_ms = 0;
+  static uint32_t speed_err_at_warn = 0;
+  if (now - last_motor_ms >= kMotorPeriodMs) {
+    const float dt = static_cast<float>(now - last_motor_ms) * 1e-3f;
+    last_motor_ms = now;
+    const bool fresh = g_frames_total > 0 && now - g_last_frame_ms < kSpeedStaleMs;
+    if (kMotorControl) {
+      lds006MotorWrite(g_speed.update(fresh ? static_cast<float>(g_last_speed) : NAN, dt));
+    }
+    g_stats.motor_speed = fresh ? g_last_speed : 0;
+    g_stats.motor_duty = kMotorControl ? g_speed.duty() : -1.0f;
+  }
+  // Có gói nhưng toàn báo sai tốc độ trong 5 s -> nhắc người dùng (5 s/lần).
+  if (now - last_speed_warn_ms >= 5000) {
+    const uint32_t errs = g_speed_error_frames - speed_err_at_warn;
+    if (errs > 100 && now - g_last_point_ms > 3000) {
+      APP_LOG("LIDAR", "Motor quet sai toc do (speed=%u, dich %d): %s", g_last_speed,
+              LDS006_TARGET_SPEED,
+              kMotorControl ? "kiem tra MOSFET, nguon 5V motor" : "bat LDS006_MOTOR_CONTROL 1");
+    }
+    speed_err_at_warn = g_speed_error_frames;
+    last_speed_warn_ms = now;
+  }
+}
+
+const char* noDataHint() {
+  return "kiem tra TX LiDAR -> GPIO16, GPIO17 -> RX LiDAR (thu dao 2 day), nguon 5V, motor co quay";
+}
+
+#else
+// ---- Driver qua thư viện kaiaai/LDS (YDLIDAR X2, Camsense X1) ----------------------------
 // Đọc UART theo khối thay vì từng byte (giảm chi phí khoá/driver mỗi byte).
 uint8_t g_rx[256];
 size_t g_rx_len = 0;
@@ -135,45 +308,6 @@ void onError(LDS::result_t, String) {
   ++g_stats.decode_errors;  // gói hỏng / sai checksum: chỉ đếm, không in tràn Serial
 }
 
-// Đóng gói & gửi vòng quét vừa xong; `now_us` là lúc bắt đầu vòng mới.
-void finishScan(int64_t now_us) {
-  const int64_t start_us = g_scan_start_us;
-  const bool had_start = g_have_scan_start;
-  g_scan_start_us = now_us;
-  g_have_scan_start = true;
-
-  if (!had_start) {  // vòng đầu tiên bắt đầu giữa chừng -> thiếu tia, bỏ
-    g_scan.clear();
-    return;
-  }
-  const float scan_time_s = static_cast<float>(now_us - start_us) * 1e-6f;
-  if (scan_time_s < kMinScanTimeS || scan_time_s > kMaxScanTimeS) {
-    g_scan.clear();
-    return;
-  }
-
-  amr::ScanMeta meta;
-  meta.model = kModel;
-  meta.seq = g_seq++;
-  meta.stamp_ns = static_cast<uint64_t>(shared::toRosTimeNs(start_us, &meta.ros_time));
-  meta.scan_time_s = scan_time_s;
-
-  g_stats.scan_hz = 1.0f / scan_time_s;
-  g_stats.last_valid = g_scan.validCount();
-
-  const size_t len = amr::encodeScanPacket(g_scan, meta, kSendIntensity, g_tx, sizeof(g_tx));
-  if (len > 0 && g_sock >= 0 && WiFi.isConnected()) {
-    const int sent = sendto(g_sock, g_tx, len, 0, reinterpret_cast<const sockaddr*>(&g_dest),
-                            sizeof(g_dest));
-    if (sent == static_cast<int>(len)) {
-      ++g_stats.scans_sent;
-    } else {
-      ++g_stats.send_errors;
-    }
-  }
-  g_scan.clear();
-}
-
 void onScanPoint(float angle_deg, float distance_mm, float quality, bool scan_completed) {
   // Thư viện LDS gắn cờ scan_completed vào điểm ĐẦU TIÊN của vòng mới.
   if (scan_completed) finishScan(esp_timer_get_time());
@@ -182,8 +316,8 @@ void onScanPoint(float angle_deg, float distance_mm, float quality, bool scan_co
   g_last_point_ms = millis();
 }
 
-void lidarTask(void*) {
-  LIDAR_SERIAL.setRxBufferSize(kUartRxBufferBytes);  // phải gọi trước begin()
+
+void driverInit() {
   const uint32_t baud = g_lidar.getSerialBaudRate();
   LIDAR_SERIAL.begin(baud, SERIAL_8N1, PIN_LIDAR_RX, PIN_LIDAR_TX);
 
@@ -195,14 +329,27 @@ void lidarTask(void*) {
   g_lidar.setErrorCallback(onError);
   g_lidar.init();
   const LDS::result_t result = g_lidar.start();
+  APP_LOG("LIDAR", "%s @ %lu baud, start(): %s", g_lidar.getModelName(),
+          static_cast<unsigned long>(baud), g_lidar.resultCodeToString(result).c_str());
+}
+
+void driverPoll() {
+  g_lidar.loop();  // đọc hết dữ liệu UART đang có, gọi onScanPoint cho từng điểm
+}
+
+const char* noDataHint() { return "kiem tra TX LiDAR -> GPIO16, nguon 5V, chon dung model"; }
+
+#endif
+
+void lidarTask(void*) {
+  LIDAR_SERIAL.setRxBufferSize(kUartRxBufferBytes);  // phải gọi trước begin()
+  driverInit();
 
   g_sock = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
   if (g_sock >= 0) {
     fcntl(g_sock, F_SETFL, O_NONBLOCK);  // không bao giờ chặn task LiDAR
   }
-  APP_LOG("LIDAR", "%s @ %lu baud, start(): %s, %d tia/vong -> UDP %s:%u (%u byte/goi)%s",
-          g_lidar.getModelName(), static_cast<unsigned long>(baud),
-          g_lidar.resultCodeToString(result).c_str(), LIDAR_SCAN_BINS,
+  APP_LOG("LIDAR", "%d tia/vong -> UDP %s:%u (%u byte/goi)%s", LIDAR_SCAN_BINS,
           IPAddress(g_dest.sin_addr.s_addr).toString().c_str(),
           static_cast<unsigned>(ntohs(g_dest.sin_port)), static_cast<unsigned>(kPacketBytes),
           g_sock >= 0 ? "" : " [LOI tao socket]");
@@ -211,7 +358,7 @@ void lidarTask(void*) {
   uint32_t last_stats_ms = 0;
   bool warned_no_data = false;
   for (;;) {
-    g_lidar.loop();  // đọc hết dữ liệu UART đang có, gọi onScanPoint cho từng điểm
+    driverPoll();
 
     const uint32_t now = millis();
     if (now - last_stats_ms >= 200) {
@@ -221,8 +368,7 @@ void lidarTask(void*) {
         APP_LOG("LIDAR", "Mat du lieu LiDAR > %lu ms", static_cast<unsigned long>(kNoDataMs));
       }
       if (!receiving && !warned_no_data && g_points_total == 0 && now - started_ms > 3000) {
-        APP_LOG("LIDAR", "Chua nhan duoc du lieu: kiem tra TX LiDAR -> GPIO%d, nguon 5V, chon dung model",
-                PIN_LIDAR_RX);
+        APP_LOG("LIDAR", "Chua nhan duoc du lieu: %s", noDataHint());
         warned_no_data = true;
       }
       g_stats.receiving = receiving;

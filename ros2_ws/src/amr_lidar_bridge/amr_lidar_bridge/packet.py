@@ -23,7 +23,7 @@ VERSION = 1
 FLAG_INTENSITY = 0x0001
 FLAG_ROS_TIME = 0x0002
 MAX_UDP_PAYLOAD = 1472
-MODEL_NAMES = {1: 'YDLIDAR X2', 2: 'Camsense X1'}
+MODEL_NAMES = {1: 'YDLIDAR X2', 2: 'Camsense X1', 3: 'LDS-006'}
 
 
 class PacketError(ValueError):
