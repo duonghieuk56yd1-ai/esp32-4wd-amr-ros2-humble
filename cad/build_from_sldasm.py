@@ -207,13 +207,15 @@ for i, (name, label, lshp, col, P) in enumerate(local_parts):
     assert BRepTools.Write_s(shp.wrapped, p, False, False, TopTools_FormatVersion_VERSION_1, Message_ProgressRange())
     files[fn] = p
     objs.append(f'<Object type="Part::Feature" name="{name}" id="{i + 1}"/>')
-    data.append(f'<Object name="{name}"><Properties Count="3" TransientCount="0">{pstr("Label", label)}{PL}'
-                f'<Property name="Shape" type="Part::PropertyPartShape"><Part file="{fn}"/></Property></Properties></Object>')
+    data.append(f'<Object name="{name}"><Properties Count="4" TransientCount="0">{pstr("Label", label)}{PL}'
+                f'<Property name="Shape" type="Part::PropertyPartShape"><Part file="{fn}"/></Property>'
+                f'<Property name="Visibility" type="App::PropertyBool" status="648"><Bool value="true"/></Property>'
+                f'</Properties></Object>')
     gui.append(f'<ViewProvider name="{name}" expanded="0"><Properties Count="2" TransientCount="0">'
                f'<Property name="ShapeColor" type="App::PropertyColor" status="1"><PropertyColor value="{packed(col)}"/></Property>'
                f'<Property name="Visibility" type="App::PropertyBool" status="1"><Bool value="true"/></Property></Properties></ViewProvider>')
 doc = f'''<?xml version='1.0' encoding='utf-8'?>
-<Document SchemaVersion="4" ProgramVersion="0.21.2" FileVersion="1">
+<Document SchemaVersion="4" ProgramVersion="1.0.0R" FileVersion="1">
     <Properties Count="2" TransientCount="0">{pstr("Label", "Assem1")}{pstr("Comment", "Dung lai tu Assem11.SLDASM (SolidWorks 2018). Don vi mm.")}</Properties>
     <Objects Count="{len(objs)}">{"".join(objs)}</Objects>
     <ObjectData Count="{len(data)}">{"".join(data)}</ObjectData>
