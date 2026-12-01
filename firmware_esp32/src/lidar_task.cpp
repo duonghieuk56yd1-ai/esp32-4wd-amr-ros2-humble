@@ -252,7 +252,7 @@ const char* noDataHint() {
   if (g_frames_total > 0) {  // có gói nhưng toàn gói báo sai tốc độ
     return "co goi nhung motor quet sai toc do: xem lspd/lduty trong dong [STAT]";
   }
-  return "kiem tra TX LiDAR -> GPIO13, GPIO12 -> RX LiDAR (thu dao 2 day), nguon 5V, motor co quay";
+  return "kiem tra TX LiDAR -> GPIO13, GPIO14 -> RX LiDAR (thu dao 2 day), nguon 5V, motor co quay";
 }
 
 #else

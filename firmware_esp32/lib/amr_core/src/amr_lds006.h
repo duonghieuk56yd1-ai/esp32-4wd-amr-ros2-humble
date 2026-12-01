@@ -12,7 +12,7 @@
 //     0      0xFA (đầu gói)
 //     1      chỉ số 0xA0..0xF9: góc điểm đầu = (chỉ số - 0xA0) * 4 độ
 //            0xFB: motor quay sai tốc độ -> 4 điểm trong gói không dùng được
-//     2-3    speed (uint16 little-endian), lớn hơn = quay nhanh hơn
+//     2-3    speed (uint16 little-endian) ≈ vòng/phút × 100 (đo thật: 29900 ở 5,0 vòng/s)
 //     4+4j   khoảng cách điểm j (uint16 LE, mm), j = 0..3, góc = góc đầu + j
 //     6+4j   cường độ phản xạ điểm j (uint16 LE)
 //     20-21  checksum (uint16 LE) = tổng cộng các byte 0..19
@@ -144,7 +144,8 @@ class Lds006RevolutionDetector {
 
 struct Lds006SpeedConfig {
   // Đích cho trường speed. Cộng đồng đo được LiDAR chỉ gửi điểm đo khi speed
-  // nằm khoảng 21500..23750; đặt giữa khoảng đó.
+  // nằm khoảng 21500..23750; đặt giữa khoảng đó (~3,8 vòng/s). Máy thật đã thử vẫn gửi
+  // điểm đo ở 29900 (5 vòng/s): nếu máy bạn cũng vậy, đích nào trong khoảng này đều được.
   float target = 22600.0f;
   float kp = 4e-6f;          // duty / đơn vị speed
   float ki = 2e-5f;          // duty / (đơn vị speed * s)

@@ -4,7 +4,7 @@
 //
 //  Chuyển từ driver STM32F407 của Aluminum-z (Laser-Radar-LDS-006-Drive-Test):
 //    STM32                                  ESP32 (file này)
-//    UART2 PA2/PA3, ngắt từng byte       -> Serial2 GPIO13 (RX) / GPIO12 (TX), đọc trong loop()
+//    UART2 PA2/PA3, ngắt từng byte       -> Serial2 GPIO13 (RX) / GPIO14 (TX), đọc trong loop()
 //    TIM9 PWM 10 kHz chân PE5 -> MOSFET  -> LEDC 20 kHz chân GPIO15 -> MOSFET
 //    pid.c (P+I+D mỗi gói, đích 21500)   -> amr::Lds006SpeedController (PI theo thời gian,
 //                                           đích LDS006_TARGET_SPEED trong robot_config.h)
@@ -22,6 +22,9 @@
 //    0  dừng motor                       s    gửi "startlds$"     $  gửi riêng '$' (0x24)
 //    x  gửi "stoplds$"                   d    in 360 tia: goc,mm,phan_xa
 //    h  in hex 64 byte thô kế tiếp       ?    in lại hướng dẫn
+//    w  đảo vai trò 2 chân RX/TX bằng phần mềm (khỏi phải đổi dây)
+//  Chưa nhận được byte nào: cứ 3 s chương trình TỰ đảo RX/TX một lần và gửi lại
+//  "startlds$", tới khi có dữ liệu thì in ra dây nào là TX của LiDAR.
 //  Quay về firmware chính: pio run -t upload
 // =============================================================================
 #include <Arduino.h>
@@ -47,9 +50,10 @@ constexpr uint32_t kPrintPeriodMs = 1000;
 constexpr int kBins = 360;
 // LDS006_MOTOR_CONTROL 0 (robot_config.h): motor cấp điện thẳng, chưa có MOSFET.
 constexpr bool kHasMotorPin = PIN_LIDAR_MOTOR_PWM >= 0 && LDS006_MOTOR_CONTROL != 0;
-// Khoảng speed mà LiDAR gửi điểm đo (cộng đồng đo được).
-constexpr uint16_t kSpeedOkMin = 21500;
-constexpr uint16_t kSpeedOkMax = 23750;
+// Đo thật (LDS-006 của người dùng, 2026-12): speed 29900 khi quay 5,0 vòng/s, nghĩa là
+// speed ≈ vòng/phút × 100, và vẫn gửi điểm đo bình thường (không có gói FB). Khoảng
+// 21500..23750 của cộng đồng chỉ đúng với máy của họ, nên không dùng để phán "sai tốc".
+// Dấu hiệu đúng: tỉ lệ gói FB (sai tốc độ) trong giây vừa rồi.
 
 amr::Lds006Parser g_parser;
 amr::Lds006StillParser g_still;
@@ -63,6 +67,12 @@ amr::Lds006SpeedController g_pi(makeConfig());
 bool g_auto = true;           // true: PI tự giữ tốc độ; false: duty đặt tay
 float g_manual_duty = 0.0f;
 float g_duty = 0.0f;
+
+constexpr uint32_t kAutoSwapMs = 3000;  // chưa có byte nào -> tự đảo RX/TX sau mỗi 3 s
+int g_rx_pin = PIN_LIDAR_RX;  // chân ESP32 đang NGHE (nối TX của LiDAR)
+int g_tx_pin = PIN_LIDAR_TX;  // chân ESP32 đang GỬI (nối RX của LiDAR)
+uint32_t g_last_swap_ms = 0;
+bool g_found_reported = false;
 
 uint16_t g_dist[kBins] = {};  // mm, 0 = không đo được
 uint16_t g_refl[kBins] = {};
@@ -97,11 +107,29 @@ void sendText(const char* s) {
   Serial.printf(">> da gui \"%s\" toi LiDAR\n", s);
 }
 
+void openUart() {
+  LIDAR_SERIAL.end();
+  LIDAR_SERIAL.begin(amr::kLds006Baud, SERIAL_8N1, g_rx_pin, g_tx_pin);
+}
+
+// Đảo vai trò 2 chân data bằng phần mềm, như đổi chỗ 2 dây xanh.
+void swapPins() {
+  const int t = g_rx_pin;
+  g_rx_pin = g_tx_pin;
+  g_tx_pin = t;
+  openUart();
+  g_parser.reset();
+  g_last_swap_ms = millis();
+  Serial.printf(">> dao chan: ESP32 nghe GPIO%d, gui GPIO%d\n", g_rx_pin, g_tx_pin);
+  LIDAR_SERIAL.write(reinterpret_cast<const uint8_t*>(amr::kLds006StartCommand),
+                     sizeof(amr::kLds006StartCommand) - 1);
+}
+
 void printHelp() {
   Serial.println();
   Serial.println("=== Thu LiDAR LDS-006 (ban chuyen tu driver STM32) ===");
   Serial.printf("UART2: ESP32 RX=GPIO%d <- TX LiDAR, ESP32 TX=GPIO%d -> RX LiDAR, 115200\n",
-                PIN_LIDAR_RX, PIN_LIDAR_TX);
+                g_rx_pin, g_tx_pin);
   if (kHasMotorPin) {
     Serial.printf("Motor: PWM %lu Hz GPIO%d -> G MOSFET, dich speed %d\n",
                   static_cast<unsigned long>(kPwmFreqHz), PIN_LIDAR_MOTOR_PWM, LDS006_TARGET_SPEED);
@@ -111,7 +139,8 @@ void printHelp() {
   }
   Serial.println("Phim: a=tu dieu toc on/off  +/-=duty tay  0=dung motor");
   Serial.println("      s=gui startlds$  $=gui 0x24  x=gui stoplds$");
-  Serial.println("      d=in 360 tia  h=in hex 64 byte tho  ?=huong dan");
+  Serial.println("      d=in 360 tia  h=in hex 64 byte tho  w=dao chan RX/TX  ?=huong dan");
+  Serial.println("Chua co byte nao thi cu 3 s tu dao chan RX/TX mot lan (khoi doi day).");
   Serial.println();
 }
 
@@ -196,6 +225,7 @@ void handleKey(int c) {
       g_hex_left = 64;
       Serial.println(">> 64 byte tho tiep theo (goi dung bat dau bang FA):");
       break;
+    case 'w': swapPins(); break;
     case '?': printHelp(); break;
     default: break;
   }
@@ -206,13 +236,16 @@ void printStatus() {
   static uint32_t last_frames = 0;
   const uint32_t new_bytes = g_bytes - last_bytes;
   const uint32_t new_frames = g_frames - last_frames;
+  static uint32_t last_speed_err = 0;
+  const uint32_t new_speed_err = g_speed_err_frames - last_speed_err;
   last_bytes = g_bytes;
   last_frames = g_frames;
+  last_speed_err = g_speed_err_frames;
 
   if (new_bytes == 0) {
-    Serial.printf("[TEST] KHONG nhan duoc byte nao. duty=%.2f. Kiem tra: TX LiDAR -> GPIO%d, "
-                  "GND chung, 5V LiDAR; thu dao 2 day data, roi bam 's'\n",
-                  g_duty, PIN_LIDAR_RX);
+    Serial.printf("[TEST] KHONG nhan duoc byte nao (dang nghe GPIO%d, gui GPIO%d; tu dao chan moi 3 s). "
+                  "Kiem tra: do 4 day -> VIN, den 4 day -> GND ESP32, day cam chat\n",
+                  g_rx_pin, g_tx_pin);
     return;
   }
   if (new_frames == 0) {
@@ -238,16 +271,17 @@ void printStatus() {
   }
   const bool fresh = g_speed_ms != 0 && millis() - g_speed_ms < kSpeedStaleMs;
   const uint16_t spd = fresh ? g_speed : 0;
-  const char* speed_word = spd == 0 ? "?" : spd < kSpeedOkMin ? "CHAM" : spd > kSpeedOkMax ? "NHANH" : "vua";
+  // Hơn 1/10 số gói trong giây vừa rồi là gói FB -> LiDAR từ chối tốc độ này.
+  const char* speed_word = spd == 0 ? "?" : (new_speed_err * 10 > new_frames ? "SAI_TOC" : "OK");
   char motor[32];
   if (kHasMotorPin) {
     snprintf(motor, sizeof(motor), "duty=%.2f %s", g_duty, g_auto ? "tu" : "tay");
   } else {
     snprintf(motor, sizeof(motor), "motor tu cap dien");
   }
-  Serial.printf("[TEST] speed=%u %s (can %u..%u) %s | goi=%lu/s sai_toc=%lu loi_cs=%lu | "
+  Serial.printf("[TEST] speed=%u (~%u vong/phut) %s %s | goi=%lu/s sai_toc=%lu loi_cs=%lu | "
                 "vong=%lu %.1fHz | diem=%d/360",
-                spd, speed_word, kSpeedOkMin, kSpeedOkMax, motor,
+                spd, static_cast<unsigned>((spd + 50) / 100), speed_word, motor,
                 static_cast<unsigned long>(new_frames),
                 static_cast<unsigned long>(g_speed_err_frames),
                 static_cast<unsigned long>(g_parser.checksumErrors()),
@@ -264,7 +298,8 @@ void printStatus() {
 void setup() {
   Serial.begin(115200);
   delay(300);
-  LIDAR_SERIAL.begin(amr::kLds006Baud, SERIAL_8N1, PIN_LIDAR_RX, PIN_LIDAR_TX);
+  LIDAR_SERIAL.begin(amr::kLds006Baud, SERIAL_8N1, g_rx_pin, g_tx_pin);
+  g_last_swap_ms = millis();
   if (kHasMotorPin) {
 #if ESP_ARDUINO_VERSION_MAJOR >= 3
     ledcAttachChannel(PIN_LIDAR_MOTOR_PWM, kPwmFreqHz, kPwmBits, LIDAR_PWM_CH);
@@ -294,6 +329,14 @@ void loop() {
     } else {
       motorWrite(g_manual_duty);
     }
+  }
+  // Chưa từng nhận byte nào: tự đảo RX/TX rồi gửi lại lệnh (như đổi chỗ 2 dây xanh).
+  if (g_bytes == 0 && now - g_last_swap_ms >= kAutoSwapMs) swapPins();
+  if (g_bytes > 0 && !g_found_reported) {
+    g_found_reported = true;
+    Serial.printf(">> CO DU LIEU! Day o GPIO%d la TX cua LiDAR, day o GPIO%d la RX.%s\n", g_rx_pin,
+                  g_tx_pin,
+                  g_rx_pin == PIN_LIDAR_RX ? "" : " (nguoc voi pinout.h: doi cho 2 day xanh truoc khi nap firmware chinh)");
   }
   static uint32_t last_print_ms = 0;
   if (now - last_print_ms >= kPrintPeriodMs) {

@@ -71,7 +71,7 @@ Nếu có `secrets_local.h` (Git bỏ qua) thì lấy giá trị trong đó; kh�
 
 ### `include/pinout.h` — chân nào nối với gì
 
-Motor (GPIO 14, 17, 25, 26, 27, 32, 33), encoder (18, 19, 23, 4), LiDAR (RX 13, TX 12, PWM 15), LED
+Motor (GPIO 16, 17, 25, 26, 27, 32, 33), encoder (18, 19, 23, 4), LiDAR (RX 13, TX 14, PWM 15), LED
 (2). Có cả thông số PWM: motor 20 kHz độ phân giải 10 bit (0–1023), kênh 0 và 1; LiDAR 10 kHz kênh 2.
 Đầu file giải thích vì sao **tránh** các chân 0, 1, 3, 6–12, 36, 39.
 

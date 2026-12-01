@@ -68,7 +68,7 @@ Sửa trong `include/pinout.h` nếu đấu khác.
 |---|---|---|
 | PWMA | GPIO 25 | motor **trái** (kênh A) |
 | AIN1 / AIN2 | GPIO 32 / GPIO 33 | |
-| PWMB | GPIO 14 | motor **phải** (kênh B) |
+| PWMB | GPIO 16 | motor **phải** (kênh B) |
 | BIN1 / BIN2 | GPIO 26 / GPIO 27 | |
 | STBY | GPIO 17 | LOW = standby |
 | VCC | 3.3 V | logic |
@@ -92,8 +92,8 @@ tick/vòng ≈ 0.14 mm quãng đường bánh mỗi tick.
 
 | LiDAR | ESP32 | Ghi chú |
 |---|---|---|
-| TX | GPIO 13 (ESP32 nghe) | 115200 baud. **Không** nối vào GPIO 12 (strapping) |
-| RX (nếu có) | GPIO 12 (ESP32 gửi) | **LDS-006: bắt buộc** (ESP32 gửi `startlds$`) |
+| TX | GPIO 13 (ESP32 nghe) | 115200 baud. **Không** dùng GPIO 12 (strapping) |
+| RX (nếu có) | GPIO 14 (ESP32 gửi) | **LDS-006: bắt buộc** (ESP32 gửi `startlds$`) |
 | M_SCTR (YDLIDAR X2) | GPIO 15 | tuỳ chọn; không nối thì LiDAR quay tốc độ mặc định |
 | Motor quét (LDS-006) | GPIO 15 → 220 Ω → gate MOSFET logic-level (IRLZ44N, AOD4184), 10 kΩ gate–GND | motor: 5 V → motor → drain; source → GND; diode 1N5819 song song motor. PWM 20 kHz, PI giữ trường speed ≈ `LDS006_TARGET_SPEED` |
 | VCC | 5 V | dòng khởi động motor LiDAR khá lớn: nên cấp từ nguồn 5 V riêng (buck), không lấy từ chân 5V của DevKit khi cắm USB. LDS-006 ghi 5 V 0,43–0,44 A: cấp từ sạc dự phòng / Buck, không lấy từ cổng USB laptop |

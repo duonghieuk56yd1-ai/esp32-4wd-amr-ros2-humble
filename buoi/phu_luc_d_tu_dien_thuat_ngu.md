@@ -104,7 +104,7 @@ Mỗi thuật ngữ: nghĩa ngắn gọn, và buổi giải thích kỹ hơn. D�
 | **Tụ hoá / tụ gốm** | Kho điện nhỏ bù lúc dòng vọt / lọc nhiễu tần số cao | 08, 09 |
 | **GND hình sao** | Mọi dây GND đi riêng về một điểm, để dòng motor không chạy chung dây với ESP32 | 08 |
 | **Driver motor (TB6612FNG)** | Mạch nhận tín hiệu nhỏ từ ESP32, đóng cắt dòng lớn cho motor | 09 |
-| **Strapping (chân)** | Chân ESP32 được đọc **đúng lúc khởi động** để chọn chế độ (GPIO 0, 2, 5, 12, 15). GPIO 12 bị kéo cao lúc đó thì ESP32 không lên; ghi eFuse 3,3 V để bỏ qua | 05 |
+| **Strapping (chân)** | Chân ESP32 được đọc **đúng lúc khởi động** để chọn chế độ (GPIO 0, 2, 5, 12, 15). GPIO 12 bị kéo cao lúc đó thì ESP32 không lên, nên dự án không dùng GPIO 12 | 05 |
 | **STBY** | Chân "nghỉ" của TB6612: mức 0 thì cả 2 motor thả trôi | 09 |
 | **Phanh ngắn mạch / thả trôi** | Nối tắt 2 đầu motor để dừng nhanh / ngắt hẳn cho motor tự quay chậm lại | 09 |
 | **Điện trở kéo lên** (pull-up) | Giữ chân ở mức 1 khi không có gì kéo xuống | 07, hoc/bai02 |

@@ -95,7 +95,10 @@ chỉnh duty (bộ điều khiển PI, giống PID ở Buổi 10 nhưng đơn gi
 * quay **nhanh** hơn → giảm duty;
 * chưa có dữ liệu → giữ duty khởi động **0,35** để motor bắt đầu quay.
 
-Cộng đồng đo được LDS-006 chỉ gửi điểm đo khi tốc độ nằm khoảng **21500–23750**, nên đích đặt ở giữa.
+Con số `speed` mà LiDAR tự báo xấp xỉ **vòng/phút × 100**. Đo trên máy thật: `speed=29900` khi quay
+**5,0 vòng/giây** (300 vòng/phút), và LiDAR **vẫn gửi điểm đo bình thường**. Cộng đồng đo trên máy họ
+thấy khoảng 21500–23750; đích 22600 nằm trong đó (~3,8 vòng/giây). Dấu hiệu tốc độ sai thật sự là gói
+`FB` (`sai_toc` / log `Motor quet sai toc do` tăng liên tục), không phải con số speed.
 
 ### 3.5. Cấu hình trong `robot_config.h`
 
@@ -131,10 +134,7 @@ Trong cụm 4 dây: **đỏ = 5V**, **đen = GND**, còn **xanh lá** và **xanh
 
 > **Không biết xanh lá hay xanh dương là TX?** Không sao. Mục 4.2 có điện trở 1 kΩ trên cả hai dây,
 > nên cắm ngược cũng không hỏng gì. Mục 4.5 sẽ thử: không có dữ liệu thì **tắt điện, đổi chỗ 2 dây** này.
->
-> Riêng với chân dự án dùng (GPIO 13 nghe, GPIO 12 gửi) có thêm một dấu hiệu: nếu cắm ngược, TX của
-> LiDAR rơi vào **GPIO 12** và ESP32 thường **không khởi động** (log lặp `flash read err`). Không hỏng
-> gì, chỉ cần đổi chỗ 2 dây xanh. Lý do ở mục 6.
+
 
 ### 4.2. Đấu nối (rút hết USB ra trước)
 
@@ -150,7 +150,7 @@ ESP32 chỉ gửi/nhận tín hiệu và bật tắt MOSFET. **GND của tất c
     đỏ   ─────────── 5V                ┌──────────────┐
     đen  ─────────── GND chung ────────┤ GND          │
     xanh lá  ── 1kΩ ───────────────────┤ GPIO 13 (D13)│  ESP32 nghe
-    xanh dương ─ 1kΩ ──────────────────┤ GPIO 12 (D12)│  ESP32 gửi
+    xanh dương ─ 1kΩ ──────────────────┤ GPIO 14 (D14)│  ESP32 gửi
                                        │              │
   LiDAR cụm 2 dây motor:               │ GPIO 15 ──220Ω──┬──► G ┐
     đỏ  ─────────── 5V                 └──────────────┘ 10kΩ    │ MOSFET
@@ -170,7 +170,7 @@ Từng dây:
 | Dữ liệu **đỏ** | 5V | |
 | Dữ liệu **đen** | GND chung | |
 | Dữ liệu **xanh lá** | điện trở 1 kΩ → **GPIO 13** (D13) | thử trước như TX của LiDAR: ESP32 nghe |
-| Dữ liệu **xanh dương** | điện trở 1 kΩ → **GPIO 12** (D12) | thử trước như RX của LiDAR: ESP32 gửi `startlds$` |
+| Dữ liệu **xanh dương** | điện trở 1 kΩ → **GPIO 14** (D14) | thử trước như RX của LiDAR: ESP32 gửi `startlds$` |
 | Motor **đỏ** | 5V | |
 | Motor **đen** | MOSFET chân **D** (drain) | |
 | MOSFET chân **S** (source) | GND chung | |
@@ -178,8 +178,10 @@ Từng dây:
 | MOSFET chân **G** | điện trở 10 kΩ → GND chung | giữ motor **tắt** lúc ESP32 đang khởi động |
 | Diode 1N5819 | nối giữa motor đỏ và motor đen, **vạch trắng về phía đỏ** | chống xung ngược |
 
-Trên DevKit 30 chân, **D12** và **D13** nằm cạnh nhau ở hàng chân bên có **D14**, gần đầu cổng USB. Luôn
-đọc chữ in trên board. Muốn đổi sang chân khác: sửa `PIN_LIDAR_RX` / `PIN_LIDAR_TX` trong
+Trên DevKit 30 chân, hàng chân bên trái (từ trên xuống) có **D14, D12, GND, D13** gần nhau. **Bỏ trống
+D12**: đó là chân
+"strapping", LDS-006 kéo nó lên cao lúc bật nguồn và ESP32 không khởi động (mục 6). Luôn đọc chữ in
+trên board. Muốn đổi sang chân khác: sửa `PIN_LIDAR_RX` / `PIN_LIDAR_TX` trong
 `firmware_esp32/include/pinout.h` rồi nạp lại (UART của ESP32 gán được vào hầu hết các chân).
 
 **IRLZ44N nhìn từ mặt có chữ, chân chỉ xuống: trái → phải là G, D, S.** Module MOSFET thì đọc chữ in
@@ -203,7 +205,7 @@ Chỉ cần thêm **dây cắm (jumper) cái–cái** và cáp USB. Lấy điệ
     đỏ ─────────────────────────── VIN   (5 V từ USB laptop)
     đen ────────────────────────── GND
     xanh lá ────────────────────── D13   (ESP32 nghe)
-    xanh dương ─────────────────── D12   (ESP32 gửi)
+    xanh dương ─────────────────── D14   (ESP32 gửi)
   LiDAR cụm 2 dây motor:
     đen ────────────────────────── GND   (chân GND thứ hai, hoặc chung)
     đỏ  ───────── để TRỐNG lúc đầu, bước 3 mới cắm vào 3V3 rồi thử VIN
@@ -220,9 +222,10 @@ Chỉ cần thêm **dây cắm (jumper) cái–cái** và cáp USB. Lấy điệ
    * Bấm `s` mà vẫn `KHONG nhan duoc byte nao` → rút USB, đổi chỗ 2 dây xanh, thử lại.
 3. **Thử cấp điện thẳng cho motor.** Rút USB, cắm dây **đỏ motor vào 3V3**, cắm USB lại, xem chữ sau
    `speed=`:
-   * `vua` và `diem` vài trăm: **dùng được luôn**, sang bước 4.
-   * `CHAM`: rút USB, chuyển dây đỏ motor sang **VIN** (5 V), thử lại.
-   * 3V3 thì `CHAM` mà VIN thì `NHANH`: điện áp cố định không vừa, phải chờ MOSFET để ESP32 điều tốc.
+   * `OK`, `sai_toc` đứng yên và `diem` vài trăm: **dùng được luôn**, sang bước 4. (Đã thử thật: motor ở
+     3V3 quay 5,0 vòng/giây, `speed=29900 OK`, `sai_toc=0`.)
+   * `SAI_TOC` và quay chậm thấy rõ: rút USB, chuyển dây đỏ motor sang **VIN** (5 V), thử lại.
+   * Cả 3V3 lẫn VIN đều `SAI_TOC`: điện áp cố định không vừa, phải chờ MOSFET để ESP32 điều tốc.
    * ESP32 tự khởi động lại khi motor quay: motor ăn quá dòng của chân 3V3, chuyển sang VIN.
 4. **Chạy firmware chính không MOSFET:** trong `firmware_esp32/include/robot_config.h` sửa
    `#define LDS006_MOTOR_CONTROL    1` thành `0`, rồi PROJECT TASKS → esp32dev → Upload and Monitor, và
@@ -272,31 +275,6 @@ Dòng lệnh tương đương (nếu thích gõ):
 cd firmware_esp32 && pio run -e esp32dev -t upload && pio device monitor
 ```
 
-> **Nên làm một lần trước khi đấu dây: khoá điện áp flash 3,3 V.** GPIO 12 là chân "strapping" (mục 6):
-> lúc bật nguồn, nếu nó bị kéo cao, ESP32 chọn nhầm điện áp flash và không khởi động. Ghi eFuse sau đây
-> làm ESP32 **bỏ qua** GPIO 12 lúc khởi động, từ đó dùng GPIO 12 thoải mái.
->
-> * Chỉ làm với board **ESP32-WROOM-32** (32, 32D, 32E, 32U: đọc chữ trên nắp kim loại). Các module này
->   dùng flash 3,3 V nên đây chính là giá trị đúng. **Không** làm với WROVER.
-> * eFuse là "cầu chì" trong chip: **ghi một lần, không xoá được**. Board vẫn nạp và chạy mọi firmware
->   bình thường.
-> * Rút hết dây LiDAR khỏi ESP32, chỉ cắm USB. Trong terminal VS Code (Linux; Windows thay
->   `/dev/ttyUSB0` bằng `COM3`... đúng cổng của bạn, `~/.platformio` bằng `%USERPROFILE%\.platformio`):
->
-> ```bash
-> ~/.platformio/penv/bin/python ~/.platformio/packages/tool-esptoolpy/espefuse.py --port /dev/ttyUSB0 summary
-> ```
->
-> Tìm dòng `Flash voltage (VDD_SDIO)`. Nếu đã ghi "3.3V ... set by efuse" thì thôi. Nếu chưa:
->
-> ```bash
-> ~/.platformio/penv/bin/python ~/.platformio/packages/tool-esptoolpy/espefuse.py --port /dev/ttyUSB0 set_flash_voltage 3.3V
-> ```
->
-> Chương trình hỏi lại: gõ đúng `BURN` (chữ in hoa) rồi Enter. Xong nạp firmware như trên.
->
-> Không muốn ghi eFuse? Vẫn chạy được trong đa số trường hợp. Nếu ESP32 không khởi động khi đã cắm
-> LiDAR, xem mục 6.
 
 ### 4.5. Đọc log: LiDAR có quay, có dữ liệu chưa
 
@@ -319,7 +297,7 @@ lidar=OK 4.3Hz valid=310 sent=52 sendErr=0 decErr=0 lspd=22580 lduty=0.31
 | `4.3Hz` | số vòng quét mỗi giây | khoảng 4–5 |
 | `valid` | số tia (trên 360) đo được ở vòng gần nhất | vài trăm trong phòng |
 | `decErr` | số gói hỏng (sai tổng kiểm) | tăng rất chậm hoặc đứng yên |
-| `lspd` | tốc độ LiDAR tự báo | **21500–23750**, quanh 22600 |
+| `lspd` | tốc độ LiDAR tự báo, ≈ vòng/phút × 100 | ổn định; có MOSFET thì quanh 22600. Máy thật đã thử: 29900 vẫn tốt |
 | `lduty` | duty PWM ESP32 đang cấp cho motor | thường 0,25–0,45 |
 
 Nếu chưa được, đi theo bảng dưới **từ trên xuống**:
@@ -349,12 +327,12 @@ cd ~/esp32-4wd-amr-ros2-humble/firmware_esp32 && pio run -e lds006_test -t uploa
 Mỗi giây in một dòng. Khi chạy tốt:
 
 ```
-[TEST] speed=22610 vua (can 21500..23750) duty=0.33 tu | goi=390/s sai_toc=12 loi_cs=0 | vong=40 4.3Hz | diem=318/360 | 0:845 90:1210 180:2310 270:640 | gan nhat 402 mm @87
+[TEST] speed=29906 (~299 vong/phut) OK duty=0.10 tu | goi=450/s sai_toc=0 loi_cs=0 | vong=102 5.0Hz | diem=240/360 | 0:192 90:0 180:2536 270:1282 | gan nhat 166 mm @356
 ```
 
 | Mục | Nghĩa |
 |---|---|
-| `speed`, `duty` | như `lspd`, `lduty` của firmware chính; `CHAM` / `vua` / `NHANH` so với khoảng LiDAR chịu gửi điểm đo; `tu` = ESP32 tự điều tốc, `tay` = duty đặt bằng phím. Chưa có MOSFET (`LDS006_MOTOR_CONTROL 0`) thì hiện `motor tu cap dien` |
+| `speed`, `duty` | như `lspd`, `lduty` của firmware chính; speed ≈ vòng/phút × 100; `OK` / `SAI_TOC` theo tỉ lệ gói `FB` trong giây vừa rồi; `tu` = ESP32 tự điều tốc, `tay` = duty đặt bằng phím. Chưa có MOSFET (`LDS006_MOTOR_CONTROL 0`) thì hiện `motor tu cap dien` |
 | `goi=…/s` | số gói 22 byte nhận đúng mỗi giây (quay đều thì khoảng 350–450) |
 | `sai_toc` | tổng số gói `FB` (motor sai tốc độ). Tăng mãi = tốc độ chưa ổn |
 | `0:` `90:` `180:` `270:` | khoảng cách (mm) ở 4 góc đó; `0` = không đo được |
@@ -365,22 +343,23 @@ không cần Enter):
 
 | Phím | Làm gì |
 |---|---|
-| `+` / `-` | tăng / giảm duty 0,05 (tự chuyển sang đặt tay): tìm duty mà `speed` vào khoảng 21500–23750 |
+| `+` / `-` | tăng / giảm duty 0,05 (tự chuyển sang đặt tay): tìm duty mà `sai_toc` không tăng |
 | `a` | bật / tắt tự điều tốc |
 | `0` | dừng motor |
 | `s` | gửi lại `startlds$` |
 | `$` | gửi riêng 1 byte `$`: lệnh khởi động của bản STM32 |
 | `d` | in đủ 360 dòng `goc,mm,phan_xa` (chép vào Excel để vẽ) |
 | `h` | in 64 byte thô nhận được: gói đúng bắt đầu bằng `FA` |
+| `w` | đảo vai trò 2 chân data bằng phần mềm, giống đổi chỗ 2 dây xanh. Khi chưa nhận được byte nào, chương trình **tự** làm việc này mỗi 3 giây và báo `CO DU LIEU! Day o GPIO.. la TX cua LiDAR` khi tìm ra |
 
 Dòng báo lỗi và cách hiểu:
 
 | Dòng in ra | Nghĩa | Làm |
 |---|---|---|
-| `KHONG nhan duoc byte nao` | dây data chưa tới ESP32 | đảo 2 dây xanh (mục 4.1), kiểm tra GND chung, rồi bấm `s` |
+| `KHONG nhan duoc byte nao` (đã tự đảo chân nhiều lần) | LiDAR không gửi gì ở cả hai chiều | dây **đỏ cụm 4 dây** phải ở VIN, **đen cụm 4 dây** ở GND của ESP32 (motor quay chưa chắc mạch LiDAR có điện, vì motor dùng cặp dây riêng); cắm chặt jumper |
 | `Che do DUNG YEN (0x5A 0xA5): khoang cach … mm` | **đường truyền đã tốt**; LiDAR chưa quay nên chỉ đo 1 điểm phía trước | cho motor quay: bấm `a` hoặc `+` |
 | `Nhan … byte/s nhung khong ra goi 22 byte` | có byte nhưng sai định dạng | bấm `h` xem byte thô; không thấy `FA` nào thì kiểm tra lại GND và dây |
-| `speed` dưới 21500 dù `duty` đã 0,80 | motor yếu | nguồn 5 V của motor, dây curoa |
+| `SAI_TOC` và quay chậm dù `duty` đã 0,80 | motor yếu | nguồn 5 V của motor, dây curoa |
 
 Ghi lại `duty` khi `speed` ổn định. Thử xong thì nạp lại firmware chính: **PROJECT TASKS → esp32dev →
 Upload and Monitor**, hoặc:
@@ -432,7 +411,7 @@ theo dữ liệu, rồi đánh dấu lại:
 
 ## 5. Kiểm tra cuối buổi
 
-- [ ] LiDAR quay đều; `[STAT]` có `lidar=OK`, `lspd` trong khoảng 21500–23750
+- [ ] LiDAR quay đều; `[STAT]` có `lidar=OK`, `lspd` ổn định, số lỗi sai tốc độ không tăng
 - [ ] `ros2 topic hz /scan` khoảng 4–5 Hz
 - [ ] Đã dán mũi tên "phía trước" trên LiDAR
 - [ ] Vật bên **trái** mũi tên hiện bên **trái** xe 3D
@@ -443,8 +422,7 @@ theo dữ liệu, rồi đánh dấu lại:
 
 | Hiện tượng | Cách sửa |
 |---|---|
-| **Cắm LiDAR vào thì ESP32 không khởi động**: log lặp `flash read err, 1000` / `ets_main.c 371`, hoặc không in gì; rút dây GPIO 12 thì chạy | **GPIO 12 bị kéo cao lúc bật nguồn.** ESP32 đọc chân này đúng lúc khởi động để chọn điện áp flash (chân *strapping*): thấp = 3,3 V (đúng), cao = 1,8 V (flash không chạy). Nguyên nhân: (1) cắm ngược, TX của LiDAR (luôn ở mức cao) đang vào GPIO 12 → tắt điện, đổi chỗ 2 dây xanh; (2) đã đúng dây nhưng chân RX của LiDAR có điện trở kéo lên → **ghi eFuse 3,3 V** (hộp ở mục 4.4), sửa dứt điểm. Tạm thời: rút dây ở GPIO 12, nhấn EN, cắm lại |
-| Nạp firmware báo lỗi (`Failed to connect`, `flash read err`) khi đang cắm LiDAR | Cùng lý do trên: rút dây GPIO 12 khi nạp, hoặc ghi eFuse 3,3 V |
+| **Cắm LiDAR vào thì ESP32 không khởi động**: log lặp `assert failed: do_core_init ... (flash_ret == ESP_OK)` hoặc `flash read err`; rút dây LiDAR thì chạy | Có dây LiDAR đang cắm vào **GPIO 12 (D12)**. ESP32 đọc chân này đúng lúc khởi động để chọn điện áp flash (chân *strapping*): bị kéo cao thì chọn 1,8 V và flash không chạy. Đã thử thật: LDS-006 kéo D12 lên cao với **cả** dây TX lẫn RX. Chuyển dây sang D14 (mục 4.2). Muốn bắt buộc dùng D12: ghi eFuse `set_flash_voltage 3.3V` bằng `espefuse.py` (chỉ ESP32-WROOM-32, không đảo ngược được) |
 | ESP32 khởi động lại liên tục khi LiDAR bắt đầu quay | Đang nuôi LiDAR bằng cổng USB laptop/VIN khi cắm laptop: chuyển LiDAR sang sạc dự phòng (mục 4.2–4.3); sạc dự phòng yếu thì dùng cổng 2 A |
 | MOSFET nóng | Dùng nhầm loại không phải logic-level (IRF520): đổi IRLZ44N / D4184 |
 | LiDAR quay ngay cả khi rút GPIO 15 | Thiếu điện trở 10 kΩ G–GND, hoặc MOSFET chập |
