@@ -60,15 +60,16 @@ for side, s in (("Trai", -1), ("Phai", 1)):
     extra.append((f"Truc{side}", f"Truc D6 + khop noi dong {side.lower()}", shaft.union(hub).val(), BRASS))
     # Bánh: lốp bo tròn + gai, mâm lõm
     hw = A["wheel_w"] / 2
-    tire = xcyl(A["wheel_d"], -hw, hw, 0, 0).edges("%CIRCLE").fillet(8)
+    # thân lốp nhỏ hơn 2 mm; đầu gai chạm đúng bán kính danh định R (để đo bán kính từ STL đúng)
+    tire = xcyl(A["wheel_d"] - 4, -hw, hw, 0, 0).edges("%CIRCLE").fillet(8)
     tire = tire.cut(xcyl(A["wheel_d"] - 22, -hw - 1, hw + 1, 0, 0))
     spikes = None
     for k in range(30):
         a = 2 * math.pi * k / 30
         for xx in ((-12, 0, 12) if k % 2 == 0 else (-6, 6)):
-            sp = (cq.Workplane("XY").circle(1.8).extrude(3.5)
+            sp = (cq.Workplane("XY").circle(1.8).extrude(3.0)
                   .rotate((0, 0, 0), (1, 0, 0), -math.degrees(a))  # Z -> hướng bán kính
-                  .translate((xx, (R - 1.5) * math.sin(a), (R - 1.5) * math.cos(a))))
+                  .translate((xx, (R - 3.0) * math.sin(a), (R - 3.0) * math.cos(a))))
             spikes = sp if spikes is None else spikes.union(sp)
     tire = tire.union(spikes).translate((s * wheel_cx, y, shaft_z))
     rim = (xcyl(A["wheel_d"] - 22, -hw + 3, hw - 3, 0, 0)

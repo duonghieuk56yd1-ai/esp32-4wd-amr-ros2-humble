@@ -135,7 +135,7 @@ LED trạng thái: GPIO 2 (LED trên board DevKit).
    // #define LIDAR_CAMSENSE_X1    // Camsense X1 / X2
    ```
 
-3. **Thông số robot** — cũng trong `robot_config.h`: `WHEEL_RADIUS_M 0.0325`,
+3. **Thông số robot** — cũng trong `robot_config.h`: `WHEEL_RADIUS_M 0.0425`,
    `WHEEL_SEPARATION_M 0.18`, `ENCODER_PPR 374`, `PID_KP/KI/KD`, giới hạn vận tốc, thời gian
    failsafe, tên frame/joint (phải khớp URDF), góc lắp LiDAR, số tia/vòng…
 

@@ -395,7 +395,7 @@ EOF
 // #define LIDAR_CAMSENSE_X1    // Camsense X1
 ```
 
-Các thông số khác cùng file: `WHEEL_RADIUS_M 0.0325`, `WHEEL_SEPARATION_M 0.18`, `ENCODER_PPR 374`,
+Các thông số khác cùng file: `WHEEL_RADIUS_M 0.0425`, `WHEEL_SEPARATION_M 0.238`, `ENCODER_PPR 374`,
 `PID_KP/KI/KD`, giới hạn vận tốc (`MAX_LINEAR_VEL_MPS 0.40`, `MAX_ANGULAR_VEL_RAD_S 3.0`),
 `FAILSAFE_TIMEOUT_MS 500`, `CMD_VEL_TIMEOUT_MS 500`, đảo chiều motor/encoder…
 

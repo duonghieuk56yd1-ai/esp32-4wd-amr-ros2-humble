@@ -26,7 +26,7 @@ slam_toolbox (/scan + TF) ──> /map, map→odom        Nav2 (/map, /scan, TF)
   `WHEEL_SEPARATION_M` của firmware), khớp `continuous` trục +Y (góc dương = lăn tới).
   Vạch vàng hướng kính trên mặt ngoài quay theo bánh → nhìn thấy bánh quay trong RViz.
 * Bánh mắt trâu hình cầu màu bạc phía trước, chạm đất.
-* LiDAR trụ đỏ/đen trên nóc; `laser_frame` là tâm mặt phẳng quét, cao **14 cm** so với đất.
+* LiDAR trụ đỏ/đen trên nóc; `laser_frame` là tâm mặt phẳng quét, cao **16,9 cm** so với đất.
   Mũi đen trên nắp chỉ hướng 0° của scan (trục x).
 * Đủ `<visual>`, `<collision>`, `<inertial>` cho mọi link vật lý.
 

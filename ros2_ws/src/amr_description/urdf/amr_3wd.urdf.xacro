@@ -31,40 +31,42 @@
 <robot name="amr_3wd" xmlns:xacro="http://www.ros.org/wiki/xacro">
 
   <!-- ===================== Tham số có thể ghi đè (xacro:arg) ===================== -->
-  <xacro:arg name="wheel_radius" default="0.0325"/>     <!-- bán kính bánh chủ động (m) -->
-  <xacro:arg name="wheel_separation" default="0.18"/>   <!-- khoảng cách tâm 2 bánh (m) -->
-  <xacro:arg name="lidar_height" default="0.14"/>       <!-- độ cao mặt phẳng quét so với đất (m) -->
-  <xacro:arg name="lidar_x" default="0.06"/>            <!-- vị trí LiDAR phía trước trục bánh (m) -->
+  <xacro:arg name="wheel_radius" default="0.0425"/>     <!-- bán kính bánh chủ động (m): bánh gai Ø85 -->
+  <xacro:arg name="wheel_separation" default="0.238"/>  <!-- khoảng cách tâm 2 bánh (m) -->
+  <xacro:arg name="lidar_height" default="0.169"/>      <!-- độ cao mặt phẳng quét so với đất (m) -->
+  <xacro:arg name="lidar_x" default="0.128"/>           <!-- vị trí LiDAR phía trước trục bánh (m) -->
   <xacro:arg name="lidar_yaw" default="0.0"/>           <!-- góc lắp LiDAR (rad); firmware đã bù LIDAR_YAW_OFFSET_DEG -->
   <xacro:arg name="use_meshes" default="false"/>        <!-- true: visual lấy từ meshes/*.stl (FreeCAD) -->
   <xacro:arg name="mesh_scale" default="0.001"/>        <!-- FreeCAD xuất STL theo mm -> 0.001 đổi ra m -->
 
-  <!-- ===================== Thân xe: hộp bo góc 22 x 18 x 7 cm ===================== -->
-  <xacro:property name="chassis_length" value="0.22"/>
-  <xacro:property name="chassis_width" value="0.18"/>
-  <xacro:property name="chassis_height" value="0.07"/>
+  <!-- Số đo lấy từ mô hình cad/Assem1 (tấm mica theo file SolidWorks; bánh, LiDAR đo trên ảnh).
+       Đo lại xe thật bằng thước rồi sửa ở đây và trong firmware robot_config.h. -->
+  <!-- ===================== Thân xe: hộp bo góc 28 x 18 x 8,6 cm ===================== -->
+  <xacro:property name="chassis_length" value="0.28"/>      <!-- tấm dưới veho_thanduoi 280 mm -->
+  <xacro:property name="chassis_width" value="0.18"/>       <!-- tấm dưới 180 mm -->
+  <xacro:property name="chassis_height" value="0.086"/>     <!-- đáy motor -> mặt tấm trên -->
   <xacro:property name="chassis_corner_radius" value="0.02"/>
-  <xacro:property name="chassis_clearance" value="0.015"/>  <!-- khoảng sáng gầm -->
-  <xacro:property name="chassis_x_offset" value="0.06"/>    <!-- tâm thân xe nằm trước trục bánh -->
+  <xacro:property name="chassis_clearance" value="0.031"/>  <!-- khoảng sáng gầm (đáy motor) -->
+  <xacro:property name="chassis_x_offset" value="0.092"/>   <!-- tâm tấm dưới nằm trước trục bánh -->
   <xacro:property name="chassis_mass" value="0.90"/>        <!-- gồm motor, pin, mạch -->
 
   <!-- ===================== Bánh chủ động ===================== -->
   <xacro:property name="wheel_radius" value="$(arg wheel_radius)"/>
   <xacro:property name="wheel_separation" value="$(arg wheel_separation)"/>
-  <xacro:property name="wheel_width" value="0.026"/>
+  <xacro:property name="wheel_width" value="0.040"/>
   <xacro:property name="wheel_mass" value="0.05"/>
 
   <!-- ===================== Bánh mắt trâu (caster) ===================== -->
-  <xacro:property name="caster_radius" value="0.0125"/>
-  <xacro:property name="caster_x" value="0.14"/>            <!-- phía trước trục bánh -->
+  <xacro:property name="caster_radius" value="0.016"/>
+  <xacro:property name="caster_x" value="0.113"/>           <!-- điểm chạm đất, phía trước trục bánh -->
   <xacro:property name="caster_mass" value="0.03"/>
 
   <!-- ===================== LiDAR (đế đen + đầu quét đỏ) ===================== -->
   <xacro:property name="lidar_height" value="$(arg lidar_height)"/>
   <xacro:property name="lidar_x" value="$(arg lidar_x)"/>
   <xacro:property name="lidar_yaw" value="$(arg lidar_yaw)"/>
-  <xacro:property name="lidar_base_radius" value="0.035"/>
-  <xacro:property name="lidar_head_radius" value="0.030"/>
+  <xacro:property name="lidar_base_radius" value="0.039"/>
+  <xacro:property name="lidar_head_radius" value="0.033"/>
   <xacro:property name="lidar_head_height" value="0.025"/>
   <xacro:property name="lidar_mass" value="0.19"/>
 
@@ -271,6 +273,8 @@
 
   <!-- ===================== Bánh mắt trâu (fixed, chạm đất) ===================== -->
   <link name="caster_wheel_link">
+    <!-- Dùng mesh: bánh mắt trâu đã nằm trong chassis.stl nên không vẽ quả cầu nữa -->
+    <xacro:unless value="${use_meshes}">
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <geometry>
@@ -286,6 +290,7 @@
       </geometry>
       <material name="amr_silver"/>
     </visual>
+    </xacro:unless>
 
     <collision>
       <origin xyz="0 0 0" rpy="0 0 0"/>
@@ -347,6 +352,8 @@
 
   <!-- Đế đen (từ nóc xe lên tới đầu quét) + nắp đen + mũi chỉ hướng 0 độ (+x) của scan -->
   <link name="laser_mount_link">
+    <!-- Dùng mesh: đế, cột đồng và thân LiDAR đã nằm trong lidar.stl -->
+    <xacro:unless value="${use_meshes}">
     <visual>
       <origin xyz="0 0 ${-lidar_head_height / 2 - lidar_base_height / 2}" rpy="0 0 0"/>
       <geometry>
@@ -368,6 +375,7 @@
       </geometry>
       <material name="amr_black"/>
     </visual>
+    </xacro:unless>
     <collision>
       <origin xyz="0 0 ${-lidar_head_height / 2 - lidar_base_height / 2}" rpy="0 0 0"/>
       <geometry>

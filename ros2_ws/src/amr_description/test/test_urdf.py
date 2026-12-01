@@ -61,7 +61,7 @@ def test_wheel_joints_match_firmware_convention():
         assert joint.get('type') == 'continuous'
         # cả 2 bánh trục +Y: vận tốc dương = lăn về phía trước (như firmware)
         assert floats(joint.find('axis').get('xyz')) == [0.0, 1.0, 0.0]
-        assert floats(joint.find('origin').get('xyz'))[1] == pytest.approx(sign * 0.09)
+        assert floats(joint.find('origin').get('xyz'))[1] == pytest.approx(sign * 0.119)
     for name in ('base_joint', 'caster_wheel_joint', 'laser_joint', 'laser_mount_joint',
                  'left_wheel_marker_joint', 'right_wheel_marker_joint'):
         assert js[name].get('type') == 'fixed'
@@ -71,14 +71,14 @@ def test_dimensions():
     robot = load()
     links = {link.get('name'): link for link in robot.findall('link')}
     wheel = links['left_wheel_link'].find('collision/geometry/cylinder')
-    assert float(wheel.get('radius')) == pytest.approx(0.0325)
+    assert float(wheel.get('radius')) == pytest.approx(0.0425)
     body = links['base_link'].find('collision/geometry/box')
-    assert floats(body.get('size')) == pytest.approx([0.22, 0.18, 0.07])
+    assert floats(body.get('size')) == pytest.approx([0.28, 0.18, 0.086])
     caster = links['caster_wheel_link'].find('collision/geometry/sphere')
     # quả cầu caster chạm đất
     assert joint_z_from_ground(robot, 'caster_wheel_link') == pytest.approx(
         float(caster.get('radius')))
-    assert joint_z_from_ground(robot, 'laser_frame') == pytest.approx(0.14)
+    assert joint_z_from_ground(robot, 'laser_frame') == pytest.approx(0.169)
 
 
 def test_every_physical_link_has_visual_collision_inertial():

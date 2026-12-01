@@ -31,7 +31,7 @@ File có đuôi `.xacro` vì dùng **xacro**: URDF có biến và phép tính. T
 khai báo một lần:
 
 ```xml
-<xacro:arg name="wheel_radius" default="0.0325"/>
+<xacro:arg name="wheel_radius" default="0.0425"/>
 ```
 
 rồi dùng `${wheel_radius}` ở mọi nơi, kể cả phép tính như `${caster_radius - wheel_radius}`. Đổi một
@@ -41,9 +41,9 @@ Các **tham số chính** nằm ở đầu file:
 
 | Tham số | Mặc định | Nghĩa | Phải khớp với |
 |---|---|---|---|
-| `wheel_radius` | 0.0325 | bán kính bánh chủ động (m) | `WHEEL_RADIUS_M` trong `robot_config.h` |
-| `wheel_separation` | 0.18 | khoảng cách **tâm** 2 bánh (m) | `WHEEL_SEPARATION_M` |
-| `lidar_height` | 0.14 | độ cao **tia laser** so với sàn (m) | xe thật |
+| `wheel_radius` | 0.0425 | bán kính bánh chủ động (m) | `WHEEL_RADIUS_M` trong `robot_config.h` |
+| `wheel_separation` | 0.238 | khoảng cách **tâm** 2 bánh (m) | `WHEEL_SEPARATION_M` |
+| `lidar_height` | 0.169 | độ cao **tia laser** so với sàn (m) | xe thật |
 | `lidar_x` | 0.06 | LiDAR nằm trước trục bánh bao nhiêu (m) | xe thật |
 | `lidar_yaw` | 0.0 | góc xoay khi lắp LiDAR (rad) | để 0; firmware bù góc (Buổi 12) |
 | `use_meshes` | false | dùng hình STL từ FreeCAD | – |
@@ -124,8 +124,8 @@ Sửa các `default="..."` của `wheel_radius`, `wheel_separation`, `lidar_heig
 **Ngay sau đó** sửa `firmware_esp32/include/robot_config.h` cho cùng giá trị:
 
 ```c
-#define WHEEL_RADIUS_M          0.0325f
-#define WHEEL_SEPARATION_M      0.18f
+#define WHEEL_RADIUS_M          0.0425f
+#define WHEEL_SEPARATION_M      0.238f
 ```
 
 Nếu `robot_radius` cần đổi, sửa **cả 2 dòng** trong `nav2_params.yaml`.
