@@ -194,6 +194,44 @@ OUT+/− nối motor đỏ/đen.
 - [ ] GPIO 15 và GND chung **không** kêu
 - [ ] GND của ESP32 và GND chung **có** kêu (đã nối chung)
 
+#### Mới có ESP32 + LiDAR? Thử tạm, chưa cần MOSFET, điện trở, sạc dự phòng
+
+Chỉ cần thêm **dây cắm (jumper) cái–cái** và cáp USB. Lấy điện từ laptop qua ESP32.
+
+```
+  LiDAR cụm 4 dây:                ESP32 DevKit
+    đỏ ─────────────────────────── VIN   (5 V từ USB laptop)
+    đen ────────────────────────── GND
+    xanh lá ────────────────────── D13   (ESP32 nghe)
+    xanh dương ─────────────────── D12   (ESP32 gửi)
+  LiDAR cụm 2 dây motor:
+    đen ────────────────────────── GND   (chân GND thứ hai, hoặc chung)
+    đỏ  ───────── để TRỐNG lúc đầu, bước 3 mới cắm vào 3V3 rồi thử VIN
+```
+
+1. **Rút USB, đấu cụm 4 dây** như hình, **chưa** cắm dây đỏ của motor. Không có điện trở 1 kΩ thì nối
+   thẳng: tín hiệu LDS-006 thường là 3,3 V. Có đồng hồ vạn năng thì đo trước: cấp điện đỏ/đen, đo xanh
+   lá và xanh dương so với đen, **không** dây nào được quá 3,6 V.
+2. **Cắm USB, nạp `lds006_test`** (cuối mục 4.5: PROJECT TASKS → lds006_test → Upload and Monitor).
+   * ESP32 không khởi động (lặp `flash read err`) → 2 dây xanh bị ngược: rút USB, đổi chỗ xanh lá và
+     xanh dương.
+   * Bấm `$`. Thấy `Che do DUNG YEN ... khoang cach ... mm`, đưa tay trước LiDAR thì số thay đổi →
+     **dây dữ liệu đã đúng**. (Có máy không hỗ trợ chế độ này: không thấy thì cứ sang bước 3.)
+   * Bấm `s` mà vẫn `KHONG nhan duoc byte nao` → rút USB, đổi chỗ 2 dây xanh, thử lại.
+3. **Thử cấp điện thẳng cho motor.** Rút USB, cắm dây **đỏ motor vào 3V3**, cắm USB lại, xem chữ sau
+   `speed=`:
+   * `vua` và `diem` vài trăm: **dùng được luôn**, sang bước 4.
+   * `CHAM`: rút USB, chuyển dây đỏ motor sang **VIN** (5 V), thử lại.
+   * 3V3 thì `CHAM` mà VIN thì `NHANH`: điện áp cố định không vừa, phải chờ MOSFET để ESP32 điều tốc.
+   * ESP32 tự khởi động lại khi motor quay: motor ăn quá dòng của chân 3V3, chuyển sang VIN.
+4. **Chạy firmware chính không MOSFET:** trong `firmware_esp32/include/robot_config.h` sửa
+   `#define LDS006_MOTOR_CONTROL    1` thành `0`, rồi PROJECT TASKS → esp32dev → Upload and Monitor, và
+   làm tiếp từ mục 4.5. Vẽ bản đồ cầm tay (Buổi 06) được luôn, ESP32 vẫn cắm USB vào laptop.
+
+Cách này chỉ để **thử sớm**: không có điện trở bảo vệ, không giữ tốc độ khi pin/USB yếu đi, và cổng USB
+laptop có thể không đủ dòng khi motor + Wi-Fi cùng chạy. Khi mua đủ linh kiện thì đấu lại theo đầu mục
+4.2 và đặt lại `LDS006_MOTOR_CONTROL 1`.
+
 ### 4.3. Thứ tự cắm điện
 
 * **Ngồi bàn, xem log:** cắm ESP32 vào **laptop** (để nạp và đọc log), cắm module USB vào **sạc dự
@@ -311,12 +349,12 @@ cd ~/esp32-4wd-amr-ros2-humble/firmware_esp32 && pio run -e lds006_test -t uploa
 Mỗi giây in một dòng. Khi chạy tốt:
 
 ```
-[TEST] speed=22610 (dich 22600) duty=0.33 tu | goi=390/s sai_toc=12 loi_cs=0 | vong=40 4.3Hz | diem=318/360 | 0:845 90:1210 180:2310 270:640 | gan nhat 402 mm @87
+[TEST] speed=22610 vua (can 21500..23750) duty=0.33 tu | goi=390/s sai_toc=12 loi_cs=0 | vong=40 4.3Hz | diem=318/360 | 0:845 90:1210 180:2310 270:640 | gan nhat 402 mm @87
 ```
 
 | Mục | Nghĩa |
 |---|---|
-| `speed`, `duty` | như `lspd`, `lduty` của firmware chính; `tu` = ESP32 tự điều tốc, `tay` = duty đặt bằng phím |
+| `speed`, `duty` | như `lspd`, `lduty` của firmware chính; `CHAM` / `vua` / `NHANH` so với khoảng LiDAR chịu gửi điểm đo; `tu` = ESP32 tự điều tốc, `tay` = duty đặt bằng phím. Chưa có MOSFET (`LDS006_MOTOR_CONTROL 0`) thì hiện `motor tu cap dien` |
 | `goi=…/s` | số gói 22 byte nhận đúng mỗi giây (quay đều thì khoảng 350–450) |
 | `sai_toc` | tổng số gói `FB` (motor sai tốc độ). Tăng mãi = tốc độ chưa ổn |
 | `0:` `90:` `180:` `270:` | khoảng cách (mm) ở 4 góc đó; `0` = không đo được |

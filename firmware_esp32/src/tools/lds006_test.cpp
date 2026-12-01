@@ -33,6 +33,9 @@
 #ifndef LDS006_TARGET_SPEED
 #define LDS006_TARGET_SPEED 22600
 #endif
+#ifndef LDS006_MOTOR_CONTROL
+#define LDS006_MOTOR_CONTROL 1
+#endif
 
 namespace {
 
@@ -42,7 +45,11 @@ constexpr uint32_t kMotorPeriodMs = 50;
 constexpr uint32_t kSpeedStaleMs = 300;
 constexpr uint32_t kPrintPeriodMs = 1000;
 constexpr int kBins = 360;
-constexpr bool kHasMotorPin = PIN_LIDAR_MOTOR_PWM >= 0;
+// LDS006_MOTOR_CONTROL 0 (robot_config.h): motor cấp điện thẳng, chưa có MOSFET.
+constexpr bool kHasMotorPin = PIN_LIDAR_MOTOR_PWM >= 0 && LDS006_MOTOR_CONTROL != 0;
+// Khoảng speed mà LiDAR gửi điểm đo (cộng đồng đo được).
+constexpr uint16_t kSpeedOkMin = 21500;
+constexpr uint16_t kSpeedOkMax = 23750;
 
 amr::Lds006Parser g_parser;
 amr::Lds006StillParser g_still;
@@ -99,7 +106,8 @@ void printHelp() {
     Serial.printf("Motor: PWM %lu Hz GPIO%d -> G MOSFET, dich speed %d\n",
                   static_cast<unsigned long>(kPwmFreqHz), PIN_LIDAR_MOTOR_PWM, LDS006_TARGET_SPEED);
   } else {
-    Serial.println("Motor: PIN_LIDAR_MOTOR_PWM = -1, ESP32 khong dieu khien motor");
+    Serial.println("Motor: ESP32 KHONG dieu khien (LDS006_MOTOR_CONTROL 0 hoac PIN = -1). "
+                   "Cap dien thang cho motor, xem speed: cham/vua/nhanh");
   }
   Serial.println("Phim: a=tu dieu toc on/off  +/-=duty tay  0=dung motor");
   Serial.println("      s=gui startlds$  $=gui 0x24  x=gui stoplds$");
@@ -229,9 +237,17 @@ void printStatus() {
     if (near_a < 0 || g_dist[a] < g_dist[near_a]) near_a = a;
   }
   const bool fresh = g_speed_ms != 0 && millis() - g_speed_ms < kSpeedStaleMs;
-  Serial.printf("[TEST] speed=%u (dich %d) duty=%.2f %s | goi=%lu/s sai_toc=%lu loi_cs=%lu | "
+  const uint16_t spd = fresh ? g_speed : 0;
+  const char* speed_word = spd == 0 ? "?" : spd < kSpeedOkMin ? "CHAM" : spd > kSpeedOkMax ? "NHANH" : "vua";
+  char motor[32];
+  if (kHasMotorPin) {
+    snprintf(motor, sizeof(motor), "duty=%.2f %s", g_duty, g_auto ? "tu" : "tay");
+  } else {
+    snprintf(motor, sizeof(motor), "motor tu cap dien");
+  }
+  Serial.printf("[TEST] speed=%u %s (can %u..%u) %s | goi=%lu/s sai_toc=%lu loi_cs=%lu | "
                 "vong=%lu %.1fHz | diem=%d/360",
-                fresh ? g_speed : 0, LDS006_TARGET_SPEED, g_duty, g_auto ? "tu" : "tay",
+                spd, speed_word, kSpeedOkMin, kSpeedOkMax, motor,
                 static_cast<unsigned long>(new_frames),
                 static_cast<unsigned long>(g_speed_err_frames),
                 static_cast<unsigned long>(g_parser.checksumErrors()),
