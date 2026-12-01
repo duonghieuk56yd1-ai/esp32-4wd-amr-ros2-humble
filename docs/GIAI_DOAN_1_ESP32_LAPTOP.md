@@ -270,9 +270,9 @@ Nhấn nút **EN** (hoặc RST) trên board để ESP32 khởi động lại, v�
 **Kết quả đúng:**
 
 ```
-[     52][MAIN] ESP32 2WD AMR | micro-ROS Humble qua Wi-Fi UDP | LiDAR: YDLIDAR X2/X2L/S2
+[     52][MAIN] ESP32 2WD AMR | micro-ROS Humble qua Wi-Fi UDP | LiDAR: LDS-006
 [   2310][UROS] Wi-Fi OK: IP 192.168.1.123, RSSI -52 dBm -> tim agent 192.168.1.100:8888
-[   5400][LIDAR] Chua nhan duoc du lieu: kiem tra TX LiDAR -> GPIO16, nguon 5V, chon dung model
+[   5400][LIDAR] Chua nhan duoc du lieu: kiem tra TX LiDAR -> GPIO16, GPIO17 -> RX LiDAR (thu dao 2 day), nguon 5V, motor co quay
 [   6000][STAT] wifi=OK rssi=-52 agent=-- link=-1ms state=FAILSAFE ...
 ```
 

@@ -52,13 +52,13 @@ tránh chân "nguy hiểm" của ESP32 (chân flash, chân quyết định chế
 
 | Nhóm | Ví dụ | Dùng ở buổi |
 |---|---|---|
-| 1. Chọn LiDAR | `#define LIDAR_YDLIDAR_X2` | 10 |
-| 2. Cơ khí & encoder | `WHEEL_RADIUS_M 0.0325f`, `ENCODER_PPR 374`, `*_INVERTED` | 07, 09 |
-| 3. Giới hạn tốc độ | `MAX_LINEAR_VEL_MPS 0.40f` | 08 |
-| 4. PID | `PID_KP`, `PID_KI` | 08 |
-| 5. An toàn | `FAILSAFE_TIMEOUT_MS 500`, `CMD_VEL_TIMEOUT_MS 500` | 03, 08 |
+| 1. Chọn LiDAR | `#define LIDAR_LDS006` | 05 |
+| 2. Cơ khí & encoder | `WHEEL_RADIUS_M 0.0325f`, `ENCODER_PPR 374`, `*_INVERTED` | 09, 11 |
+| 3. Giới hạn tốc độ | `MAX_LINEAR_VEL_MPS 0.40f` | 10 |
+| 4. PID | `PID_KP`, `PID_KI` | 10 |
+| 5. An toàn | `FAILSAFE_TIMEOUT_MS 500`, `CMD_VEL_TIMEOUT_MS 500` | 03, 10 |
 | 6. ROS 2 | tên node `esp32_base`, tên topic, tên joint | 03 |
-| 7. LiDAR → UDP | cổng 8889, `LIDAR_ANGLE_CLOCKWISE` | 10 |
+| 7. LiDAR → UDP | cổng 8889, `LIDAR_ANGLE_CLOCKWISE`, điều tốc LDS-006 | 05, 12 |
 
 Mỗi lần sửa một trong 3 file này, **phải nạp lại** firmware thì ESP32 mới biết.
 
@@ -77,7 +77,7 @@ Mỗi lần sửa một trong 3 file này, **phải nạp lại** firmware thì 
 
 ```
 [STAT] wifi=OK rssi=-52 agent=ON link=8ms state=IDLE cmd=(0.00,0.00) wL=0.00/0.00 wR=0.00/0.00 rad/s duty=(0.00,0.00) tick=(0,0) encErr=(0,0)
-[STAT] odom=(0.000 m, 0.000 m, 0.0 deg) v=0.00 w=0.00 | lidar=OK 7.0Hz valid=325 sent=120 sendErr=0 decErr=0 | stack(c/u/l)=... heap=...
+[STAT] odom=(0.000 m, 0.000 m, 0.0 deg) v=0.00 w=0.00 | lidar=OK 4.3Hz valid=310 sent=120 sendErr=0 decErr=0 lspd=22580 lduty=0.31 | stack(c/u/l)=... heap=...
 ```
 
 | Mục | Nghĩa | Bình thường |
@@ -86,12 +86,13 @@ Mỗi lần sửa một trong 3 file này, **phải nạp lại** firmware thì 
 | `agent`, `link` | đã kết nối Agent chưa; bao lâu từ gói tin cuối của laptop | `ON`, dưới ~100 ms |
 | `state` | trạng thái lái: `FAILSAFE` (khoá), `IDLE` (đứng), `RUN` (đang chạy), `FAULT` (lỗi) | xem Buổi 03 |
 | `cmd=(v,w)` | lệnh `/cmd_vel` đang nhận: m/s, rad/s | |
-| `wL=đo/đặt` | tốc độ bánh trái **đo được** / **mong muốn** (rad/s) | đo bám theo đặt (Buổi 08) |
+| `wL=đo/đặt` | tốc độ bánh trái **đo được** / **mong muốn** (rad/s) | đo bám theo đặt (Buổi 10) |
 | `duty` | công suất PWM đang cấp cho mỗi motor (−1…+1) | |
 | `tick` | số đếm encoder mỗi bánh | tăng khi bánh lăn tới |
 | `encErr` | số lần encoder bị nhiễu, mất cạnh | 0 |
 | `odom` | xe ở đâu theo ESP32 tính (x, y, góc) | |
 | `lidar` | có dữ liệu LiDAR không, tần số | `OK` (khi có LiDAR) |
+| `lspd`, `lduty` | LDS-006: tốc độ LiDAR tự báo; duty ESP32 cấp cho motor quét (Buổi 05) | quanh 22600; 0,25–0,45 |
 
 **Khi hỏi lỗi, luôn gửi kèm 2 dòng `[STAT]` này.** Chúng nói được hầu hết vấn đề.
 
@@ -131,8 +132,9 @@ Tên Wi-Fi phân biệt chữ HOA/thường.
 
 ### 4.3. Chọn LiDAR
 
-Mở `include/robot_config.h`, nhóm 1. Mặc định là YDLIDAR X2. Nếu bạn định mua Camsense X1, thêm `//`
-trước dòng X2 và xoá `//` trước dòng X1. Chưa biết thì cứ để mặc định, Buổi 10 sửa sau.
+Mở `include/robot_config.h`, nhóm 1. Mặc định là **LDS-006** (`#define LIDAR_LDS006`). Nếu bạn dùng
+YDLIDAR X2 hoặc Camsense X1, thêm `//` trước dòng LDS-006 và xoá `//` trước dòng của LiDAR bạn có.
+Chưa có LiDAR thì cứ để mặc định, Buổi 05 sẽ dùng tới.
 
 ### 4.4. Build
 
@@ -168,9 +170,9 @@ Nhấn nút **EN** trên board để xem log từ lúc khởi động. Thoát b�
 ## 5. Kết quả đúng
 
 ```
-[MAIN] ESP32 2WD AMR | micro-ROS Humble qua Wi-Fi UDP | LiDAR: YDLIDAR X2/X2L/S2
+[MAIN] ESP32 2WD AMR | micro-ROS Humble qua Wi-Fi UDP | LiDAR: LDS-006
 [UROS] Wi-Fi OK: IP 192.168.1.123, RSSI -52 dBm -> tim agent 192.168.1.100:8888
-[LIDAR] Chua nhan duoc du lieu: kiem tra TX LiDAR -> GPIO16, nguon 5V, chon dung model
+[LIDAR] Chua nhan duoc du lieu: kiem tra TX LiDAR -> GPIO16, GPIO17 -> RX LiDAR (thu dao 2 day), nguon 5V, motor co quay
 [STAT] wifi=OK rssi=-52 agent=-- link=-1ms state=FAILSAFE ...
 ```
 

@@ -1,6 +1,6 @@
 # Phụ lục A — Mua linh kiện
 
-Đặt hàng **trong lúc làm Giai đoạn A** (Buổi 01–04), để khi xong Buổi 04 là có hàng cho Buổi 05.
+Đặt hàng **trong lúc làm Giai đoạn A** (Buổi 01–04), để khi xong Buổi 04 là có hàng cho Buổi 07.
 
 Mỗi món ghi: **thông số bắt buộc**, **vì sao**, **dễ mua nhầm cái gì**, và **lỡ mua khác thì sửa ở
 đâu**. Từ khoá trong ngoặc kép dùng để tìm trên các sàn thương mại điện tử hoặc cửa hàng linh kiện.
@@ -15,7 +15,8 @@ Mỗi món ghi: **thông số bắt buộc**, **vì sao**, **dễ mua nhầm cá
 | 4 | Bánh xe Ø65 mm + khớp nối cho trục 4 mm | 2 | |
 | 5 | Bánh mắt trâu bi thép, loại thấp | 1 | kèm long đen hoặc cột ngắn để chêm |
 | 6 | Module driver **TB6612FNG** | 1 (+1) | **không** dùng DRV8833 |
-| 7 | LiDAR **YDLIDAR X2 / X2L** hoặc **Camsense X1** | 1 | **không** mua X3, X4, G2... |
+| 7 | LiDAR **LDS-006** (đã có) hoặc **YDLIDAR X2 / X2L** hoặc **Camsense X1** | 1 | **không** mua X3, X4, G2... LDS-006 cần thêm mục 7b |
+| 7b | Cho LDS-006: MOSFET **IRLZ44N** (hoặc module D4184/AOD4184 ghi 3.3V); điện trở 220 Ω, 10 kΩ, 1 kΩ ×2; diode 1N5819; sạc dự phòng USB | mỗi thứ 1 (+1) | **không** dùng module IRF520 |
 | 8 | Pin **LiPo 3S** 11,1 V 1500–2200 mAh, ≥ 20C | 1 | giắc XT60 |
 | 9 | Sạc cân bằng cho LiPo 3S | 1 | |
 | 10 | Còi báo pin yếu LiPo có màn hình | 1 | |
@@ -75,7 +76,7 @@ Dụng cụ ở mục A.6.
   | `ENCODER_PPR` | 11 × tỉ số, làm tròn | 11 × 34 = **374** |
   | `MAX_WHEEL_SPEED_RAD_S` | 0,75 × (vòng/phút × 2π ÷ 60) | 0,75 × 19,9 ≈ **15** |
 
-  Sai số nhỏ do làm tròn `ENCODER_PPR` sẽ được bù khi hiệu chỉnh bán kính bánh ở Buổi 09.
+  Sai số nhỏ do làm tròn `ENCODER_PPR` sẽ được bù khi hiệu chỉnh bán kính bánh ở Buổi 11.
 * **Motor 6 V**: dùng được với pin 3S nếu đặt `MOTOR_MAX_DUTY 0.5f` (chỉ cho tối đa 50% điện áp), nhưng
   nên mua đúng 12 V.
 
@@ -89,25 +90,30 @@ Gá chữ L bắt vào mặt hộp số bằng ốc M3. Dùng **ốc ngắn đi 
   lắp vừa khớp nối đó. Dễ nhất là mua **cùng bộ** với motor, hoặc hỏi người bán "bánh nào lắp vừa motor
   JGA25".
 * Đường kính 65 mm là số mặc định của dự án (bán kính 32,5 mm). Bánh khác cỡ vẫn dùng được: đo và sửa
-  `WHEEL_RADIUS_M` (Buổi 05).
+  `WHEEL_RADIUS_M` (Buổi 07).
 * Lốp cao su, **2 bánh giống hệt nhau**.
 
 ### Bánh mắt trâu — "bánh xe mắt trâu bi thép"
 
 * Loại **thấp** (tổng chiều cao khoảng 15–20 mm), bi thép (lăn trơn hơn bi nhựa).
-* Mua kèm vài **long đen** và **cột đồng ngắn** để chêm cho xe nằm ngang (Buổi 05, mục 4.5).
+* Mua kèm vài **long đen** và **cột đồng ngắn** để chêm cho xe nằm ngang (Buổi 07, mục 4.5).
 
-## A.4. LiDAR — "YDLIDAR X2" / "Camsense X1"
+## A.4. LiDAR — "LDS-006" / "YDLIDAR X2" / "Camsense X1"
 
 | Loại | Ghi chú |
 |---|---|
+| **LDS-006** | LiDAR của robot hút bụi Ecovacs Deebot, rất rẻ (hàng tháo máy); khoảng 4–5 vòng/giây. **Không có tài liệu hãng**: firmware viết theo giao thức cộng đồng dịch ngược. Motor quét cần **MOSFET** để ESP32 điều tốc (Buổi 05). Mặc định của dự án |
 | **YDLIDAR X2** hoặc **X2L** | hàng mới, dễ mua; khoảng 7 vòng/giây; tầm 0,1–8 m |
 | **Camsense X1** | thường là linh kiện thay thế của robot hút bụi; rẻ hơn; khoảng 5 vòng/giây |
 
-* Firmware chỉ được cấu hình sẵn cho **2 loại này** (chọn trong `robot_config.h`, Buổi 02).
+* Firmware chỉ được cấu hình sẵn cho **3 loại này** (chọn trong `robot_config.h`, Buổi 02).
+* **MOSFET cho LDS-006:** phải là loại **logic-level** (mở hoàn toàn ở 3,3 V): IRLZ44N (chân cắm
+  TO-220, dễ hàn) hoặc module "D4184 / AOD4184 MOSFET" có ghi hỗ trợ 3,3 V. Module **IRF520** bán rất
+  nhiều nhưng cần 10 V ở chân G, với ESP32 nó gần như không dẫn.
 * **Không mua** YDLIDAR X3, X4, G2, RPLIDAR... nếu không định tự sửa firmware: giao thức và tốc độ
   truyền khác.
-* Cả hai loại chạy **5 V** (lấy từ mạch hạ áp 5 V) và gửi dữ liệu mức **3,3 V**, nối thẳng vào ESP32.
+* Cả ba loại chạy **5 V** (lấy từ mạch hạ áp 5 V) và gửi dữ liệu mức **3,3 V**. Với LDS-006 vẫn nối
+  qua điện trở 1 kΩ cho an toàn, vì chưa có tài liệu khẳng định mức điện áp.
 
 ## A.5. Nguồn
 
@@ -115,7 +121,7 @@ Gá chữ L bắt vào mặt hộp số bằng ốc M3. Dùng **ốc ngắn đi 
 
 * **3S** (3 cell, danh định 11,1 V, đầy 12,6 V). **Không** dùng 4S (16,8 V vượt giới hạn TB6612).
 * Dung lượng **1500–2200 mAh**: lớn hơn thì chạy lâu hơn nhưng nặng, to hơn. Kiểm tra kích thước vừa
-  tầng dưới (Buổi 05).
+  tầng dưới (Buổi 07).
 * Hệ số xả **≥ 20C**, giắc nguồn **XT60**, dây cân bằng (đầu nhỏ 4 sợi cho 3S).
 
 ### Sạc — "sạc cân bằng LiPo 3S" (loại B3 đơn giản, hoặc loại có màn hình như iMAX B6)
@@ -136,7 +142,7 @@ Cất và sạc pin trong túi này.
   (encoder + logic TB6612). Bản **có màn hình hiển thị áp** thì tiện chỉnh hơn.
 * README chính có nhắc Mini-360 cho 3,3 V; dùng 2 module LM2596 cho đồng bộ cũng được.
 * **Không** dùng IC ổn áp tuyến tính (7805, AMS1117) để hạ trực tiếp từ 12 V: toả nhiệt rất lớn.
-* Mạch mới mua thường để sẵn **áp cao**: **phải chỉnh trước** khi nối tải (Buổi 06).
+* Mạch mới mua thường để sẵn **áp cao**: **phải chỉnh trước** khi nối tải (Buổi 08).
 
 ### Cầu chì, công tắc, giắc
 
@@ -169,11 +175,11 @@ Cất và sạc pin trong túi này.
 
 | Dụng cụ | Bắt buộc? | Dùng để |
 |---|---|---|
-| **Đồng hồ vạn năng số** | **Có** | Đo áp, kiểm tra chập (Buổi 05–07) |
+| **Đồng hồ vạn năng số** | **Có** | Đo áp, kiểm tra chập (Buổi 07–09) |
 | Mỏ hàn chỉnh nhiệt (≥ 60 W), thiếc có lõi nhựa thông, nhựa thông, giá đỡ | Có | Hàn giắc XT60, chân header |
 | Kìm tuốt dây, kìm cắt, kìm mũi nhọn | Có | |
 | Bộ tua vít nhỏ | Có | Chỉnh biến trở mạch hạ áp, bắt ốc |
-| Thước kẹp, thước dây ≥ 1,5 m | Có | Đo kích thước (Buổi 05), hiệu chỉnh odometry (Buổi 09) |
+| Thước kẹp, thước dây ≥ 1,5 m | Có | Đo kích thước (Buổi 07), hiệu chỉnh odometry (Buổi 11) |
 | Súng bắn keo nến | Nên có | Giữ dây dupont khỏi tuột |
 | Khoan + mũi 3–3,5 mm | Nếu tự làm tấm đế | |
 | Bật lửa hoặc máy khò nhỏ | Nên có | Co ống co nhiệt |
@@ -186,5 +192,5 @@ Cất và sạc pin trong túi này.
 
 ## A.9. Khi nhận hàng
 
-Kiểm tra từng món theo [Buổi 05, mục 4.1](buoi05_lap_khung_xe.md#41-kiểm-tra-linh-kiện-khi-nhận),
+Kiểm tra từng món theo [Buổi 07, mục 4.1](buoi07_lap_khung_xe.md#41-kiểm-tra-linh-kiện-khi-nhận),
 **trước khi** hàn hay khoan bất cứ thứ gì. Món lỗi thì chụp ảnh, liên hệ người bán ngay.

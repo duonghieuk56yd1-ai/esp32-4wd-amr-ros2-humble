@@ -7,7 +7,7 @@ Robot liên lạc với Laptop **hoàn toàn không dây qua Wi-Fi UDP**:
 | Kênh | Cổng UDP | Nội dung |
 |---|---|---|
 | micro-ROS agent | `8888` | `/cmd_vel`, `/odom`, `/joint_states`, `/tf` |
-| Cầu nối LiDAR | `8889` | 1 gói nhị phân / 1 vòng quét 360° (YDLIDAR X2 hoặc Camsense X1) |
+| Cầu nối LiDAR | `8889` | 1 gói nhị phân / 1 vòng quét 360° (LDS-006, YDLIDAR X2 hoặc Camsense X1) |
 
 ## Kiến trúc
 
@@ -92,10 +92,18 @@ tick/vòng ≈ 0.14 mm quãng đường bánh mỗi tick.
 | LiDAR | ESP32 | Ghi chú |
 |---|---|---|
 | TX | GPIO 16 (RX2) | 115200 baud |
-| RX (nếu có) | GPIO 17 (TX2) | |
+| RX (nếu có) | GPIO 17 (TX2) | **LDS-006: bắt buộc** (ESP32 gửi `startlds$`) |
 | M_SCTR (YDLIDAR X2) | GPIO 15 | tuỳ chọn; không nối thì LiDAR quay tốc độ mặc định |
-| VCC | 5 V | dòng khởi động motor LiDAR khá lớn: nên cấp từ nguồn 5 V riêng (buck), không lấy từ chân 5V của DevKit khi cắm USB |
+| Motor quét (LDS-006) | GPIO 15 → 220 Ω → gate MOSFET logic-level (IRLZ44N, AOD4184), 10 kΩ gate–GND | motor: 5 V → motor → drain; source → GND; diode 1N5819 song song motor. PWM 20 kHz, PI giữ trường speed ≈ `LDS006_TARGET_SPEED` |
+| VCC | 5 V | dòng khởi động motor LiDAR khá lớn: nên cấp từ nguồn 5 V riêng (buck), không lấy từ chân 5V của DevKit khi cắm USB. LDS-006 khởi động mềm (duty 0,35) nên chạy được từ VIN khi cắm USB khoẻ / sạc dự phòng |
 | GND | GND | |
+
+**LDS-006** (LiDAR robot hút bụi Ecovacs Deebot, không có tài liệu hãng): driver riêng
+`lib/amr_core/src/amr_lds006.*` theo giao thức cộng đồng dịch ngược: UART 115200 8N1, lệnh
+`startlds$`, gói 22 byte `FA | chỉ số A0..F9 (4°/gói) | speed LE | 4 × (khoảng cách mm LE, phản xạ LE) |
+checksum = tổng byte 0..19`; chỉ số `FB` = motor sai tốc độ; khoảng cách 0/0x7777/0x8888/0x9999 = không
+có phản hồi. Log `[STAT]` có `lspd` (speed LiDAR báo) và `lduty` (duty motor quét). Hướng dẫn đấu nối:
+[Buổi 05](../buoi/buoi05_lidar_lds006.md).
 
 LED trạng thái: GPIO 2 (LED trên board DevKit).
 
@@ -115,7 +123,8 @@ LED trạng thái: GPIO 2 (LED trên board DevKit).
 2. **Chọn LiDAR** — `include/robot_config.h`, chỉ để lại đúng một dòng:
 
    ```c
-   #define LIDAR_YDLIDAR_X2        // YDLIDAR X2 / X2L / S2
+   #define LIDAR_LDS006            // LDS-006 (Ecovacs Deebot), mặc định
+   // #define LIDAR_YDLIDAR_X2     // YDLIDAR X2 / X2L / S2
    // #define LIDAR_CAMSENSE_X1    // Camsense X1 / X2
    ```
 
@@ -214,7 +223,7 @@ Mỗi vòng quét là **một** datagram (little-endian), 360 tia + cường đ�
 |---|---|---|---|
 | 0 | `char[4]` | magic | `"AMRL"` |
 | 4 | `uint8` | version | `1` |
-| 5 | `uint8` | lidar_model | 1 = YDLIDAR X2, 2 = Camsense X1 |
+| 5 | `uint8` | lidar_model | 1 = YDLIDAR X2, 2 = Camsense X1, 3 = LDS-006 |
 | 6 | `uint16` | flags | bit0: có intensities · bit1: `stamp_ns` là ROS time |
 | 8 | `uint32` | seq | số thứ tự vòng quét (phát hiện mất gói) |
 | 12 | `uint64` | stamp_ns | thời điểm bắt đầu vòng quét |
@@ -289,7 +298,7 @@ Wi-Fi tắt modem-sleep để giảm trễ; firmware tự kết nối lại Wi-F
 pio test -e native
 ```
 
-46 test trong 4 bộ (chạy riêng một bộ: `pio test -e native -f test_pid`):
+54 test trong 5 bộ (chạy riêng một bộ: `pio test -e native -f test_pid`):
 
 | Bộ | Nội dung |
 |---|---|
@@ -297,6 +306,7 @@ pio test -e native
 | `test_pid` | P/I/D, kẹp, anti-windup (I chỉ tích phân tới đúng biên bão hoà), D trên giá trị đo + lọc, đối xứng tiến/lùi, reset, đổi gain không giật, đầu vào NaN; vòng kín với mô hình motor JGA25 + encoder lượng tử hoá (bám đích, đảo chiều, chịu tải, hồi phục sau bão hoà) |
 | `test_scan_packet` | gom tia (đổi chiều quay, bù góc, quấn 360°, giữ điểm gần nhất, lọc tầm đo), bố cục header từng byte, đóng gói/giải mã, giới hạn MTU, gói hỏng/cắt cụt, giải mã gói do `amr_lidar_bridge/packet.py` tạo |
 | `test_quadrature` | bảng giải mã x4 (phản đối xứng, nảy cạnh, mất cạnh), 1 vòng bánh = 1496 tick, bộ đếm tràn 32 bit, tick → rad |
+| `test_lds006` | giải mã gói LDS-006 22 byte (gói ghi tay, tổng kiểm, chỉ số sai, gói báo sai tốc độ, mã khoảng cách không hợp lệ), bắt lại đầu gói sau rác/gói cụt/gói hỏng, 90 gói = đủ 360 tia, bộ PI điều tốc motor quét hội tụ với 2 mô hình motor, giới hạn duty và chống bão hoà |
 
 ## Xử lý sự cố
 

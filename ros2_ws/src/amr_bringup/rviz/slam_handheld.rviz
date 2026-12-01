@@ -132,7 +132,7 @@ Visualization Manager:
       Value: true
     - Class: rviz_default_plugins/MarkerArray
       Enabled: true
-      Name: Trajectory
+      Name: Pose Graph
       Namespaces:
         {}
       Topic:
@@ -140,7 +140,7 @@ Visualization Manager:
         Durability Policy: Volatile
         History Policy: Keep Last
         Reliability Policy: Reliable
-        Value: /trajectory_node_list
+        Value: /slam_toolbox/graph_visualization
       Value: true
   Enabled: true
   Global Options:

@@ -120,6 +120,7 @@ class LidarUdpBridge(Node):
         self._source = None
         self._received = 0
         self._lost = 0
+        self._ros_time = None  # nguồn stamp của gói gần nhất (để báo khi đổi)
         self._bad = 0
         self._timed_out = False
 
@@ -174,6 +175,12 @@ class LidarUdpBridge(Node):
             self._source = host
             self._received += 1
             self._last_rx_ns = now_ns
+            stamp_source_changed = not first and packet.ros_time != self._ros_time
+            self._ros_time = packet.ros_time
+        if stamp_source_changed:
+            source = ('ROS time từ ESP32 (đồng hồ đã đồng bộ qua micro-ROS agent)'
+                      if packet.ros_time else 'giờ Laptop (ESP32 chưa đồng bộ đồng hồ)')
+            self.get_logger().info(f'Stamp LiDAR: {source}')
         if first:
             hz = 1.0 / packet.scan_time if packet.scan_time > 0.0 else 0.0
             self.get_logger().info(

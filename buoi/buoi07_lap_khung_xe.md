@@ -1,4 +1,4 @@
-# Buổi 05 — Nhận hàng, kiểm tra linh kiện và lắp khung xe
+# Buổi 07 — Nhận hàng, kiểm tra linh kiện và lắp khung xe
 
 ## 1. Mục tiêu
 
@@ -9,7 +9,7 @@
   ngang**, LiDAR **cao nhất và thoáng 360°**.
 * Đo kích thước thật, cập nhật vào cấu hình.
 
-Buổi này **chưa đấu điện** (trừ vài phép thử nhanh). Đấu nguồn ở Buổi 06, motor và encoder ở Buổi 07.
+Buổi này **chưa đấu điện** (trừ vài phép thử nhanh). Đấu nguồn ở Buổi 08, motor và encoder ở Buổi 09.
 
 ## 2. Chuẩn bị
 
@@ -26,7 +26,7 @@ Buổi này **chưa đấu điện** (trừ vài phép thử nhanh). Đấu ngu�
 
 | Điều kiện | Vì sao phần mềm cần | Sai thì sao |
 |---|---|---|
-| **Hai bánh đồng trục, song song** | Công thức động học và odometry (Buổi 08, 09) giả định 2 bánh lăn trên **một trục chung**, và xe quay quanh **điểm giữa trục** (`base_link`) | Ra lệnh đi thẳng mà xe đi cong; quay tại chỗ mà xe trôi; odometry sai, hiệu chỉnh mãi không hết |
+| **Hai bánh đồng trục, song song** | Công thức động học và odometry (Buổi 10, 11) giả định 2 bánh lăn trên **một trục chung**, và xe quay quanh **điểm giữa trục** (`base_link`) | Ra lệnh đi thẳng mà xe đi cong; quay tại chỗ mà xe trôi; odometry sai, hiệu chỉnh mãi không hết |
 | **Thân xe nằm ngang** | LiDAR quét một **mặt phẳng ngang**; SLAM và Nav2 tin rằng mọi tia song song mặt sàn | Nghiêng 2° thì ở xa 4 m tia lệch lên/xuống 14 cm: quét trúng sàn (hiện "tường giả"), hoặc lọt qua trên đầu vật thấp |
 | **LiDAR cao nhất, thoáng 360°** | Mọi thứ nhô lên ngang mặt quét đều chắn tia | Bản đồ có "vật cản" bám theo xe; mất một góc nhìn |
 
@@ -95,7 +95,7 @@ Bánh **trái** nằm bên trái khi đứng sau xe nhìn về phía trước (p
 | **2 encoder** | Mục 4.2 | Số `tick` thay đổi khi xoay trục |
 | **Pin LiPo** | Cắm **còi báo pin** vào dây cân bằng (đầu nhỏ, nhiều sợi), đọc áp từng cell | Mỗi cell 3,7–3,9 V (pin mới xuất xưởng ở mức lưu trữ), các cell chênh nhau < 0,05 V, vỏ không phồng, không móp |
 | **Sạc cân bằng** | Đọc hướng dẫn; sạc thử lần đầu khi có người trông | Sạc xong mỗi cell 4,20 V |
-| **Mạch hạ áp** | Để Buổi 06 (chỉnh áp) | – |
+| **Mạch hạ áp** | Để Buổi 08 (chỉnh áp) | – |
 | **TB6612** | Nhìn: chip không nứt; chân đã hàn hay phải tự hàn | – |
 | **LiDAR** | Xoay nhẹ đầu quét bằng tay | Trơn, không kẹt |
 | **Bánh + khớp nối** | Lắp thử khớp nối vào trục motor | Vừa khít, ốc khoá tì được vào mặt vát của trục |
@@ -122,9 +122,9 @@ Không cần motor chạy, chỉ cần **xoay tay** bánh hoặc trục.
    **1496**. `encErr` đứng yên ở 0.
 4. Làm tương tự với motor thứ hai (dùng lại D18, D19 cũng được).
 
-Lắp hoàn chỉnh thì encoder lấy điện **3,3 V từ mạch hạ áp** (Buổi 06–07), không lấy từ ESP32.
+Lắp hoàn chỉnh thì encoder lấy điện **3,3 V từ mạch hạ áp** (Buổi 08–09), không lấy từ ESP32.
 
-> * `tick` **giảm** khoảng 1496 thay vì tăng: vẫn tốt, chiều đếm sẽ chỉnh ở Buổi 07.
+> * `tick` **giảm** khoảng 1496 thay vì tăng: vẫn tốt, chiều đếm sẽ chỉnh ở Buổi 09.
 > * Xoay mãi mà `tick` chỉ **nhảy qua lại ±1** quanh một số: một trong hai kênh A/B chưa nối hoặc đứt
 >   dây (thiếu một kênh thì bộ giải mã cộng rồi lại trừ, tổng gần như không đổi).
 > * `tick` thay đổi đều nhưng khác hẳn 1496: motor có tỉ số truyền khác, xem Phụ lục A (cách tính
@@ -181,7 +181,7 @@ Mẹo: in sơ đồ khoan ra giấy tỉ lệ 1:1, dán lên tấm rồi khoan t
 * **2 mạch hạ áp**, **thanh đấu GND chung** (điểm "hình sao"): giữa xe, gần pin.
 * Tấm đế bằng kim loại thì dán **băng keo điện** dưới mọi mạch để chống chập.
 
-Đấu điện các thứ này ở **Buổi 06**.
+Đấu điện các thứ này ở **Buổi 08**.
 
 ### 4.7. Tầng trên: ESP32, driver và LiDAR
 
@@ -191,14 +191,14 @@ Mẹo: in sơ đồ khoan ra giấy tỉ lệ 1:1, dán lên tấm rồi khoan t
    quay ra mép**, **đầu anten** (xa cổng USB) thò ra ngoài, không có kim loại che.
 4. **TB6612**: đặt gần lỗ luồn dây motor để dây motor ngắn.
 5. **LiDAR**: chính giữa theo chiều ngang. Tâm LiDAR cách trục bánh khoảng 60 mm về phía trước
-   (giống `lidar_x` mặc định), hoặc ghi lại vị trí thật. Hướng **0°** của LiDAR quay về **phía trước
-   xe**: xem hình vẽ hướng 0° trong tài liệu của hãng. Không rõ thì cứ lắp, Buổi 10 sẽ đo rồi bù bằng
-   phần mềm.
+   (giống `lidar_x` mặc định), hoặc ghi lại vị trí thật. **Mũi tên băng dính "phía trước"** dán ở
+   Buổi 05 quay về **phía trước xe**. Lệch một chút không sao, Buổi 12 sẽ đo rồi bù bằng phần mềm.
+   Chừa chỗ cho mạch MOSFET của motor quét (Buổi 05) cạnh ESP32.
 6. Không có gì (cột, dây, anten) **cao hơn mặt quét** trong vòng tròn quanh LiDAR. Cần nâng LiDAR thì
    kê bằng cột đồng. Gắn **thật chắc**: LiDAR rung thì vòng quét bị nhiễu.
 
 > **Giới hạn của LiDAR 2D:** nó chỉ thấy vật **cắt ngang mặt quét** (cao khoảng 14 cm). Vật thấp hơn
-> (dép, dây điện, chân ghế ngang) Nav2 **không thấy**. Khi chạy tự động ở Buổi 12, dọn sàn trước.
+> (dép, dây điện, chân ghế ngang) Nav2 **không thấy**. Khi chạy tự động ở Buổi 14, dọn sàn trước.
 
 ### 4.8. Đo kích thước thật và cập nhật cấu hình
 
@@ -242,4 +242,4 @@ Mở mô hình 3D, so với xe thật: bánh, LiDAR, bánh mắt trâu ở đún
 Bán kính bánh, khoảng cách 2 bánh, độ cao và vị trí LiDAR, kích thước thân, `robot_radius`; linh kiện
 lỗi (nếu có).
 
-**Buổi sau:** [Buổi 06 — Nguồn điện](buoi06_nguon_dien.md)
+**Buổi sau:** [Buổi 08 — Nguồn điện](buoi08_nguon_dien.md)
