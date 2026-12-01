@@ -139,6 +139,7 @@ uint32_t g_last_frame_ms = 0;          // gói hợp lệ gần nhất (kể c�
 uint32_t g_frames_total = 0;
 uint32_t g_speed_error_frames = 0;
 uint16_t g_last_speed = 0;
+uint32_t g_last_speed_ms = 0;          // lúc lấy g_last_speed (chỉ từ gói đáng tin)
 uint32_t g_last_start_cmd_ms = 0;
 constexpr bool kMotorControl = LDS006_MOTOR_CONTROL != 0 && PIN_LIDAR_MOTOR_PWM >= 0;
 
@@ -161,7 +162,11 @@ void lds006MotorWrite(float duty) {
 
 void lds006HandleFrame(const amr::Lds006Frame& f) {
   g_last_frame_ms = millis();
-  g_last_speed = f.speed;
+  // Speed ở vài gói đầu/cuối vòng kém tin cậy (driver STM32 Aluminum-z): bỏ qua khi điều tốc.
+  if (amr::lds006SpeedSampleTrusted(f.index)) {
+    g_last_speed = f.speed;
+    g_last_speed_ms = g_last_frame_ms;
+  }
   ++g_frames_total;
   if (f.speedError()) {  // motor quá nhanh/chậm: gói không có điểm đo
     ++g_speed_error_frames;
@@ -223,7 +228,7 @@ void driverPoll() {
   if (now - last_motor_ms >= kMotorPeriodMs) {
     const float dt = static_cast<float>(now - last_motor_ms) * 1e-3f;
     last_motor_ms = now;
-    const bool fresh = g_frames_total > 0 && now - g_last_frame_ms < kSpeedStaleMs;
+    const bool fresh = g_last_speed_ms != 0 && now - g_last_speed_ms < kSpeedStaleMs;
     if (kMotorControl) {
       lds006MotorWrite(g_speed.update(fresh ? static_cast<float>(g_last_speed) : NAN, dt));
     }

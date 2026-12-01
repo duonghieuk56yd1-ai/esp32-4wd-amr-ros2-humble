@@ -18,6 +18,12 @@
 //     20-21  checksum (uint16 LE) = tổng cộng các byte 0..19
 //
 //   * Khoảng cách 0, 0x7777, 0x8888, 0x9999 = không có phản hồi.
+//   * Theo driver STM32 của Aluminum-z (Laser-Radar-LDS-006-Drive-Test): trường speed
+//     ở vài gói đầu/cuối vòng (0xA0..0xA5, 0xF4..0xF9) kém tin cậy, chỉ lấy speed từ
+//     gói 0xA6..0xF3 (và 0xFB) để điều tốc.
+//   * Gửi riêng 1 byte '$' (0x24) khi motor CHƯA quay: LiDAR gửi gói "đứng yên"
+//     4 byte 0x5A 0xA5 + khoảng cách mm (BIG-endian, ngược với gói quay), mỗi khi
+//     khoảng cách đổi. Dùng để thử đường truyền mà chưa cần motor.
 // =============================================================================
 #pragma once
 
@@ -64,6 +70,14 @@ constexpr bool lds006DistanceValid(uint16_t mm) {
   return mm != 0 && mm != 0x7777 && mm != 0x8888 && mm != 0x9999;
 }
 
+// Gói có trường speed đáng tin để điều tốc (0xA6..0xF3, hoặc 0xFB báo sai tốc độ).
+constexpr uint8_t kLds006SpeedSampleFirst = 0xA6;
+constexpr uint8_t kLds006SpeedSampleLast = 0xF3;
+constexpr bool lds006SpeedSampleTrusted(uint8_t index) {
+  return (index >= kLds006SpeedSampleFirst && index <= kLds006SpeedSampleLast) ||
+         index == kLds006SpeedErrorIndex;
+}
+
 // Tổng cộng 20 byte đầu (byte 0..19), lấy 16 bit thấp.
 uint16_t lds006Checksum(const uint8_t* frame);
 
@@ -88,6 +102,27 @@ class Lds006Parser {
   size_t len_ = 0;
   uint32_t frames_ok_ = 0;
   uint32_t checksum_errors_ = 0;
+};
+
+// Gói "đứng yên" 0x5A 0xA5 <mm cao> <mm thấp> (sau lệnh '$', motor chưa quay).
+class Lds006StillParser {
+ public:
+  // true khi vừa nhận đủ 1 gói; mm = khoảng cách (mm).
+  bool push(uint8_t byte, uint16_t& mm) {
+    switch (state_) {
+      case 0: state_ = byte == 0x5A ? 1 : 0; return false;
+      case 1: state_ = byte == 0xA5 ? 2 : (byte == 0x5A ? 1 : 0); return false;
+      case 2: high_ = byte; state_ = 3; return false;
+      default:
+        mm = static_cast<uint16_t>((static_cast<uint16_t>(high_) << 8) | byte);
+        state_ = 0;
+        return true;
+    }
+  }
+
+ private:
+  uint8_t state_ = 0;
+  uint8_t high_ = 0;
 };
 
 // Phát hiện hết 1 vòng quét: số thứ tự gói giảm (89 -> 0) nghĩa là vừa sang vòng mới.

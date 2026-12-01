@@ -48,9 +48,10 @@ firmware_esp32/
 │   ├── lidar_task.*          # Core 0: LiDAR -> UDP
 │   ├── encoders.*            # ngắt ngoài quadrature x4
 │   ├── motor_driver.*        # TB6612FNG + LEDC PWM 20 kHz
-│   └── shared_state.*        # dữ liệu dùng chung giữa các task
+│   ├── shared_state.*        # dữ liệu dùng chung giữa các task
+│   └── tools/lds006_test.cpp # chương trình thử riêng LDS-006 (env lds006_test, không thuộc firmware chính)
 ├── lib/amr_core/             # logic thuần (test được trên PC): PID, động học, encoder, gói LiDAR
-├── test/                     # 4 bộ unit test Unity (động học, PID, encoder, gói LiDAR): pio test -e native
+├── test/                     # 5 bộ unit test Unity (động học, PID, encoder, gói LiDAR, LDS-006): pio test -e native
 ├── extra_packages/tf2_msgs/  # gói tf2_msgs (ROS 2 Humble) để micro-ROS build kèm -> publish /tf
 └── tools/lidar_udp_monitor.py# công cụ Laptop: nhận & giải mã gói LiDAR (không cần ROS)
 ```
@@ -102,8 +103,14 @@ tick/vòng ≈ 0.14 mm quãng đường bánh mỗi tick.
 `lib/amr_core/src/amr_lds006.*` theo giao thức cộng đồng dịch ngược: UART 115200 8N1, lệnh
 `startlds$`, gói 22 byte `FA | chỉ số A0..F9 (4°/gói) | speed LE | 4 × (khoảng cách mm LE, phản xạ LE) |
 checksum = tổng byte 0..19`; chỉ số `FB` = motor sai tốc độ; khoảng cách 0/0x7777/0x8888/0x9999 = không
-có phản hồi. Log `[STAT]` có `lspd` (speed LiDAR báo) và `lduty` (duty motor quét). Hướng dẫn đấu nối:
+có phản hồi. Speed để điều tốc chỉ lấy từ gói `A6..F3` (và `FB`), như driver STM32 của Aluminum-z.
+Log `[STAT]` có `lspd` (speed LiDAR báo) và `lduty` (duty motor quét). Hướng dẫn đấu nối:
 [Buổi 05](../buoi/buoi05_lidar_lds006.md).
+
+Thử riêng LiDAR (không Wi-Fi, không micro-ROS; chuyển từ driver STM32
+[Aluminum-z/Laser-Radar-LDS-006-Drive-Test](https://github.com/Aluminum-z/Laser-Radar-LDS-006-Drive-Test)):
+`pio run -e lds006_test -t upload && pio device monitor`. Mỗi giây in speed, duty, số gói, khoảng cách ở
+0/90/180/270°; phím `+`/`-`/`a`/`0`/`s`/`$`/`d`/`h` (xem đầu file `src/tools/lds006_test.cpp`).
 
 LED trạng thái: GPIO 2 (LED trên board DevKit).
 
@@ -298,7 +305,7 @@ Wi-Fi tắt modem-sleep để giảm trễ; firmware tự kết nối lại Wi-F
 pio test -e native
 ```
 
-54 test trong 5 bộ (chạy riêng một bộ: `pio test -e native -f test_pid`):
+56 test trong 5 bộ (chạy riêng một bộ: `pio test -e native -f test_pid`):
 
 | Bộ | Nội dung |
 |---|---|
@@ -306,7 +313,7 @@ pio test -e native
 | `test_pid` | P/I/D, kẹp, anti-windup (I chỉ tích phân tới đúng biên bão hoà), D trên giá trị đo + lọc, đối xứng tiến/lùi, reset, đổi gain không giật, đầu vào NaN; vòng kín với mô hình motor JGA25 + encoder lượng tử hoá (bám đích, đảo chiều, chịu tải, hồi phục sau bão hoà) |
 | `test_scan_packet` | gom tia (đổi chiều quay, bù góc, quấn 360°, giữ điểm gần nhất, lọc tầm đo), bố cục header từng byte, đóng gói/giải mã, giới hạn MTU, gói hỏng/cắt cụt, giải mã gói do `amr_lidar_bridge/packet.py` tạo |
 | `test_quadrature` | bảng giải mã x4 (phản đối xứng, nảy cạnh, mất cạnh), 1 vòng bánh = 1496 tick, bộ đếm tràn 32 bit, tick → rad |
-| `test_lds006` | giải mã gói LDS-006 22 byte (gói ghi tay, tổng kiểm, chỉ số sai, gói báo sai tốc độ, mã khoảng cách không hợp lệ), bắt lại đầu gói sau rác/gói cụt/gói hỏng, 90 gói = đủ 360 tia, bộ PI điều tốc motor quét hội tụ với 2 mô hình motor, giới hạn duty và chống bão hoà |
+| `test_lds006` | giải mã gói LDS-006 22 byte (gói ghi tay, tổng kiểm, chỉ số sai, gói báo sai tốc độ, mã khoảng cách không hợp lệ), bắt lại đầu gói sau rác/gói cụt/gói hỏng, 90 gói = đủ 360 tia, bộ PI điều tốc motor quét hội tụ với 2 mô hình motor, giới hạn duty và chống bão hoà, cửa sổ gói lấy speed `A6..F3`, gói "đứng yên" `5A A5` |
 
 ## Xử lý sự cố
 

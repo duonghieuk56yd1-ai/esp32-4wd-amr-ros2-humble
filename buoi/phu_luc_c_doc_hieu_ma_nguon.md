@@ -193,11 +193,23 @@ Bài tập nền: [hoc/bai07](../hoc/bai07_microros_gui/) (publisher) và [hoc/b
   có). `lidarTask()` gọi `driverInit()`, mở socket UDP **không chặn** (không bao giờ làm đứng task),
   rồi lặp `driverPoll()`.
 * **LDS-006:** `driverInit()` gắn PWM 20 kHz vào GPIO 15 (gate MOSFET), đặt duty khởi động, gửi
-  `startlds$`. `driverPoll()` đưa từng byte vào `Lds006Parser`; gói có chỉ số `FB` (sai tốc độ) chỉ
-  lấy tốc độ; gói thường thì số thứ tự gói giảm (89 → 0) nghĩa là hết vòng → `finishScan()`, rồi thêm
+  `startlds$`. `driverPoll()` đưa từng byte vào `Lds006Parser`; tốc độ chỉ lấy từ gói `A6..F3` và
+  `FB` (`lds006SpeedSampleTrusted()`, theo driver STM32 của Aluminum-z: vài gói đầu/cuối vòng báo tốc độ
+  kém tin cậy); gói `FB` (sai tốc độ) không có điểm đo; gói thường thì số thứ tự gói giảm (89 → 0) nghĩa là hết vòng → `finishScan()`, rồi thêm
   4 điểm vào `ScanAssembler`. Mỗi 50 ms đưa tốc độ mới nhất vào `Lds006SpeedController` để chỉnh duty;
   chưa có gói nào trong 2 s thì gửi lại `startlds$`.
 * `serialRead()` (X2/Camsense): đọc UART theo khối 256 byte (nhanh hơn từng byte).
+
+### `src/tools/lds006_test.cpp` — thử riêng LiDAR LDS-006
+
+* Chương trình **riêng**, không thuộc firmware chính: `platformio.ini` cho env `esp32dev` bỏ qua thư mục
+  `src/tools/`, còn env `lds006_test` chỉ build file này. Nạp: `pio run -e lds006_test -t upload`.
+* Chuyển từ driver STM32F407 của Aluminum-z: UART2 có ngắt → `Serial2` đọc trong `loop()`; PWM TIM9
+  10 kHz → LEDC 20 kHz GPIO 15; `pid.c` → `Lds006SpeedController`; vẽ LCD → in Serial mỗi giây.
+  Dùng lại `Lds006Parser` (có kiểm tra checksum, bản STM32 thì không) và thêm `Lds006StillParser` cho gói
+  "đứng yên" `5A A5 <mm big-endian>` mà LiDAR gửi khi chưa quay.
+* Phím trong Serial monitor: `+`/`-` đặt duty tay, `a` bật/tắt tự điều tốc, `0` dừng, `s`/`$`/`x` gửi
+  lệnh, `d` in 360 tia, `h` in byte thô. Hướng dẫn: Buổi 05 cuối mục 4.5.
 * `onScanPoint()`: mỗi điểm thêm vào `ScanAssembler`; điểm đầu tiên của vòng mới → `finishScan()`.
 * `finishScan()`: bỏ vòng đầu (bắt đầu giữa chừng) và vòng có thời gian bất thường (< 0,05 s hoặc
   > 1 s); đóng gói kèm giờ ROS lúc bắt đầu vòng; `sendto` 1 gói UDP.
@@ -219,7 +231,7 @@ Macro `APP_LOG(tag, ...)` in một dòng `[millis][TAG] nội dung`. Các tag: `
 | `amr_lds006.h/.cpp` | LDS-006: `lds006DecodeFrame` (gói 22 byte, tổng kiểm), `Lds006Parser` (ghép byte, bắt lại đầu gói khi lệch), `Lds006RevolutionDetector` (phát hiện hết vòng), `Lds006SpeedController` (PI giữ tốc độ motor quét, chống bão hoà). Đầu file `.h` có **bảng định dạng gói** |
 | `amr_scan_packet.h/.cpp` | `ScanAssembler` (gom điểm vào N ô, đổi chiều quay, bù góc lắp, lọc tầm đo, giữ điểm gần nhất); `encodeScanPacket` / `decodeScanPacket`. Đầu file `.h` có **bảng định dạng gói** từng byte |
 
-### `test/` — 54 unit test chạy trên laptop
+### `test/` — 56 unit test chạy trên laptop
 
 | Bộ | Số test | Kiểm tra |
 |---|---|---|
@@ -227,7 +239,7 @@ Macro `APP_LOG(tag, ...)` in một dòng `[millis][TAG] nội dung`. Các tag: `
 | `test_pid` | 15 | từng thành phần P/I/D, kẹp, chống tích luỹ, đổi tham số không giật, vòng kín với mô hình motor JGA25 |
 | `test_quadrature` | 6 | bảng giải mã, nảy cạnh, mất cạnh, 1 vòng = 1496 tick, tràn bộ đếm |
 | `test_scan_packet` | 10 | gom tia, bố cục header từng byte, đóng gói/giải mã, gói hỏng, gói do bộ mã hoá Python tạo |
-| `test_lds006` | 8 | giải mã gói LDS-006, tổng kiểm, bắt lại đầu gói, 1 vòng = 360 tia, bộ PI điều tốc motor quét |
+| `test_lds006` | 10 | giải mã gói LDS-006, tổng kiểm, bắt lại đầu gói, 1 vòng = 360 tia, bộ PI điều tốc motor quét, cửa sổ gói lấy speed, gói "đứng yên" `5A A5` |
 
 Chạy: `cd firmware_esp32 && pio test -e native`. Chạy một bộ: `pio test -e native -f test_pid`.
 
@@ -290,9 +302,9 @@ Danh sách mã nguồn cần tải bằng `vcs import` để build micro-ROS Age
 
 ## C.4. Kiểm thử tự động và CI
 
-* **Trên laptop:** `pio test -e native` (54 test firmware) và `colcon test` (87 test ROS).
+* **Trên laptop:** `pio test -e native` (56 test firmware) và `colcon test` (87 test ROS).
 * **Trên GitHub** (`.github/workflows/ci.yml`), mỗi lần đẩy code:
-  * job `firmware`: cài PlatformIO, chạy 54 test, **build firmware ESP32** thật;
+  * job `firmware`: cài PlatformIO, chạy 56 test, **build firmware ESP32** thật (cả chương trình thử `lds006_test`);
   * job `ros2`: trong môi trường Ubuntu 22.04 + ROS 2 Humble, chạy đúng các bước của Buổi 01 (`vcs
     import`, `rosdep`, `colcon build`, `colcon test`).
 

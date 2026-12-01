@@ -228,6 +228,32 @@ void test_lds006_speed_controller_limits_and_restart() {
   TEST_ASSERT_FLOAT_WITHIN(1e-6f, c.config().start_duty, c.duty());
 }
 
+void test_lds006_speed_sample_window() {
+  TEST_ASSERT_FALSE(amr::lds006SpeedSampleTrusted(0xA0));
+  TEST_ASSERT_FALSE(amr::lds006SpeedSampleTrusted(0xA5));
+  TEST_ASSERT_TRUE(amr::lds006SpeedSampleTrusted(0xA6));
+  TEST_ASSERT_TRUE(amr::lds006SpeedSampleTrusted(0xC8));
+  TEST_ASSERT_TRUE(amr::lds006SpeedSampleTrusted(0xF3));
+  TEST_ASSERT_FALSE(amr::lds006SpeedSampleTrusted(0xF4));
+  TEST_ASSERT_FALSE(amr::lds006SpeedSampleTrusted(0xF9));
+  TEST_ASSERT_TRUE(amr::lds006SpeedSampleTrusted(0xFB));
+  TEST_ASSERT_FALSE(amr::lds006SpeedSampleTrusted(0xFA));
+}
+
+void test_lds006_still_parser() {
+  amr::Lds006StillParser p;
+  uint16_t mm = 0;
+  // rác, rồi 0x5A 0x5A 0xA5 (0x5A lặp vẫn bắt đúng đầu gói), 0x01 0x2C = 300 mm big-endian
+  const uint8_t bytes[] = {0x00, 0xA5, 0x5A, 0x5A, 0xA5, 0x01, 0x2C, 0x5A, 0xA5, 0x00, 0x96};
+  std::vector<uint16_t> got;
+  for (uint8_t b : bytes) {
+    if (p.push(b, mm)) got.push_back(mm);
+  }
+  TEST_ASSERT_EQUAL_UINT32(2, got.size());
+  TEST_ASSERT_EQUAL_UINT16(300, got[0]);
+  TEST_ASSERT_EQUAL_UINT16(150, got[1]);
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_lds006_decode_known_frame);
@@ -238,5 +264,7 @@ int main(int, char**) {
   RUN_TEST(test_lds006_full_revolution_fills_scan);
   RUN_TEST(test_lds006_speed_controller_converges);
   RUN_TEST(test_lds006_speed_controller_limits_and_restart);
+  RUN_TEST(test_lds006_speed_sample_window);
+  RUN_TEST(test_lds006_still_parser);
   return UNITY_END();
 }

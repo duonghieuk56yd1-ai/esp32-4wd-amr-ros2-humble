@@ -690,7 +690,7 @@ tick, odometry, LiDAR, stack các task) — dán 2 dòng này khi cần hỏi l�
 
 ## 11. Kiểm thử tự động & CI
 
-Firmware — 54 unit test chạy trên PC, không cần ESP32:
+Firmware — 56 unit test chạy trên PC, không cần ESP32:
 
 ```bash
 cd ~/esp32-4wd-amr-ros2-humble/firmware_esp32 && pio test -e native
@@ -702,7 +702,7 @@ cd ~/esp32-4wd-amr-ros2-humble/firmware_esp32 && pio test -e native
 | `test_pid` | P/I/D, kẹp đầu ra, anti-windup, D trên giá trị đo + lọc, đối xứng tiến/lùi, đổi gain không giật, vòng kín với mô hình motor JGA25 (bám đích, đảo chiều, chịu tải, hồi phục sau bão hoà) |
 | `test_scan_packet` | gom tia LiDAR (đổi chiều quay, bù góc, giữ điểm gần nhất), đóng gói/giải mã UDP, gói hỏng, gói do bộ mã hoá Python tạo ra |
 | `test_quadrature` | giải mã encoder x4, nảy cạnh, mất cạnh, bộ đếm tràn 32 bit |
-| `test_lds006` | giải mã gói LiDAR LDS-006, bắt lại đầu gói khi lệch, bộ điều tốc motor quét |
+| `test_lds006` | giải mã gói LiDAR LDS-006, bắt lại đầu gói khi lệch, bộ điều tốc motor quét, gói "đứng yên" `5A A5` |
 
 ROS 2 — 87 test (giải mã gói LiDAR UDP, node bridge, URDF, launch, tham số Nav2/SLAM, công cụ hiệu
 chỉnh odometry, **đối chiếu tên topic/frame và thông số giữa firmware ↔ URDF ↔ bridge ↔ SLAM ↔ Nav2 ↔

@@ -41,7 +41,7 @@ cộng đồng tự đo và dịch ngược. Firmware của dự án viết theo
 | Cổng nối tiếp | UART **115200** baud | `lidar_task.cpp`, `driverInit()` |
 | Bật gửi dữ liệu | Phải nhận chuỗi lệnh **`startlds$`** | ESP32 tự gửi lúc khởi động, và gửi lại mỗi 2 giây cho tới khi có dữ liệu |
 | Motor quét | **Không tự giữ tốc độ**: cấp điện thẳng thì quay quá nhanh, LiDAR không gửi điểm đo | ESP32 băm xung PWM qua **MOSFET** và tự giữ tốc độ (mục 3.4) |
-| Dữ liệu | Gói **22 byte**, mỗi gói 4 điểm đo cách nhau 1°, 90 gói một vòng | `lib/amr_core/src/amr_lds006.cpp` (8 test tự động) |
+| Dữ liệu | Gói **22 byte**, mỗi gói 4 điểm đo cách nhau 1°, 90 gói một vòng | `lib/amr_core/src/amr_lds006.cpp` (10 test tự động) |
 
 **Cấu tạo một gói 22 byte:**
 
@@ -244,6 +244,59 @@ Nếu chưa được, đi theo bảng dưới **từ trên xuống**:
 | `lspd` có số nhưng `lidar=--`, log báo `Motor quet sai toc do` | Có gói, nhưng toàn gói "sai tốc độ" | Xem `lduty`: kẹt ở **0,80** = motor yếu (dây curoa trượt, nguồn yếu). Kẹt ở **0,10** = quay quá nhanh ngay cả khi duty thấp, kiểm tra MOSFET có bị chập D–S không |
 | `decErr` tăng nhanh (hàng trăm mỗi giây) | Nhiễu trên dây | Dây ngắn lại, xoắn TX với GND |
 
+#### Vẫn chưa ra? Thử riêng LiDAR bằng chương trình test
+
+Firmware chính làm nhiều việc cùng lúc (Wi-Fi, micro-ROS, LiDAR). Khi LiDAR không chạy, nên thử nó
+**một mình**. Dự án có sẵn chương trình test chỉ dùng **ESP32 + LiDAR + MOSFET**: không Wi-Fi, không
+laptop ROS. Nó được chuyển từ driver STM32 của
+[Aluminum-z/Laser-Radar-LDS-006-Drive-Test](https://github.com/Aluminum-z/Laser-Radar-LDS-006-Drive-Test).
+Bản gốc vẽ điểm lên màn LCD; bản ESP32 in số liệu ra Serial. Chân đấu **giữ nguyên** như mục 4.2.
+
+```bash
+cd ~/esp32-4wd-amr-ros2-humble/firmware_esp32 && pio run -e lds006_test -t upload && pio device monitor
+```
+
+Mỗi giây in một dòng. Khi chạy tốt:
+
+```
+[TEST] speed=22610 (dich 22600) duty=0.33 tu | goi=390/s sai_toc=12 loi_cs=0 | vong=40 4.3Hz | diem=318/360 | 0:845 90:1210 180:2310 270:640 | gan nhat 402 mm @87
+```
+
+| Mục | Nghĩa |
+|---|---|
+| `speed`, `duty` | như `lspd`, `lduty` của firmware chính; `tu` = ESP32 tự điều tốc, `tay` = duty đặt bằng phím |
+| `goi=…/s` | số gói 22 byte nhận đúng mỗi giây (quay đều thì khoảng 350–450) |
+| `sai_toc` | tổng số gói `FB` (motor sai tốc độ). Tăng mãi = tốc độ chưa ổn |
+| `0:` `90:` `180:` `270:` | khoảng cách (mm) ở 4 góc đó; `0` = không đo được |
+| `gan nhat … @87` | điểm gần nhất và góc của nó: **đưa tay lại gần LiDAR**, số này phải giảm và góc chỉ đúng phía tay |
+
+Gõ phím trong cửa sổ monitor (không cần Enter):
+
+| Phím | Làm gì |
+|---|---|
+| `+` / `-` | tăng / giảm duty 0,05 (tự chuyển sang đặt tay): tìm duty mà `speed` vào khoảng 21500–23750 |
+| `a` | bật / tắt tự điều tốc |
+| `0` | dừng motor |
+| `s` | gửi lại `startlds$` |
+| `$` | gửi riêng 1 byte `$`: lệnh khởi động của bản STM32 |
+| `d` | in đủ 360 dòng `goc,mm,phan_xa` (chép vào Excel để vẽ) |
+| `h` | in 64 byte thô nhận được: gói đúng bắt đầu bằng `FA` |
+
+Dòng báo lỗi và cách hiểu:
+
+| Dòng in ra | Nghĩa | Làm |
+|---|---|---|
+| `KHONG nhan duoc byte nao` | dây data chưa tới ESP32 | đảo 2 dây xanh (mục 4.1), kiểm tra GND chung, rồi bấm `s` |
+| `Che do DUNG YEN (0x5A 0xA5): khoang cach … mm` | **đường truyền đã tốt**; LiDAR chưa quay nên chỉ đo 1 điểm phía trước | cho motor quay: bấm `a` hoặc `+` |
+| `Nhan … byte/s nhung khong ra goi 22 byte` | có byte nhưng sai định dạng | bấm `h` xem byte thô; không thấy `FA` nào thì kiểm tra lại GND và dây |
+| `speed` dưới 21500 dù `duty` đã 0,80 | motor yếu | nguồn 5 V của motor, dây curoa |
+
+Ghi lại `duty` khi `speed` ổn định. Thử xong thì nạp lại firmware chính:
+
+```bash
+pio run -e esp32dev -t upload
+```
+
 ### 4.6. Xem trên RViz và kiểm tra hướng
 
 Đặt LiDAR **nằm phẳng** trên bàn. Terminal 1:
@@ -307,9 +360,10 @@ theo dữ liệu, rồi đánh dấu lại:
 | Mọi thứ khớp nhưng hình bị **xoay** một góc | Mũi tên băng dính chưa đúng phía trước: làm lại 4.6 bước 1 |
 
 > **Lưu ý trung thực:** LDS-006 không có tài liệu chính thức. Driver viết theo thông tin cộng đồng
-> đã dịch ngược, và đã được kiểm tra bằng 8 test tự động với gói dữ liệu đúng định dạng đó, **nhưng
+> đã dịch ngược, và đã được kiểm tra bằng 10 test tự động với gói dữ liệu đúng định dạng đó, **nhưng
 > chưa chạy trên một con LDS-006 thật**. Nếu máy bạn khác (không quay, không có dữ liệu sau khi đã đổi
-> TX/RX), gửi mình **ảnh dây**, **log khởi động** và **2 dòng `[STAT]`**.
+> TX/RX), chạy chương trình test ở cuối mục 4.5 rồi gửi mình **ảnh dây**, **log khởi động**,
+> **2 dòng `[STAT]`** và vài dòng `[TEST]`.
 
 ## 7. Ghi vào sổ tay
 
