@@ -2,12 +2,18 @@
 //  pinout.h — Sơ đồ chân ESP32-WROOM-32 (board esp32dev / DevKit V1)
 // -----------------------------------------------------------------------------
 //  Nguyên tắc chọn chân:
-//   * Không dùng GPIO 6–11 (flash SPI), 1/3 (UART0 nạp code/USB), 0 và 12
-//     (strapping: chế độ boot / điện áp flash).
+//   * Không dùng GPIO 6–11 (flash SPI), 1/3 (UART0 nạp code/USB), 0 (strapping:
+//     chế độ boot).
+//   * GPIO 12 cũng là chân strapping (điện áp flash): bị kéo CAO lúc bật/reset thì
+//     ESP32 không khởi động (log lặp "flash read err"). Dự án chỉ dùng nó làm chân
+//     ESP32 GỬI tới RX của LiDAR (ESP32 tự giữ thấp lúc khởi động). Không bao giờ
+//     nối TX của LiDAR vào GPIO 12. Cách sửa dứt điểm (tuỳ chọn, KHÔNG đảo ngược được):
+//     ghi eFuse điện áp flash 3.3 V, xem Buổi 05 mục 6.
 //   * Encoder chỉ dùng chân có pull-up nội và KHÔNG dùng GPIO 36/39 (lỗi phần
 //     cứng ESP32: ngắt giả khi Wi-Fi/ADC hoạt động).
 //   * GPIO 21/22 để dành cho I2C (ví dụ IMU sau này).
-//   * Toàn bộ 7 chân TB6612FNG nằm cùng một hàng header (32,33,25,26,27,14,13).
+//   * 6 chân TB6612FNG nằm cùng một hàng header (32,33,25,26,27,14); STBY ở GPIO 17
+//     vì GPIO 12/13 dành cho LiDAR.
 //
 //  Cấp nguồn encoder bằng 3.3 V (ESP32 KHÔNG chịu được tín hiệu 5 V).
 //  Nối chung GND giữa ESP32, TB6612FNG, nguồn motor và LiDAR.
@@ -17,7 +23,7 @@
 // ---------------------------------------------------------------------------
 //  Driver động cơ TB6612FNG (kênh A = bánh TRÁI, kênh B = bánh PHẢI)
 // ---------------------------------------------------------------------------
-#define PIN_MOTOR_STBY      13   // STBY: LOW = standby (cả 2 motor nhả trôi)
+#define PIN_MOTOR_STBY      17   // STBY: LOW = standby (cả 2 motor nhả trôi)
 
 #define PIN_MOTOR_L_IN1     32   // AIN1
 #define PIN_MOTOR_L_IN2     33   // AIN2
@@ -45,8 +51,9 @@
 //  LiDAR trên Serial2 (UART2)
 // ---------------------------------------------------------------------------
 #define LIDAR_SERIAL        Serial2
-#define PIN_LIDAR_RX        16   // RX2 của ESP32  <- chân TX của LiDAR
-#define PIN_LIDAR_TX        17   // TX2 của ESP32  -> chân RX của LiDAR (nếu có)
+// UART2 của ESP32 gán được vào chân bất kỳ (GPIO matrix), không bắt buộc 16/17.
+#define PIN_LIDAR_RX        13   // ESP32 NGHE  <- chân TX của LiDAR
+#define PIN_LIDAR_TX        12   // ESP32 GỬI   -> chân RX của LiDAR. Strapping: xem đầu file
 
 // Chân điều khiển motor quét của LiDAR (tuỳ chọn, -1 = không nối):
 //  * YDLIDAR X2/X2L: chân M_SCTR. Thư viện LDS để chân này ở chế độ INPUT

@@ -141,9 +141,9 @@ Tụ hoá cắm **ngược cực** có thể phồng hoặc nổ. Kiểm tra k�
 3. Bật công tắc. LED ESP32 nháy, rồi sau vài giây nháy chậm.
 4. Trên laptop chạy `ros2 launch amr_bringup bringup.launch.py`. LED phải **sáng liên tục**: robot
    đã chạy bằng pin và kết nối không dây.
-5. LiDAR (Buổi 05) đang lấy 5 V từ chân **VIN** của ESP32 nên giờ cũng chạy bằng pin qua Buck #1, không
-   phải đấu lại. Muốn gọn hơn, chuyển dây 5V của LiDAR và dây motor quét sang **thẳng OUT+ của Buck #1**,
-   GND sang **cút GND chung**: dòng lớn không phải chạy qua board ESP32.
+5. LiDAR (Buổi 05) đang lấy 5 V từ sạc dự phòng. Giờ chuyển **thanh 5V** của breadboard sang **OUT+ của
+   Buck #1**, **GND chung** sang **cút GND**, và bỏ sạc dự phòng: LiDAR, motor quét và ESP32 cùng chạy
+   bằng pin. Buck #1 phải cho được ≥ 1 A (ESP32 ~0,25 A + LiDAR 0,44 A).
 
 **Cắm USB để xem log khi đang chạy pin?** Hầu hết board DevKit V1 có diode bảo vệ nên được. Nếu không
 chắc board của bạn có diode này, chỉ cắm USB khi **tắt công tắc pin**.

@@ -60,6 +60,9 @@ jobs:
           fi
           pio run -e esp32dev
 
+      - name: Build chương trình thử LiDAR — pio run -e lds006_test
+        run: pio run -e lds006_test
+
   ros2:
     name: ROS 2 Humble workspace (colcon)
     runs-on: ubuntu-22.04

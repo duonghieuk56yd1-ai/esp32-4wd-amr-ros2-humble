@@ -13,7 +13,8 @@
 * Xong Buổi 05: `lidar=OK`, `/scan` đúng hướng, đã dán mũi tên "phía trước" trên LiDAR.
 * Một **tấm phẳng** (bìa cứng, tấm gỗ mỏng, nắp hộp) để gắn ESP32 + breadboard + LiDAR. LiDAR phải
   **nằm phẳng**: tia laser nghiêng thì "chạm" sàn hoặc trần, bản đồ sai.
-* **Sạc dự phòng** cấp điện cho ESP32 qua cổng USB, để cả cụm không còn dây nối laptop.
+* **Sạc dự phòng** đã nuôi LiDAR từ Buổi 05. Nối thêm dây 5V → **VIN** của ESP32 (Buổi 05, mục 4.3) để
+  cả cụm không còn dây nối laptop.
 * Laptop đặt yên một chỗ, **cùng Wi-Fi** với ESP32 (Buổi 02).
 * Một căn phòng có đồ đạc, góc cạnh. Tránh hành lang dài trống trơn.
 
@@ -110,7 +111,7 @@ Bản đồ thật của bạn sẽ "bẩn" hơn: có đồ đạc, chân bàn g
 1. Gắn LiDAR lên tấm phẳng bằng băng dính 2 mặt hoặc dây rút, **mũi tên "phía trước" quay về một cạnh**
    của tấm. Đó là hướng bạn sẽ đi.
 2. Gắn breadboard và ESP32 **phía sau** LiDAR, thấp hơn mặt quét. Dây không được che tia laser.
-3. Cắm ESP32 vào sạc dự phòng. LiDAR phải quay, LED nháy chậm.
+3. Rút cáp laptop, nối dây 5V → VIN, cắm sạc dự phòng. LiDAR phải quay, LED nháy chậm.
 
 Có hai cách cầm:
 

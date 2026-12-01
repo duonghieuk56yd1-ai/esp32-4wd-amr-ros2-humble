@@ -81,6 +81,7 @@ Mỗi thuật ngữ: nghĩa ngắn gọn, và buổi giải thích kỹ hơn. D�
 | **PWM / duty** | Bật–tắt nguồn rất nhanh; duty = tỉ lệ thời gian bật (0–1), quyết định tốc độ motor | 05, 09 |
 | **PID** | Bộ điều khiển so tốc độ đặt và đo, chỉnh công suất: tỉ lệ (P), tích phân (I), vi phân (D) | 10 |
 | **Anti-windup** | Chống phần I tích luỹ quá đà khi motor đã chạy hết công suất | 10 |
+| **eFuse** | "Cầu chì" trong chip ESP32, ghi một lần không xoá được (ví dụ khoá điện áp flash 3,3 V) | 05 |
 | **Encoder quadrature** | Cảm biến 2 kênh A/B lệch pha, cho biết cả quãng đường lẫn chiều quay | 09 |
 | **Tick / giải mã ×4** | Một lần đổi mức của A hoặc B; đếm cả 4 cạnh mỗi xung. 1496 tick/vòng bánh | 09 |
 | **FAILSAFE** | Trạng thái khoá motor khi mất liên lạc laptop quá 0,5 s | 03 |
@@ -103,12 +104,13 @@ Mỗi thuật ngữ: nghĩa ngắn gọn, và buổi giải thích kỹ hơn. D�
 | **Tụ hoá / tụ gốm** | Kho điện nhỏ bù lúc dòng vọt / lọc nhiễu tần số cao | 08, 09 |
 | **GND hình sao** | Mọi dây GND đi riêng về một điểm, để dòng motor không chạy chung dây với ESP32 | 08 |
 | **Driver motor (TB6612FNG)** | Mạch nhận tín hiệu nhỏ từ ESP32, đóng cắt dòng lớn cho motor | 09 |
+| **Strapping (chân)** | Chân ESP32 được đọc **đúng lúc khởi động** để chọn chế độ (GPIO 0, 2, 5, 12, 15). GPIO 12 bị kéo cao lúc đó thì ESP32 không lên; ghi eFuse 3,3 V để bỏ qua | 05 |
 | **STBY** | Chân "nghỉ" của TB6612: mức 0 thì cả 2 motor thả trôi | 09 |
 | **Phanh ngắn mạch / thả trôi** | Nối tắt 2 đầu motor để dừng nhanh / ngắt hẳn cho motor tự quay chậm lại | 09 |
 | **Điện trở kéo lên** (pull-up) | Giữ chân ở mức 1 khi không có gì kéo xuống | 07, hoc/bai02 |
 | **MOSFET** | "Công tắc điện tử": chân G nhận tín hiệu nhỏ từ ESP32, đóng cắt dòng lớn qua 2 chân D–S. Loại **logic-level** mở hoàn toàn ở 3,3 V | 05 |
 | **Checksum** (tổng kiểm) | Con số gửi kèm gói tin để bên nhận kiểm tra gói có bị hỏng trên đường truyền không | 05 |
-| **UART** | Cổng nối tiếp (LiDAR → ESP32 qua GPIO 16) | 05 |
+| **UART** | Cổng nối tiếp (LiDAR → ESP32 qua GPIO 13) | 05 |
 | **Baud** | Tốc độ cổng nối tiếp (115200 bit/giây) | 02, 05 |
 
 ## D.5. Mạng

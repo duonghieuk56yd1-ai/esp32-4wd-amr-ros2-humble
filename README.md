@@ -161,7 +161,7 @@ và GPIO 36/39 (lỗi phần cứng gây ngắt giả khi bật Wi-Fi). Đổi c
 | GPIO 14 | PWMB | PWM 20 kHz bánh phải |
 | GPIO 26 | BIN1 | chiều bánh phải |
 | GPIO 27 | BIN2 | chiều bánh phải |
-| GPIO 13 | STBY | LOW = standby (2 motor nhả) |
+| GPIO 17 | STBY | LOW = standby (2 motor nhả) |
 | GND | GND | GND chung |
 
 ### 3.2. Nguồn & motor của TB6612FNG
@@ -197,12 +197,14 @@ bằng `*_INVERTED` ở Bước 2.
 |---|---|---|---|---|
 | 5V / VCC | Buck #1 **5 V** | ✔ | ✔ | ✔ |
 | GND | GND chung | ✔ | ✔ | ✔ |
-| TX (dữ liệu ra) | **GPIO 16** (RX2) | ✔ (qua 1 kΩ) | ✔ | ✔ |
-| RX | GPIO 17 (TX2) | **bắt buộc** (qua 1 kΩ): ESP32 gửi `startlds$` | không cần | không có |
+| TX (dữ liệu ra) | **GPIO 13** (ESP32 nghe) | ✔ (qua 1 kΩ) | ✔ | ✔ |
+| RX | **GPIO 12** (ESP32 gửi) | **bắt buộc** (qua 1 kΩ): ESP32 gửi `startlds$` | không cần | không có |
 | M_SCTR (tốc độ motor) | GPIO 15 | không có | tuỳ chọn, không nối thì quay tốc độ mặc định | không có |
 | Motor quét (2 dây riêng) | GPIO 15 → MOSFET | **bắt buộc**: ESP32 điều tốc qua MOSFET | không có | không có |
 
-Tín hiệu TX của X2 và Camsense X1 là mức 3.3 V, nối thẳng vào ESP32. **LDS-006** không có tài liệu
+Tín hiệu TX của X2 và Camsense X1 là mức 3.3 V, nối thẳng vào ESP32. **Không bao giờ nối TX của LiDAR
+vào GPIO 12**: GPIO 12 là chân strapping, bị kéo cao lúc khởi động thì ESP32 không lên (xem
+[Buổi 05 mục 6](buoi/buoi05_lidar_lds006.md#6-nếu-sai)). **LDS-006** không có tài liệu
 hãng: motor quét phải điều tốc bằng PWM qua MOSFET logic-level (IRLZ44N / AOD4184), sơ đồ chi tiết ở
 [Buổi 05](buoi/buoi05_lidar_lds006.md). Chọn model LiDAR trong `robot_config.h` (mục 5.3).
 
@@ -217,11 +219,12 @@ hãng: motor quét phải điều tốc bằng PWM qua MOSFET logic-level (IRLZ4
 | GND | GND chung | | GPIO 19 | Encoder TRÁI B |
 | GPIO 2 | LED trên board (trạng thái) | | GPIO 23 | Encoder PHẢI A |
 | GPIO 4 | Encoder PHẢI B | | GPIO 25 | TB6612 PWMA |
-| GPIO 13 | TB6612 STBY | | GPIO 26 | TB6612 BIN1 |
+| GPIO 12 | LiDAR RX (ESP32 gửi) | | GPIO 26 | TB6612 BIN1 |
+| GPIO 13 | LiDAR TX (ESP32 nghe) | | GPIO 17 | TB6612 STBY |
 | GPIO 14 | TB6612 PWMB | | GPIO 27 | TB6612 BIN2 |
 | GPIO 15 | LiDAR M_SCTR (X2, tuỳ chọn) / gate MOSFET motor quét (LDS-006) | | GPIO 32 | TB6612 AIN1 |
-| GPIO 16 | LiDAR TX | | GPIO 33 | TB6612 AIN2 |
-| GPIO 17 | LiDAR RX (tuỳ chọn) | | 3V3 | **không dùng** để cấp ngoài |
+| GPIO 16 | (trống) | | GPIO 33 | TB6612 AIN2 |
+| | | | 3V3 | **không dùng** để cấp ngoài |
 
 ---
 
@@ -668,7 +671,7 @@ xem [`ros2_ws/README.md`](ros2_ws/README.md#cấu-hình-chính).
 | LED nháy nhanh mãi | SSID/mật khẩu, Wi-Fi phải 2.4 GHz, `AGENT_IP` đúng định dạng |
 | LED nháy chậm mãi | Chưa chạy `bringup.launch.py`; `AGENT_IP` ≠ IP Laptop (`hostname -I`); ufw chặn UDP 8888; mạng Guest/AP isolation |
 | Có `/esp32_base` nhưng không có topic | `ROS_DOMAIN_ID` của Laptop phải bằng `ROS_DOMAIN_ID` trong `robot_config.h` (mặc định 0); chạy `ros2 daemon stop` rồi thử lại |
-| Không có `/scan` | Log `lidar_bridge` cảnh báo không nhận gói → ufw 8889; log ESP32 `lidar=--` → dây TX LiDAR vào GPIO 16, LiDAR có quay không (nguồn 5 V), đúng model trong `robot_config.h` |
+| Không có `/scan` | Log `lidar_bridge` cảnh báo không nhận gói → ufw 8889; log ESP32 `lidar=--` → dây TX LiDAR vào GPIO 13, LiDAR có quay không (nguồn 5 V), đúng model trong `robot_config.h` |
 | LiDAR trong RViz bị lật gương / lệch góc | Đổi `LIDAR_ANGLE_CLOCKWISE`; xoay bằng `LIDAR_YAW_OFFSET_DEG` |
 | Bánh 3D trong RViz quay ngược bánh thật | Đổi `ENCODER_*_INVERTED` (Bước 2.1) |
 | Log `FAULT ... quay NGUOC chieu lenh` | Motor và encoder cùng bánh lệch chiều: đổi `MOTOR_*_INVERTED` hoặc `ENCODER_*_INVERTED` |
@@ -690,7 +693,7 @@ tick, odometry, LiDAR, stack các task) — dán 2 dòng này khi cần hỏi l�
 
 ## 11. Kiểm thử tự động & CI
 
-Firmware — 54 unit test chạy trên PC, không cần ESP32:
+Firmware — 56 unit test chạy trên PC, không cần ESP32:
 
 ```bash
 cd ~/esp32-4wd-amr-ros2-humble/firmware_esp32 && pio test -e native
@@ -702,7 +705,7 @@ cd ~/esp32-4wd-amr-ros2-humble/firmware_esp32 && pio test -e native
 | `test_pid` | P/I/D, kẹp đầu ra, anti-windup, D trên giá trị đo + lọc, đối xứng tiến/lùi, đổi gain không giật, vòng kín với mô hình motor JGA25 (bám đích, đảo chiều, chịu tải, hồi phục sau bão hoà) |
 | `test_scan_packet` | gom tia LiDAR (đổi chiều quay, bù góc, giữ điểm gần nhất), đóng gói/giải mã UDP, gói hỏng, gói do bộ mã hoá Python tạo ra |
 | `test_quadrature` | giải mã encoder x4, nảy cạnh, mất cạnh, bộ đếm tràn 32 bit |
-| `test_lds006` | giải mã gói LiDAR LDS-006, bắt lại đầu gói khi lệch, bộ điều tốc motor quét |
+| `test_lds006` | giải mã gói LiDAR LDS-006, bắt lại đầu gói khi lệch, bộ điều tốc motor quét, gói "đứng yên" `5A A5` |
 
 ROS 2 — 87 test (giải mã gói LiDAR UDP, node bridge, URDF, launch, tham số Nav2/SLAM, công cụ hiệu
 chỉnh odometry, **đối chiếu tên topic/frame và thông số giữa firmware ↔ URDF ↔ bridge ↔ SLAM ↔ Nav2 ↔

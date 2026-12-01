@@ -487,7 +487,7 @@ pio test -e native
       `amr_description`, `amr_lidar_bridge`, `micro_ros_agent`
 - [ ] `colcon test-result` báo `0 errors, 0 failures` (tổng số nó đếm hơi lớn hơn 87 vì tính cả
       vài mục kiểm tra phụ; vài mục `skipped` là bình thường)
-- [ ] `pio test -e native` báo 54 test `PASSED`
+- [ ] `pio test -e native` báo 56 test `PASSED`
 - [ ] `sudo ufw status` có `8888/udp` và `8889/udp` (hoặc ufw đang `inactive`)
 - [ ] Xem thử mô hình xe: `ros2 launch amr_description display.launch.py preview:=true`. Hiện xe
       3D, kéo thanh trượt thì bánh quay. Thanh trượt **không phải rqt**: lệnh này tự mở 2 cửa sổ,

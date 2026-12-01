@@ -10,7 +10,7 @@
 
 * Xong Buổi 11 (odometry đã hiệu chỉnh).
 * LiDAR đã lắp trên tầng trên (Buổi 07), mũi tên "phía trước" quay về mũi xe.
-* Bảng nối dây LiDAR: [Buổi 05, mục 4.2](buoi05_lidar_lds006.md#42-đấu-nối-rút-usb-esp32-ra-trước).
+* Bảng nối dây LiDAR: [Buổi 05, mục 4.2](buoi05_lidar_lds006.md#42-đấu-nối-rút-hết-usb-ra-trước).
 
 ## 3. Hiểu dự án
 

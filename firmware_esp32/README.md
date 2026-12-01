@@ -48,9 +48,10 @@ firmware_esp32/
 │   ├── lidar_task.*          # Core 0: LiDAR -> UDP
 │   ├── encoders.*            # ngắt ngoài quadrature x4
 │   ├── motor_driver.*        # TB6612FNG + LEDC PWM 20 kHz
-│   └── shared_state.*        # dữ liệu dùng chung giữa các task
+│   ├── shared_state.*        # dữ liệu dùng chung giữa các task
+│   └── tools/lds006_test.cpp # chương trình thử riêng LDS-006 (env lds006_test, không thuộc firmware chính)
 ├── lib/amr_core/             # logic thuần (test được trên PC): PID, động học, encoder, gói LiDAR
-├── test/                     # 4 bộ unit test Unity (động học, PID, encoder, gói LiDAR): pio test -e native
+├── test/                     # 5 bộ unit test Unity (động học, PID, encoder, gói LiDAR, LDS-006): pio test -e native
 ├── extra_packages/tf2_msgs/  # gói tf2_msgs (ROS 2 Humble) để micro-ROS build kèm -> publish /tf
 └── tools/lidar_udp_monitor.py# công cụ Laptop: nhận & giải mã gói LiDAR (không cần ROS)
 ```
@@ -69,7 +70,7 @@ Sửa trong `include/pinout.h` nếu đấu khác.
 | AIN1 / AIN2 | GPIO 32 / GPIO 33 | |
 | PWMB | GPIO 14 | motor **phải** (kênh B) |
 | BIN1 / BIN2 | GPIO 26 / GPIO 27 | |
-| STBY | GPIO 13 | LOW = standby |
+| STBY | GPIO 17 | LOW = standby |
 | VCC | 3.3 V | logic |
 | VM | nguồn motor (vd 7.4–12 V) | thêm tụ 100–470 µF sát chân VM |
 | AO1/AO2, BO1/BO2 | motor trái, motor phải | |
@@ -91,19 +92,25 @@ tick/vòng ≈ 0.14 mm quãng đường bánh mỗi tick.
 
 | LiDAR | ESP32 | Ghi chú |
 |---|---|---|
-| TX | GPIO 16 (RX2) | 115200 baud |
-| RX (nếu có) | GPIO 17 (TX2) | **LDS-006: bắt buộc** (ESP32 gửi `startlds$`) |
+| TX | GPIO 13 (ESP32 nghe) | 115200 baud. **Không** nối vào GPIO 12 (strapping) |
+| RX (nếu có) | GPIO 12 (ESP32 gửi) | **LDS-006: bắt buộc** (ESP32 gửi `startlds$`) |
 | M_SCTR (YDLIDAR X2) | GPIO 15 | tuỳ chọn; không nối thì LiDAR quay tốc độ mặc định |
 | Motor quét (LDS-006) | GPIO 15 → 220 Ω → gate MOSFET logic-level (IRLZ44N, AOD4184), 10 kΩ gate–GND | motor: 5 V → motor → drain; source → GND; diode 1N5819 song song motor. PWM 20 kHz, PI giữ trường speed ≈ `LDS006_TARGET_SPEED` |
-| VCC | 5 V | dòng khởi động motor LiDAR khá lớn: nên cấp từ nguồn 5 V riêng (buck), không lấy từ chân 5V của DevKit khi cắm USB. LDS-006 khởi động mềm (duty 0,35) nên chạy được từ VIN khi cắm USB khoẻ / sạc dự phòng |
+| VCC | 5 V | dòng khởi động motor LiDAR khá lớn: nên cấp từ nguồn 5 V riêng (buck), không lấy từ chân 5V của DevKit khi cắm USB. LDS-006 ghi 5 V 0,43–0,44 A: cấp từ sạc dự phòng / Buck, không lấy từ cổng USB laptop |
 | GND | GND | |
 
 **LDS-006** (LiDAR robot hút bụi Ecovacs Deebot, không có tài liệu hãng): driver riêng
 `lib/amr_core/src/amr_lds006.*` theo giao thức cộng đồng dịch ngược: UART 115200 8N1, lệnh
 `startlds$`, gói 22 byte `FA | chỉ số A0..F9 (4°/gói) | speed LE | 4 × (khoảng cách mm LE, phản xạ LE) |
 checksum = tổng byte 0..19`; chỉ số `FB` = motor sai tốc độ; khoảng cách 0/0x7777/0x8888/0x9999 = không
-có phản hồi. Log `[STAT]` có `lspd` (speed LiDAR báo) và `lduty` (duty motor quét). Hướng dẫn đấu nối:
+có phản hồi. Speed để điều tốc chỉ lấy từ gói `A6..F3` (và `FB`), như driver STM32 của Aluminum-z.
+Log `[STAT]` có `lspd` (speed LiDAR báo) và `lduty` (duty motor quét). Hướng dẫn đấu nối:
 [Buổi 05](../buoi/buoi05_lidar_lds006.md).
+
+Thử riêng LiDAR (không Wi-Fi, không micro-ROS; chuyển từ driver STM32
+[Aluminum-z/Laser-Radar-LDS-006-Drive-Test](https://github.com/Aluminum-z/Laser-Radar-LDS-006-Drive-Test)):
+`pio run -e lds006_test -t upload && pio device monitor`. Mỗi giây in speed, duty, số gói, khoảng cách ở
+0/90/180/270°; phím `+`/`-`/`a`/`0`/`s`/`$`/`d`/`h` (xem đầu file `src/tools/lds006_test.cpp`).
 
 LED trạng thái: GPIO 2 (LED trên board DevKit).
 
@@ -298,7 +305,7 @@ Wi-Fi tắt modem-sleep để giảm trễ; firmware tự kết nối lại Wi-F
 pio test -e native
 ```
 
-54 test trong 5 bộ (chạy riêng một bộ: `pio test -e native -f test_pid`):
+56 test trong 5 bộ (chạy riêng một bộ: `pio test -e native -f test_pid`):
 
 | Bộ | Nội dung |
 |---|---|
@@ -306,7 +313,7 @@ pio test -e native
 | `test_pid` | P/I/D, kẹp, anti-windup (I chỉ tích phân tới đúng biên bão hoà), D trên giá trị đo + lọc, đối xứng tiến/lùi, reset, đổi gain không giật, đầu vào NaN; vòng kín với mô hình motor JGA25 + encoder lượng tử hoá (bám đích, đảo chiều, chịu tải, hồi phục sau bão hoà) |
 | `test_scan_packet` | gom tia (đổi chiều quay, bù góc, quấn 360°, giữ điểm gần nhất, lọc tầm đo), bố cục header từng byte, đóng gói/giải mã, giới hạn MTU, gói hỏng/cắt cụt, giải mã gói do `amr_lidar_bridge/packet.py` tạo |
 | `test_quadrature` | bảng giải mã x4 (phản đối xứng, nảy cạnh, mất cạnh), 1 vòng bánh = 1496 tick, bộ đếm tràn 32 bit, tick → rad |
-| `test_lds006` | giải mã gói LDS-006 22 byte (gói ghi tay, tổng kiểm, chỉ số sai, gói báo sai tốc độ, mã khoảng cách không hợp lệ), bắt lại đầu gói sau rác/gói cụt/gói hỏng, 90 gói = đủ 360 tia, bộ PI điều tốc motor quét hội tụ với 2 mô hình motor, giới hạn duty và chống bão hoà |
+| `test_lds006` | giải mã gói LDS-006 22 byte (gói ghi tay, tổng kiểm, chỉ số sai, gói báo sai tốc độ, mã khoảng cách không hợp lệ), bắt lại đầu gói sau rác/gói cụt/gói hỏng, 90 gói = đủ 360 tia, bộ PI điều tốc motor quét hội tụ với 2 mô hình motor, giới hạn duty và chống bão hoà, cửa sổ gói lấy speed `A6..F3`, gói "đứng yên" `5A A5` |
 
 ## Xử lý sự cố
 
@@ -318,7 +325,7 @@ pio test -e native
 | TF cảnh báo thời gian / extrapolation | Đồng hồ ESP32 đồng bộ với agent; kiểm tra Serial có `Dong bo thoi gian voi agent OK` |
 | Robot chạy giật khi dùng teleop bàn phím | Lệnh chỉ gửi khi bấm phím: giữ phím, hoặc tăng/tắt `CMD_VEL_TIMEOUT_MS` |
 | ESP32 tự reset, log `Brownout detector was triggered` | Nguồn: ESP32 lấy 5 V từ buck riêng đi thẳng từ pin, tụ 1000 µF, GND hình sao (README gốc, mục 2) |
-| `lidar=--` | Dây TX LiDAR → GPIO 16, nguồn 5 V đủ dòng, đúng macro model trong `robot_config.h` |
+| `lidar=--` | Dây TX LiDAR → GPIO 13, nguồn 5 V đủ dòng, đúng macro model trong `robot_config.h` |
 | Scan bị lật gương / lệch góc | Đổi `LIDAR_ANGLE_CLOCKWISE`, chỉnh `LIDAR_YAW_OFFSET_DEG` |
 
 ## Ghi chú kỹ thuật
