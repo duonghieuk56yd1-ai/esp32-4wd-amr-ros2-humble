@@ -44,7 +44,7 @@ Các **tham số chính** nằm ở đầu file:
 | `wheel_radius` | 0.0425 | bán kính bánh chủ động (m) | `WHEEL_RADIUS_M` trong `robot_config.h` |
 | `wheel_separation` | 0.238 | khoảng cách **tâm** 2 bánh (m) | `WHEEL_SEPARATION_M` |
 | `lidar_height` | 0.169 | độ cao **tia laser** so với sàn (m) | xe thật |
-| `lidar_x` | 0.06 | LiDAR nằm trước trục bánh bao nhiêu (m) | xe thật |
+| `lidar_x` | 0.128 | LiDAR nằm trước trục bánh bao nhiêu (m) | xe thật |
 | `lidar_yaw` | 0.0 | góc xoay khi lắp LiDAR (rad) | để 0; firmware bù góc (Buổi 12) |
 | `use_meshes` | false | dùng hình STL từ FreeCAD | – |
 
@@ -65,7 +65,7 @@ Muốn hiểu URDF từ con số 0: [hoc/bai10](../hoc/bai10_urdf/) (tự viết
 
 ### 3.4. Một con số trong Nav2 cũng phụ thuộc kích thước xe
 
-`ros2_ws/src/amr_bringup/config/nav2_params.yaml` có `robot_radius: 0.21` (xuất hiện **2 lần**: local
+`ros2_ws/src/amr_bringup/config/nav2_params.yaml` có `robot_radius: 0.26` (xuất hiện **2 lần**: local
 và global costmap). Nav2 coi xe là một **hình tròn** bán kính 0,21 m quanh `base_link`, và không cho
 hình tròn này chạm vật cản. Con số này phải bằng **khoảng cách từ tâm trục bánh tới điểm xa nhất
 của thân xe**, cộng 1–2 cm.

@@ -46,7 +46,7 @@ Mỗi ô bản đồ có một **chi phí**:
             │ (robot_radius)    │ (inflation_radius 0,35 m)              │
 ```
 
-* `robot_radius: 0.21`: xe là hình tròn 21 cm (Buổi 04). Tâm xe vào vùng này là chắc chắn va chạm.
+* `robot_radius: 0.26`: xe là hình tròn bán kính 26 cm (Buổi 04). Tâm xe vào vùng này là chắc chắn va chạm.
 * `inflation_radius: 0.35`: ngoài vùng đó, chi phí vẫn cao rồi giảm dần, nên planner thích đi **giữa
   lối** hơn là sát tường.
 
@@ -72,7 +72,7 @@ navigation.launch.py  (map:=~/maps/amr_map.yaml mặc định)
 | `transform_tolerance` | 0.5 | chờ TF trễ tới 0,5 s (Wi-Fi) | Nav2 báo lỗi TF liên tục → tăng |
 | `desired_linear_vel` | 0.25 | tốc độ đi thẳng (m/s) | muốn nhanh/chậm hơn |
 | `rotate_to_heading_min_angle` | 0.785 | lệch hướng > 45° thì quay tại chỗ trước | |
-| `robot_radius` (2 chỗ) | 0.21 | kích thước xe | đổi thân xe |
+| `robot_radius` (2 chỗ) | 0.26 | kích thước xe | đổi thân xe |
 | `inflation_radius` (2 chỗ) | 0.35 | vùng đệm quanh vật cản | xe không chịu qua cửa hẹp → giảm |
 | `xy_goal_tolerance` | 0.15 | tới cách đích 15 cm là coi như tới | |
 | `velocity_smoother` `max_velocity` | [0.30, 0.0, 1.5] | trần tốc độ cuối cùng gửi ESP32 | |
