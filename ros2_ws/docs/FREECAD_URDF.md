@@ -11,7 +11,7 @@ bạn vẽ.
 Ba file trong `meshes/` hiện là **xe thật** dựng từ file SolidWorks `cad/solidworks/Assem11.SLDASM`,
 cộng thêm bánh, motor JGB37-520, bánh mắt trâu và LiDAR LDS-006 (xem `cad/README.md`).
 Thông số URDF và firmware đã chỉnh khớp mô hình: bánh Ø110 (`wheel_radius 0.055`, sửa 09/12 theo xe thật), tâm 2 bánh
-`0.238`, tia laser cao `0.1475` (2 tầng mica 7,5 + 5,5 cm, LiDAR 3 cm), LiDAR trước trục bánh `0.128`, bánh mắt trâu `0.18`.
+`0.200` (đo 09/12), tia laser cao `0.1475` (2 tầng mica 7,5 + 5,5 cm, LiDAR 3 cm), LiDAR trước trục bánh `0.128`, bánh mắt trâu `0.18`.
 **Bánh và LiDAR đo trên ảnh**: đo lại bằng thước theo Buổi 04 rồi sửa xacro và `robot_config.h`.
 
 ![Xe thật ghép từ URDF + mesh](amr_3wd_assem1_urdf.png)

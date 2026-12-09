@@ -15,7 +15,7 @@
 //  2. CƠ KHÍ & ENCODER
 // ===========================================================================
 #define WHEEL_RADIUS_M          0.055f    // bán kính bánh chủ động (m): bánh hồng Ø110 (đo lại bằng thước)
-#define WHEEL_SEPARATION_M      0.238f    // khoảng cách tâm 2 bánh chủ động (m), theo cad/Assem1 (đo lại)
+#define WHEEL_SEPARATION_M      0.200f    // khoảng cách tâm 2 bánh chủ động (m), đo trên xe thật 09/12
 
 // Số xung/vòng của MỘT kênh encoder, đo tại trục bánh xe
 // (JGA25-370: 11 xung/vòng motor x hộp số 1:34 = 374).

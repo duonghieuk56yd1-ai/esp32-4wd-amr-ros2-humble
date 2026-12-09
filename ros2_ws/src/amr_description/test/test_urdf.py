@@ -62,7 +62,7 @@ def test_wheel_joints_match_firmware_convention():
         assert joint.get('type') == 'continuous'
         # cả 2 bánh trục +Y: vận tốc dương = lăn về phía trước (như firmware)
         assert floats(joint.find('axis').get('xyz')) == [0.0, 1.0, 0.0]
-        assert floats(joint.find('origin').get('xyz'))[1] == pytest.approx(sign * 0.119)
+        assert floats(joint.find('origin').get('xyz'))[1] == pytest.approx(sign * 0.100)
     for name in ('base_joint', 'caster_wheel_joint', 'laser_joint', 'laser_mount_joint',
                  'chassis_frame_joint',
                  'left_wheel_marker_joint', 'right_wheel_marker_joint'):

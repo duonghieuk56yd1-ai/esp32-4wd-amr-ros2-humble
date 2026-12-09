@@ -34,7 +34,7 @@
 
   <!-- ===================== Tham số có thể ghi đè (xacro:arg) ===================== -->
   <xacro:arg name="wheel_radius" default="0.055"/>      <!-- bán kính bánh chủ động (m): bánh hồng Ø110 -->
-  <xacro:arg name="wheel_separation" default="0.238"/>  <!-- khoảng cách tâm 2 bánh (m) -->
+  <xacro:arg name="wheel_separation" default="0.200"/>  <!-- khoảng cách tâm 2 bánh (m), đo 09/12 -->
   <xacro:arg name="lidar_height" default="0.1475"/>     <!-- độ cao mặt phẳng quét so với đất (m): nóc LiDAR 16 cm - nửa đầu quét -->
   <xacro:arg name="lidar_x" default="0.128"/>           <!-- vị trí LiDAR phía trước trục bánh (m) -->
   <xacro:arg name="lidar_yaw" default="0.0"/>           <!-- góc lắp LiDAR (rad); firmware đã bù LIDAR_YAW_OFFSET_DEG -->

@@ -21,7 +21,7 @@ import re
 
 TWO_PI = 2.0 * math.pi
 DEFAULT_WHEEL_RADIUS = 0.055
-DEFAULT_WHEEL_SEPARATION = 0.238
+DEFAULT_WHEEL_SEPARATION = 0.200
 
 
 def wrap_angle(angle):
