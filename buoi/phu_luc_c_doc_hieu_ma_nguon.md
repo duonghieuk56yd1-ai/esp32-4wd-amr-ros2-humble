@@ -38,7 +38,7 @@ Bạn nhấn phím `i` trong teleop. Lần theo từng bước:
 
 | # | Ở đâu | File | Chuyện gì xảy ra |
 |---|---|---|---|
-| 1 | ESP32 lõi 0 | `src/lidar_task.cpp` | Đọc UART2. **LDS-006:** `Lds006Parser` (`amr_lds006.cpp`) ghép 22 byte thành gói, kiểm tra tổng kiểm, mỗi gói 4 điểm → `lds006HandleFrame()`. X2/Camsense: thư viện LDS giải mã từng điểm → `onScanPoint()` |
+| 1 | ESP32 lõi 0 | `src/lidar_task.cpp` | Đọc UART2. **LDS-006:** `Lds006Parser` (`amr_lds006.cpp`) ghép 22 byte thành gói, kiểm tra tổng kiểm, mỗi gói 4 điểm → `lds006HandleFrame()` |
 | 2 | ESP32 lõi 0 | `lib/amr_core/src/amr_scan_packet.cpp` → `ScanAssembler` | Đổi góc sang quy ước ROS, xếp vào 360 ô, mỗi ô giữ điểm **gần nhất** |
 | 3 | ESP32 lõi 0 | `lidar_task.cpp` → `finishScan()` | Hết một vòng: đóng gói "AMRL", gửi **1 gói UDP** tới laptop cổng 8889 |
 | 4 | Laptop | `amr_lidar_bridge/bridge_node.py` | Luồng nhận UDP → `packet.decode()` → chọn dấu thời gian → `LaserScan` → `/scan` |
@@ -274,7 +274,7 @@ Danh sách mã nguồn cần tải bằng `vcs import` để build micro-ROS Age
 | `amr_lidar_bridge/bridge_node.py` | Node `lidar_bridge`: đọc tham số; tạo publisher `/scan` (reliable); mở socket UDP; **luồng riêng** nhận gói (không chặn ROS); `select_stamp_ns()` chọn giờ ESP32 (nếu đã đồng bộ và lệch < 1 s) hoặc giờ nhận gói; `scan_to_msg()` đổi sang `LaserScan` (tia không phản hồi = vô cực); đếm gói mất theo số thứ tự; mỗi giây kiểm tra sức khoẻ và cảnh báo |
 | `config/lidar_bridge.yaml` | Tham số: cổng, `frame_id`, dùng giờ ESP32 hay không, lọc IP nguồn... (bảng đầy đủ trong `ros2_ws/README.md`) |
 | `launch/lidar_bridge.launch.py` | Chạy riêng bridge (bình thường không cần, `bringup.launch.py` đã chạy) |
-| `test/` | Giải mã gói (cả gói mẫu `fixtures/scan_ydlidar_x2_v1.bin` do **chính code C++ của firmware** tạo, gói "vàng" dùng chung với firmware, gói ngẫu nhiên, mọi kiểu gói hỏng); đổi sang `LaserScan`; node nhận UDP thật; kiểm tra định dạng code (flake8, pep257) |
+| `test/` | Giải mã gói (cả gói mẫu `fixtures/scan_lds006_v1.bin` do **chính code C++ của firmware** tạo, gói "vàng" dùng chung với firmware, gói ngẫu nhiên, mọi kiểu gói hỏng); đổi sang `LaserScan`; node nhận UDP thật; kiểm tra định dạng code (flake8, pep257) |
 
 ### Gói `amr_bringup` — khởi động hệ thống
 
@@ -316,7 +316,6 @@ Dấu tích xanh trên GitHub nghĩa là cả hai đều qua.
 | Tốc độ khi Nav2 tự đi | `nav2_params.yaml` | `desired_linear_vel`; `velocity_smoother` → `max_velocity` |
 | PID | `robot_config.h` | `PID_KP`, `PID_KI`, `PID_KD` |
 | Thời gian an toàn | `robot_config.h` | `FAILSAFE_TIMEOUT_MS`, `CMD_VEL_TIMEOUT_MS`, `FAILSAFE_BRAKE` |
-| Loại LiDAR | `robot_config.h` | `LIDAR_LDS006` / `LIDAR_YDLIDAR_X2` / `LIDAR_CAMSENSE_X1` |
 | Tốc độ quay LDS-006 | `robot_config.h` | `LDS006_TARGET_SPEED`, `LDS006_MOTOR_CONTROL` |
 | Hướng LiDAR | `robot_config.h` | `LIDAR_ANGLE_CLOCKWISE`, `LIDAR_YAW_OFFSET_DEG` |
 | Vị trí LiDAR trên xe | xacro | `lidar_height`, `lidar_x` |

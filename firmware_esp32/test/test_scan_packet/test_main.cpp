@@ -3,7 +3,7 @@
 //
 // Gói "vàng" kPythonPacket do amr_lidar_bridge/packet.py (phía Laptop) tạo ra:
 // đảm bảo firmware và Laptop hiểu cùng một định dạng theo CẢ HAI chiều
-// (chiều ngược lại: ros2_ws/src/amr_lidar_bridge/test/fixtures/scan_ydlidar_x2_v1.bin).
+// (chiều ngược lại: ros2_ws/src/amr_lidar_bridge/test/fixtures/scan_lds006_v1.bin).
 #include <unity.h>
 
 #include <cmath>
@@ -19,10 +19,10 @@ void tearDown() {}
 namespace {
 
 // encode([0, 1000, 65535, 1, 0, 2500, 300, 0], seq=0xDEADBEEF,
-//        stamp_ns=1_700_000_000_123_456_789, ros_time=True, model=2, scan_time=0.19,
+//        stamp_ns=1_700_000_000_123_456_789, ros_time=True, model=3, scan_time=0.19,
 //        range_min=0.08, range_max=8.0, intensities=[0, 10, 255, 1, 0, 128, 7, 0])
 const uint8_t kPythonPacket[] = {
-    0x41, 0x4D, 0x52, 0x4C, 0x01, 0x02, 0x03, 0x00, 0xEF, 0xBE, 0xAD, 0xDE,
+    0x41, 0x4D, 0x52, 0x4C, 0x01, 0x03, 0x03, 0x00, 0xEF, 0xBE, 0xAD, 0xDE,
     0x15, 0xCD, 0x85, 0x3D, 0xFE, 0x9C, 0x97, 0x17, 0x5C, 0x8F, 0x42, 0x3E,
     0x00, 0x00, 0x00, 0x00, 0xDB, 0x0F, 0x49, 0x3F, 0x0A, 0xD7, 0xA3, 0x3D,
     0x00, 0x00, 0x00, 0x41, 0x08, 0x00, 0x05, 0x00, 0x00, 0x00, 0xE8, 0x03,
@@ -64,7 +64,7 @@ size_t makePacket(uint8_t* buf, size_t size, bool with_intensity = true) {
     scan.addPoint(static_cast<float>(deg), 1000.0f + static_cast<float>(deg), 7.0f);
   }
   amr::ScanMeta meta;
-  meta.model = amr::LidarModel::kYdlidarX2;
+  meta.model = amr::LidarModel::kLds006;
   meta.seq = 42;
   meta.stamp_ns = 1700000000123456789ULL;
   meta.ros_time = true;
@@ -134,7 +134,7 @@ void test_scan_keeps_closest_point_and_filters_range() {
   TEST_ASSERT_EQUAL_UINT16(0, scan.rangeMm(0));
 }
 
-// Mô phỏng 1 vòng YDLIDAR X2 (~0.5°/điểm, chiều kim đồng hồ): mọi tia đều có dữ liệu
+// Mô phỏng 1 vòng LiDAR (~0.5°/điểm, chiều kim đồng hồ): mọi tia đều có dữ liệu
 // và mỗi tia giữ điểm gần nhất trong các điểm rơi vào nó.
 void test_scan_dense_revolution_fills_every_bin() {
   amr::ScanAssembler scan(defaultConfig());
@@ -175,7 +175,7 @@ void test_scan_packet_header_layout() {
   TEST_ASSERT_EQUAL_UINT32(44 + 360 * 3, len);
   TEST_ASSERT_EQUAL_MEMORY("AMRL", buf, 4);
   TEST_ASSERT_EQUAL_UINT8(1, buf[4]);                     // version
-  TEST_ASSERT_EQUAL_UINT8(1, buf[5]);                     // model YDLIDAR X2
+  TEST_ASSERT_EQUAL_UINT8(3, buf[5]);                     // model LDS-006
   TEST_ASSERT_EQUAL_UINT8(0x03, buf[6]);                  // flags: intensity | ros_time
   TEST_ASSERT_EQUAL_UINT8(0x00, buf[7]);
   TEST_ASSERT_EQUAL_UINT32(42, readU32(buf + 8));         // seq (little-endian)
@@ -201,7 +201,7 @@ void test_scan_packet_round_trip() {
   amr::ScanPacketView v;
   TEST_ASSERT_TRUE(amr::decodeScanPacket(buf, len, v));
   TEST_ASSERT_EQUAL_UINT8(1, v.version);
-  TEST_ASSERT_EQUAL_UINT8(1, static_cast<uint8_t>(v.model));
+  TEST_ASSERT_EQUAL_UINT8(3, static_cast<uint8_t>(v.model));
   TEST_ASSERT_EQUAL_UINT16(amr::kScanFlagIntensity | amr::kScanFlagRosTime, v.flags);
   TEST_ASSERT_EQUAL_UINT32(42, v.seq);
   TEST_ASSERT_TRUE(v.stamp_ns == 1700000000123456789ULL);
@@ -262,7 +262,7 @@ void test_scan_packet_fits_robot_config() {
 void test_scan_packet_decodes_python_encoder_output() {
   amr::ScanPacketView v;
   TEST_ASSERT_TRUE(amr::decodeScanPacket(kPythonPacket, sizeof(kPythonPacket), v));
-  TEST_ASSERT_EQUAL_UINT8(2, static_cast<uint8_t>(v.model));  // Camsense X1
+  TEST_ASSERT_EQUAL_UINT8(3, static_cast<uint8_t>(v.model));  // LDS-006
   TEST_ASSERT_EQUAL_UINT16(amr::kScanFlagIntensity | amr::kScanFlagRosTime, v.flags);
   TEST_ASSERT_EQUAL_HEX32(0xDEADBEEF, v.seq);
   TEST_ASSERT_TRUE(v.stamp_ns == 1700000000123456789ULL);
