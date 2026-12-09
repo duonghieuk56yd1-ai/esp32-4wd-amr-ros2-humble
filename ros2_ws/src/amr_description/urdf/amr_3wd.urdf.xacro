@@ -67,7 +67,7 @@
 
   <!-- ===================== Bánh mắt trâu (caster) ===================== -->
   <xacro:property name="caster_radius" value="0.016"/>
-  <xacro:property name="caster_x" value="0.113"/>           <!-- điểm chạm đất, phía trước trục bánh -->
+  <xacro:property name="caster_x" value="0.18"/>            <!-- tâm bánh mắt trâu cách trục 2 bánh 18 cm (đo 09/12) -->
   <xacro:property name="caster_mass" value="0.03"/>
 
   <!-- ===================== LiDAR (đế đen + đầu quét đỏ) ===================== -->
