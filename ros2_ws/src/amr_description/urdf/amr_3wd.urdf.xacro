@@ -1,7 +1,8 @@
 <?xml version="1.0"?>
 <!--
   amr_3wd.urdf.xacro — Robot vi sai 3 bánh: 2 bánh chủ động phía sau (có encoder),
-  1 bánh mắt trâu phía trước và LiDAR trên nóc.
+  1 bánh mắt trâu phía trước và LiDAR trên nóc. Thân 2 tầng mica:
+  mặt 1 cao 7,5 cm, mặt 2 cao 13 cm (so với đất), LiDAR cao thêm 3 cm trên mặt 2.
 
   Cây TF:
     base_footprint            (trên mặt đất, ngay dưới tâm trục 2 bánh chủ động)
@@ -10,6 +11,7 @@
         │   └── left_wheel_marker_link   (fixed, vạch vàng quay theo bánh)
         ├── right_wheel_link  (continuous, trục +Y)
         │   └── right_wheel_marker_link
+        ├── chassis_frame_link (fixed, motor + trụ đồng, chỉ để tô màu)
         ├── caster_wheel_link (fixed, quả cầu chạm đất)
         └── laser_frame       (fixed, gốc = tâm mặt phẳng quét, cao lidar_height so với đất)
             └── laser_mount_link         (fixed, đế + nắp đen của LiDAR)
@@ -31,29 +33,36 @@
 <robot name="amr_3wd" xmlns:xacro="http://www.ros.org/wiki/xacro">
 
   <!-- ===================== Tham số có thể ghi đè (xacro:arg) ===================== -->
-  <xacro:arg name="wheel_radius" default="0.0425"/>     <!-- bán kính bánh chủ động (m): bánh gai Ø85 -->
+  <xacro:arg name="wheel_radius" default="0.055"/>      <!-- bán kính bánh chủ động (m): bánh hồng Ø110 -->
   <xacro:arg name="wheel_separation" default="0.238"/>  <!-- khoảng cách tâm 2 bánh (m) -->
-  <xacro:arg name="lidar_height" default="0.169"/>      <!-- độ cao mặt phẳng quét so với đất (m) -->
+  <xacro:arg name="lidar_height" default="0.1475"/>     <!-- độ cao mặt phẳng quét so với đất (m): nóc LiDAR 16 cm - nửa đầu quét -->
   <xacro:arg name="lidar_x" default="0.128"/>           <!-- vị trí LiDAR phía trước trục bánh (m) -->
   <xacro:arg name="lidar_yaw" default="0.0"/>           <!-- góc lắp LiDAR (rad); firmware đã bù LIDAR_YAW_OFFSET_DEG -->
   <xacro:arg name="use_meshes" default="false"/>        <!-- true: visual lấy từ meshes/*.stl (FreeCAD) -->
   <xacro:arg name="mesh_scale" default="0.001"/>        <!-- FreeCAD xuất STL theo mm -> 0.001 đổi ra m -->
 
-  <!-- Số đo lấy từ mô hình cad/Assem1 (tấm mica theo file SolidWorks; bánh, LiDAR đo trên ảnh).
+  <!-- Tấm mica theo cad/Assem1 (28 x 18 cm); độ cao đo trên xe thật (09/12):
+       đất -> mặt trên tấm 1 = 7,5 cm, tấm 1 -> tấm 2 = 5,5 cm, LiDAR cao 3 cm trên tấm 2.
        Đo lại xe thật bằng thước rồi sửa ở đây và trong firmware robot_config.h. -->
-  <!-- ===================== Thân xe: hộp bo góc 28 x 18 x 8,6 cm ===================== -->
-  <xacro:property name="chassis_length" value="0.28"/>      <!-- tấm dưới veho_thanduoi 280 mm -->
-  <xacro:property name="chassis_width" value="0.18"/>       <!-- tấm dưới 180 mm -->
-  <xacro:property name="chassis_height" value="0.086"/>     <!-- đáy motor -> mặt tấm trên -->
+  <!-- ===================== Thân xe: 2 tấm mica 28 x 18 cm ===================== -->
+  <xacro:property name="chassis_length" value="0.28"/>
+  <xacro:property name="chassis_width" value="0.18"/>
   <xacro:property name="chassis_corner_radius" value="0.02"/>
-  <xacro:property name="chassis_clearance" value="0.031"/>  <!-- khoảng sáng gầm (đáy motor) -->
-  <xacro:property name="chassis_x_offset" value="0.092"/>   <!-- tâm tấm dưới nằm trước trục bánh -->
+  <xacro:property name="chassis_x_offset" value="0.092"/>   <!-- tâm tấm nằm trước trục bánh -->
+  <xacro:property name="deck1_top" value="0.075"/>          <!-- mặt trên tấm 1, so với đất -->
+  <xacro:property name="deck2_top" value="0.130"/>          <!-- mặt trên tấm 2 = 7,5 + 5,5 cm -->
+  <xacro:property name="deck_thickness" value="0.003"/>
+  <xacro:property name="chassis_clearance" value="0.035"/>  <!-- đáy motor treo dưới tấm 1 -->
+  <xacro:property name="chassis_height" value="${deck2_top - chassis_clearance}"/>
   <xacro:property name="chassis_mass" value="0.90"/>        <!-- gồm motor, pin, mạch -->
+  <xacro:property name="standoff_radius" value="0.004"/>    <!-- trụ đồng giữa 2 tấm -->
+  <xacro:property name="motor_radius" value="0.0185"/>      <!-- motor GA37 -->
+  <xacro:property name="motor_length" value="0.075"/>
 
   <!-- ===================== Bánh chủ động ===================== -->
   <xacro:property name="wheel_radius" value="$(arg wheel_radius)"/>
   <xacro:property name="wheel_separation" value="$(arg wheel_separation)"/>
-  <xacro:property name="wheel_width" value="0.040"/>
+  <xacro:property name="wheel_width" value="0.015"/>          <!-- bánh xốp dày 1,5 cm -->
   <xacro:property name="wheel_mass" value="0.05"/>
 
   <!-- ===================== Bánh mắt trâu (caster) ===================== -->
@@ -78,7 +87,9 @@
   <!-- ===================== Giá trị dẫn xuất (so với base_link) ===================== -->
   <xacro:property name="chassis_bottom_z" value="${chassis_clearance - wheel_radius}"/>
   <xacro:property name="chassis_center_z" value="${chassis_bottom_z + chassis_height / 2}"/>
-  <xacro:property name="chassis_top_z" value="${chassis_bottom_z + chassis_height}"/>
+  <xacro:property name="chassis_top_z" value="${deck2_top - wheel_radius}"/>
+  <xacro:property name="deck1_z" value="${deck1_top - deck_thickness / 2 - wheel_radius}"/>
+  <xacro:property name="deck2_z" value="${deck2_top - deck_thickness / 2 - wheel_radius}"/>
   <xacro:property name="laser_z" value="${lidar_height - wheel_radius}"/>
   <xacro:property name="lidar_base_height" value="${laser_z - lidar_head_height / 2 - chassis_top_z}"/>
 
@@ -93,6 +104,9 @@
   <material name="amr_silver"><color rgba="0.78 0.78 0.80 1.0"/></material>
   <material name="amr_red"><color rgba="0.85 0.10 0.10 1.0"/></material>
   <material name="amr_marker"><color rgba="1.00 0.85 0.00 1.0"/></material>
+  <material name="amr_acrylic"><color rgba="0.85 0.92 0.98 0.75"/></material>
+  <material name="amr_pink"><color rgba="0.96 0.62 0.74 1.0"/></material>
+  <material name="amr_brass"><color rgba="0.80 0.65 0.25 1.0"/></material>
 
   <!-- ===================== Macro quán tính ===================== -->
   <xacro:macro name="box_inertial" params="m x y z *origin">
@@ -135,39 +149,43 @@
     <origin xyz="0 0 ${wheel_radius}" rpy="0 0 0"/>
   </joint>
 
-  <!-- Trụ đứng ở 4 góc tạo phần bo tròn của thân xe -->
-  <xacro:macro name="chassis_corner" params="sx sy">
+  <!-- Một tấm mica bo góc = 2 hộp chữ thập + 4 trụ ở góc; z = tâm tấm (so với base_link) -->
+  <xacro:macro name="deck_plate" params="z">
+    <visual>
+      <origin xyz="${chassis_x_offset} 0 ${z}" rpy="0 0 0"/>
+      <geometry>
+        <box size="${chassis_length - 2 * chassis_corner_radius} ${chassis_width} ${deck_thickness}"/>
+      </geometry>
+      <material name="amr_acrylic"/>
+    </visual>
+    <visual>
+      <origin xyz="${chassis_x_offset} 0 ${z}" rpy="0 0 0"/>
+      <geometry>
+        <box size="${chassis_length} ${chassis_width - 2 * chassis_corner_radius} ${deck_thickness}"/>
+      </geometry>
+      <material name="amr_acrylic"/>
+    </visual>
+    <xacro:deck_corner z="${z}" sx="1" sy="1"/>
+    <xacro:deck_corner z="${z}" sx="1" sy="-1"/>
+    <xacro:deck_corner z="${z}" sx="-1" sy="1"/>
+    <xacro:deck_corner z="${z}" sx="-1" sy="-1"/>
+  </xacro:macro>
+
+  <xacro:macro name="deck_corner" params="z sx sy">
     <visual>
       <origin xyz="${chassis_x_offset + sx * (chassis_length / 2 - chassis_corner_radius)}
-                   ${sy * (chassis_width / 2 - chassis_corner_radius)} ${chassis_center_z}" rpy="0 0 0"/>
+                   ${sy * (chassis_width / 2 - chassis_corner_radius)} ${z}" rpy="0 0 0"/>
       <geometry>
-        <cylinder radius="${chassis_corner_radius}" length="${chassis_height}"/>
+        <cylinder radius="${chassis_corner_radius}" length="${deck_thickness}"/>
       </geometry>
-      <material name="amr_blue"/>
+      <material name="amr_acrylic"/>
     </visual>
   </xacro:macro>
 
   <link name="base_link">
     <xacro:unless value="${use_meshes}">
-      <!-- Thân hộp bo góc = 2 hộp chữ thập + 4 trụ ở góc -->
-      <visual>
-        <origin xyz="${chassis_x_offset} 0 ${chassis_center_z}" rpy="0 0 0"/>
-        <geometry>
-          <box size="${chassis_length - 2 * chassis_corner_radius} ${chassis_width} ${chassis_height}"/>
-        </geometry>
-        <material name="amr_blue"/>
-      </visual>
-      <visual>
-        <origin xyz="${chassis_x_offset} 0 ${chassis_center_z}" rpy="0 0 0"/>
-        <geometry>
-          <box size="${chassis_length} ${chassis_width - 2 * chassis_corner_radius} ${chassis_height}"/>
-        </geometry>
-        <material name="amr_blue"/>
-      </visual>
-      <xacro:chassis_corner sx="1" sy="1"/>
-      <xacro:chassis_corner sx="1" sy="-1"/>
-      <xacro:chassis_corner sx="-1" sy="1"/>
-      <xacro:chassis_corner sx="-1" sy="-1"/>
+      <xacro:deck_plate z="${deck1_z}"/>
+      <xacro:deck_plate z="${deck2_z}"/>
     </xacro:unless>
     <!-- chassis.stl: gốc toạ độ trên MẶT ĐẤT ngay dưới tâm trục 2 bánh (= base_footprint) -->
     <xacro:if value="${use_meshes}">
@@ -192,7 +210,70 @@
     </xacro:box_inertial>
   </link>
 
+  <!-- ===================== Motor + trụ đồng (chỉ để tô màu, cùng khối với thân) ===================== -->
+  <xacro:macro name="standoff" params="sx sy">
+    <visual>
+      <origin xyz="${chassis_x_offset + sx * (chassis_length / 2 - 0.015)} ${sy * (chassis_width / 2 - 0.015)}
+                   ${(deck1_top + deck2_top - deck_thickness) / 2 - wheel_radius}" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="${standoff_radius}" length="${deck2_top - deck1_top - deck_thickness}"/>
+      </geometry>
+      <material name="amr_brass"/>
+    </visual>
+  </xacro:macro>
+
+  <link name="chassis_frame_link">
+    <xacro:unless value="${use_meshes}">
+      <xacro:standoff sx="1" sy="1"/>
+      <xacro:standoff sx="1" sy="-1"/>
+      <xacro:standoff sx="-1" sy="1"/>
+      <xacro:standoff sx="-1" sy="-1"/>
+      <!-- 2 motor GA37 nằm ngang, trục trùng trục bánh, treo dưới tấm 1 (cùng màu đồng: 1 material / link) -->
+      <visual>
+        <origin xyz="0 ${chassis_width / 2 - motor_length / 2 - 0.005} 0" rpy="${pi / 2} 0 0"/>
+        <geometry>
+          <cylinder radius="${motor_radius}" length="${motor_length}"/>
+        </geometry>
+        <material name="amr_brass"/>
+      </visual>
+      <visual>
+        <origin xyz="0 ${-(chassis_width / 2 - motor_length / 2 - 0.005)} 0" rpy="${pi / 2} 0 0"/>
+        <geometry>
+          <cylinder radius="${motor_radius}" length="${motor_length}"/>
+        </geometry>
+        <material name="amr_brass"/>
+      </visual>
+    </xacro:unless>
+    <collision>
+      <origin xyz="0 0 0" rpy="${pi / 2} 0 0"/>
+      <geometry>
+        <cylinder radius="${motor_radius}" length="${chassis_width - 0.01}"/>
+      </geometry>
+    </collision>
+    <xacro:cylinder_inertial m="0.01" r="${motor_radius}" h="${chassis_width - 0.01}">
+      <origin xyz="0 0 0" rpy="${pi / 2} 0 0"/>
+    </xacro:cylinder_inertial>
+  </link>
+
+  <joint name="chassis_frame_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="chassis_frame_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
   <!-- ===================== Bánh chủ động (continuous) ===================== -->
+  <!-- Một lỗ tròn của bánh hồng (Ø ~ 0,45 R, tâm cách trục 0,55 R), góc a quanh trục bánh -->
+  <xacro:macro name="wheel_hole" params="reflect a">
+    <visual>
+      <origin xyz="${0.55 * wheel_radius * cos(a)} ${reflect * (wheel_width / 2 + 0.001)}
+                   ${0.55 * wheel_radius * sin(a)}" rpy="${pi / 2} 0 0"/>
+      <geometry>
+        <cylinder radius="${0.225 * wheel_radius}" length="0.002"/>
+      </geometry>
+      <material name="amr_black"/>
+    </visual>
+  </xacro:macro>
+
   <!-- reflect = +1: bánh trái (+y), -1: bánh phải (-y); mặt ngoài bánh hướng theo reflect -->
   <xacro:macro name="drive_wheel" params="side reflect">
     <link name="${side}_wheel_link">
@@ -202,7 +283,7 @@
           <geometry>
             <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
           </geometry>
-          <material name="amr_black"/>
+          <material name="amr_pink"/>
         </visual>
       </xacro:unless>
       <!-- wheel.stl: gốc = tâm bánh, trục bánh theo Y (vẽ bánh TRÁI; bánh phải quay 180° quanh Z) -->
@@ -234,21 +315,18 @@
       <dynamics damping="0.01" friction="0.0"/>
     </joint>
 
-    <!-- Moay-ơ + vạch vàng hướng kính ở mặt ngoài: quay theo bánh -> thấy góc quay trong RViz -->
+    <!-- 4 lỗ tròn (đĩa sẫm màu) + lỗ trục ở mặt ngoài: quay theo bánh -> thấy góc quay trong RViz -->
     <link name="${side}_wheel_marker_link">
-      <visual>
-        <origin xyz="0 ${reflect * (wheel_width / 2 + 0.0015)} ${wheel_radius * 0.5}" rpy="0 0 0"/>
-        <geometry>
-          <box size="${wheel_radius * 0.25} 0.003 ${wheel_radius * 0.85}"/>
-        </geometry>
-        <material name="amr_marker"/>
-      </visual>
+      <xacro:wheel_hole reflect="${reflect}" a="0"/>
+      <xacro:wheel_hole reflect="${reflect}" a="${pi / 2}"/>
+      <xacro:wheel_hole reflect="${reflect}" a="${pi}"/>
+      <xacro:wheel_hole reflect="${reflect}" a="${3 * pi / 2}"/>
       <visual>
         <origin xyz="0 ${reflect * (wheel_width / 2 + 0.001)} 0" rpy="${pi / 2} 0 0"/>
         <geometry>
-          <cylinder radius="${wheel_radius * 0.3}" length="0.002"/>
+          <cylinder radius="0.004" length="0.002"/>
         </geometry>
-        <material name="amr_marker"/>
+        <material name="amr_black"/>
       </visual>
       <collision>
         <origin xyz="0 ${reflect * (wheel_width / 2 + 0.0015)} ${wheel_radius * 0.5}" rpy="0 0 0"/>
@@ -282,11 +360,11 @@
       </geometry>
       <material name="amr_silver"/>
     </visual>
-    <!-- Vỏ giữ bi, gắn vào đáy thân xe (cùng màu bạc: 1 material / link) -->
+    <!-- Vỏ giữ bi + trụ đỡ từ bi lên đáy tấm 1 (cùng màu bạc: 1 material / link) -->
     <visual>
-      <origin xyz="0 0 ${caster_radius / 2}" rpy="0 0 0"/>
+      <origin xyz="0 0 ${(deck1_top - deck_thickness - caster_radius) / 2}" rpy="0 0 0"/>
       <geometry>
-        <cylinder radius="${caster_radius * 1.2}" length="${caster_radius}"/>
+        <cylinder radius="${caster_radius * 1.1}" length="${deck1_top - deck_thickness - caster_radius}"/>
       </geometry>
       <material name="amr_silver"/>
     </visual>

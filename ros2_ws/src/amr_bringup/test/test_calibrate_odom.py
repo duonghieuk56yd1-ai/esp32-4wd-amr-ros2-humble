@@ -99,7 +99,7 @@ def test_urdf_defaults_match_firmware_defaults(cal):
     values = cal.urdf_wheel_params(XACRO)
     assert values == {'wheel_radius': pytest.approx(cal.DEFAULT_WHEEL_RADIUS),
                       'wheel_separation': pytest.approx(cal.DEFAULT_WHEEL_SEPARATION)}
-    assert values == {'wheel_radius': pytest.approx(0.0425),
+    assert values == {'wheel_radius': pytest.approx(0.055),
                       'wheel_separation': pytest.approx(0.238)}
     assert cal.urdf_wheel_params('/khong/ton/tai.xacro') == {
         'wheel_radius': cal.DEFAULT_WHEEL_RADIUS,
