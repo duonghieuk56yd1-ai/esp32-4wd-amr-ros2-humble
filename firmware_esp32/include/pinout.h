@@ -37,6 +37,16 @@
 #define MOTOR_PWM_CH_LEFT   0    // kênh 0,1 dùng chung timer 0
 #define MOTOR_PWM_CH_RIGHT  1
 
+// Kiểu nối driver:
+//  0 = TB6612FNG, hoặc L298N đã RÚT jumper ENA/ENB: IN1..IN4 chọn chiều,
+//      PWMA/ENA = GPIO 25 và PWMB/ENB = GPIO 16 băm xung (6 dây).
+//  1 = L298N GIỮ NGUYÊN jumper ENA/ENB (EN luôn bật): chỉ 4 dây IN1..IN4
+//      (32, 33, 26, 27); ESP32 băm xung thẳng trên chân IN. GPIO 25/16/17
+//      bỏ trống. Không có chế độ nhả trôi: duty 0 = phanh (2 chân IN cùng LOW).
+#define MOTOR_PWM_ON_IN_PINS 1
+#define MOTOR_PWM_CH_LEFT_IN2   4  // kênh 4,5 -> timer 2 (kênh 2 = timer 1 của LiDAR)
+#define MOTOR_PWM_CH_RIGHT_IN2  5
+
 // ---------------------------------------------------------------------------
 //  Encoder quadrature (ngắt ngoài CHANGE trên cả 2 kênh A/B -> giải mã x4)
 // ---------------------------------------------------------------------------

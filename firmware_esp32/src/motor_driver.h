@@ -7,6 +7,11 @@
 //     L   H   H    H   | quay nghịch         (PWM = L -> phanh ngắn mạch)
 //     H   H   x    H   | phanh ngắn mạch
 //     x   x   x    L   | standby: ngõ ra hở, motor nhả trôi
+//
+//  MOTOR_PWM_ON_IN_PINS = 1 (L298N giữ jumper ENA/ENB, EN luôn H):
+//    IN1 = PWM, IN2 = L  -> quay thuận (pha tắt: 2 chân L = phanh)
+//    IN1 = L,   IN2 = PWM -> quay nghịch
+//    IN1 = L,   IN2 = L   -> phanh; standby() cũng chỉ phanh được
 // =============================================================================
 #pragma once
 
@@ -36,6 +41,7 @@ class MotorDriverTB6612 {
     uint8_t in2;
     uint8_t pwm_pin;
     uint8_t ledc_channel;
+    uint8_t ledc_channel_in2;  // chỉ dùng khi MOTOR_PWM_ON_IN_PINS = 1
     bool inverted;
     float duty;
   };
