@@ -91,7 +91,7 @@ Dùng phím mũi tên để di chuyển. `Ctrl+O` rồi Enter để **lưu**; `C
 | `.py` (Python) | Thụt lề có nghĩa: các dòng trong cùng khối phải thẳng hàng (4 dấu cách) |
 | `.xacro`, `.urdf` (XML) | Mỗi thẻ mở phải có thẻ đóng; giá trị trong ngoặc kép; dùng **dấu chấm** cho số thập phân |
 
-**Luôn dùng dấu chấm** cho số thập phân trong mọi file cấu hình: `0.0325`, không phải `0,0325`.
+**Luôn dùng dấu chấm** cho số thập phân trong mọi file cấu hình: `0.055`, không phải `0,055`.
 
 ## B.3. Git: lấy bản mới của dự án
 
@@ -180,7 +180,7 @@ và GND trước khi cắm pin; kiểm tra dây nối thông.
 4. Rút thiếc ra trước, rồi rút mỏ. Không thổi, không lay trong 2–3 giây.
 5. Mối tốt: **bóng, hình nón**, ôm quanh chân. Mối xấu: xỉn, vón cục tròn, hoặc thiếc không bám pad.
 
-### Hàn chân header vào module (TB6612, mạch hạ áp)
+### Hàn chân header vào module (mạch hạ áp, cảm biến)
 
 Cắm hàng chân vào breadboard, đặt module lên, hàn **một chân đầu** trước, kiểm tra module thẳng, rồi
 hàn các chân còn lại. Breadboard giữ các chân thẳng hàng.
@@ -207,7 +207,7 @@ hàn các chân còn lại. Breadboard giữ các chân thẳng hàng.
 * **Cút Wago 221**: mở cần gạt, đút dây đã tuốt khoảng 11 mm vào hết cỡ, đóng cần. Kéo nhẹ thử: không
   tuột là được.
 
-## B.7. Pin LiPo: thói quen an toàn
+## B.7. Pin 3S (LiPo/Li-ion): thói quen an toàn
 
 * Sạc bằng **sạc cân bằng**, trong **túi chống cháy**, **có người trông**, đặt trên mặt không cháy.
 * Không xả dưới **3,3 V/cell**; gắn còi báo pin yếu khi chạy.
@@ -225,5 +225,5 @@ hàn các chân còn lại. Breadboard giữ các chân thẳng hàng.
 | `[ / ]` | Công tắc |
 | `►` | Hướng dòng điện hoặc hướng dữ liệu |
 | `GND` | Mass / cực âm chung |
-| `VIN`, `VM`, `VCC` | Chân cấp nguồn (của ESP32, phần motor của TB6612, phần logic) |
+| `VIN`, `12V`, `VCC` | Chân cấp nguồn (5 V vào ESP32; cọc 12V của L298N cho motor; nguồn logic) |
 | `GPIO 18` / `D18` | Chân số 18 của ESP32 (trên board in là `D18` hoặc `18`) |

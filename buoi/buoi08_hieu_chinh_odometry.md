@@ -1,4 +1,4 @@
-# Buổi 11 — Hiệu chỉnh odometry
+# Buổi 08 — Hiệu chỉnh odometry
 
 ## 1. Mục tiêu
 
@@ -9,7 +9,7 @@
 
 ## 2. Chuẩn bị
 
-* Xong Buổi 10: lái được trên sàn.
+* Xong Buổi 07: lái được trên sàn, mô hình URDF khớp xe.
 * Sàn phẳng, **cùng loại sàn sẽ chạy SLAM** (thảm và gạch cho kết quả khác nhau).
 * Thước dây ≥ 1,5 m, băng dính để đánh dấu.
 
@@ -88,16 +88,13 @@ ros2 launch amr_bringup bringup.launch.py
 
    ```
    Quãng đường theo odom : 1.0153 m
-   WHEEL_RADIUS_M mới = 0.03250 x 0.9850 / 1.0153 = 0.03153
-     robot_config.h  : #define WHEEL_RADIUS_M 0.03153f
-     amr_3wd.urdf.xacro: <xacro:arg name="wheel_radius" default="0.03153"/>
+   WHEEL_RADIUS_M mới = 0.05500 x 0.9850 / 1.0153 = 0.05336
+     robot_config.h  : #define WHEEL_RADIUS_M 0.05336f
+     amr_3wd.urdf.xacro: <xacro:arg name="wheel_radius" default="0.05336"/>
    ```
 
-6. **Sửa cả hai file** theo đúng dòng công cụ in ra. Nạp lại firmware:
-
-   ```bash
-   cd ~/esp32-4wd-amr-ros2-humble/firmware_esp32 && pio run -t upload
-   ```
+6. **Sửa cả hai file** theo đúng dòng công cụ in ra (VS Code, **Ctrl+S**). Nạp lại firmware: thư mục
+   `firmware_esp32` → **→ Upload**.
 
    Khởi động lại bringup ở terminal 1 (`Ctrl+C` rồi chạy lại) để URDF mới có hiệu lực.
 7. **Làm lại** 1–5 để kiểm tra: lệch dưới 2 cm trên 1 m là đạt.
@@ -138,7 +135,7 @@ cd ~/esp32-4wd-amr-ros2-humble/ros2_ws && colcon test --packages-select amr_brin
 |---|---|
 | Công cụ báo `Chưa nhận đủ /odom` | Bringup chưa chạy; ESP32 chưa kết nối (LED phải sáng liên tục) |
 | Mỗi lần đo ra một số khác nhau nhiều | Bánh trượt: đi chậm hơn; sàn bụi; lốp mòn |
-| Đi thẳng mà xe lệch hẳn sang một bên | Một bánh trượt hoặc PID một bên chưa bám (Buổi 10); bánh lắp lệch |
+| Đi thẳng mà xe lệch hẳn sang một bên | Một bánh trượt hoặc PID một bên chưa bám (Buổi 06); bánh lắp lệch |
 | Quay tại chỗ mà xe "trôi" khỏi chỗ | Bánh mắt trâu kẹt; trọng tâm lệch |
 | Kết quả L lớn hơn thước đo vài mm | Bình thường: L hiệu dụng của lốp cao su thường khác số đo |
 
@@ -146,4 +143,4 @@ cd ~/esp32-4wd-amr-ros2-humble/ros2_ws && colcon test --packages-select amr_brin
 
 `WHEEL_RADIUS_M`, `WHEEL_SEPARATION_M` sau hiệu chỉnh; loại sàn đã đo.
 
-**Hết giai đoạn C.** Tiếp theo: [Buổi 12 — Gắn LiDAR lên xe](buoi12_lidar_tren_xe.md)
+**Buổi sau:** [Buổi 09 — LiDAR trên xe](buoi09_lidar.md)

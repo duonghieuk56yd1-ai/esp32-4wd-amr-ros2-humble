@@ -54,3 +54,17 @@ Chạy lại (cần `pip install cadquery`):
 ```bash
 python build_from_sldasm.py solidworks/Assem11.SLDASM out
 ```
+
+## Sửa mô hình trong FreeCAD rồi đưa vào RViz
+
+1. Mở `Assem1.FCStd`, sửa, rồi **Ctrl+S** (lưu trong thư mục `cad/`).
+2. **File → Open** file `xuat_mesh_rviz.FCMacro`, rồi **Macro → Execute macro** (Ctrl+F6).
+3. Macro xuất lại `ros2_ws/src/amr_description/meshes/{chassis,wheel,lidar}.stl` và ghi
+   bán kính bánh, khoảng cách 2 bánh, độ cao/vị trí LiDAR, bánh mắt trâu vào xacro và `robot_config.h`.
+   Kết quả in ở **Report view**.
+4. `cd ros2_ws && colcon build --symlink-install && source install/setup.bash`, rồi
+   `ros2 launch amr_description display.launch.py preview:=true use_meshes:=true`.
+
+Macro chia nhóm theo **tên** chi tiết: tên bắt đầu `Lop`/`Mam` là bánh, tên có `Lidar` là LiDAR
+(`LidarDau` là đầu quay), tên có `MatTrau` là bánh mắt trâu, còn lại thuộc thân xe. Chi tiết **bị ẩn**
+không được xuất. Chi tiết mới thêm vào cứ để tên bất kỳ, nó sẽ vào thân xe.

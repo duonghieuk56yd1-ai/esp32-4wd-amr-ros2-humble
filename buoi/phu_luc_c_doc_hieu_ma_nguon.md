@@ -28,7 +28,7 @@ Bạn nhấn phím `i` trong teleop. Lần theo từng bước:
 | 4 | ESP32 lõi 1 | `microros_task.cpp` → `onCmdVel()` | Kiểm tra số hợp lệ, lưu lệnh: `shared::setCmdVel(v, w)` (kèm số thứ tự và thời điểm nhận) |
 | 5 | ESP32 lõi 1 | `src/control_task.cpp` (≤ 20 ms sau) | Đọc lệnh; máy trạng thái an toàn cho phép chạy; đổi `(v, w)` thành tốc độ 2 bánh (`toWheelSpeeds`) |
 | 6 | ESP32 lõi 1 | `control_task.cpp` + `lib/amr_core/src/amr_pid.cpp` | PID mỗi bánh so tốc độ **đặt** với tốc độ **đo**, ra duty −1…+1 |
-| 7 | ESP32 → driver | `src/motor_driver.cpp` → `setDuty()` | Đặt chân IN1/IN2 theo chiều, xuất PWM 20 kHz → TB6612 → motor quay |
+| 7 | ESP32 → driver | `src/motor_driver.cpp` → `setDuty()` | Xuất PWM 20 kHz trên IN1 (tiến) hoặc IN2 (lùi) → L298N → motor quay |
 | 8 | ESP32 (ngắt) | `src/encoders.cpp` → `isr()` | Mỗi cạnh tín hiệu A/B: tra bảng, cộng/trừ bộ đếm tick |
 | 9 | ESP32 lõi 1 | `control_task.cpp` (chu kỳ sau) | Tick → góc và tốc độ bánh → `Odometry2D::update()` → vị trí (x, y, góc) → `shared::setRobotState()` |
 | 10 | ESP32 lõi 1 | `microros_task.cpp` → `publishState()` (30 lần/giây) | Gửi `/odom`, `/joint_states`, `/tf` (odom → base_footprint), đóng dấu giờ ROS |
@@ -54,7 +54,7 @@ Bạn nhấn phím `i` trong teleop. Lần theo từng bước:
 | `platform = espressif32 @ 6.13.0` | Bộ công cụ ESP32, ghim phiên bản (Arduino-ESP32 2.0.17) để build lần nào cũng giống nhau |
 | `board_microros_distro = humble` | Thư viện micro-ROS build cho ROS 2 **Humble** (phải trùng laptop) |
 | `board_microros_transport = wifi` | micro-ROS nói chuyện qua Wi-Fi UDP |
-| `lib_deps` | 2 thư viện tải từ GitHub, ghim đúng phiên bản: `micro_ros_platformio`, `kaiaai/LDS` (đọc LiDAR) |
+| `lib_deps` | thư viện `micro_ros_platformio` tải từ GitHub, ghim đúng phiên bản |
 | `build_flags = -std=gnu++17 ...` | Chuẩn C++17; mức log nội bộ của Arduino |
 | `[env:native]` | Build **trên laptop** để chạy unit test của `lib/amr_core` (`pio test -e native`) |
 
@@ -80,13 +80,13 @@ Motor (GPIO 16, 17, 25, 26, 27, 32, 33), encoder (18, 19, 23, 4), LiDAR (RX 13, 
 8 nhóm: (1) chọn LiDAR, (2) cơ khí và encoder, (3) giới hạn tốc độ, (4) PID, (5) vòng điều khiển và an
 toàn, (6) tên ROS 2 (node, topic, frame, joint, phương sai odometry, chu kỳ đồng bộ giờ), (7) LiDAR → UDP,
 (8) FreeRTOS (lõi và độ ưu tiên từng task, chu kỳ in log). Mỗi dòng có chú thích. Giải thích chi tiết
-theo nhóm: [Buổi 02, mục 3.2](buoi02_firmware_nap_va_doc_log.md#32-ba-file-cấu-hình-trong-firmware_esp32include).
+theo nhóm: [Buổi 03, mục 3.2](buoi03_firmware_vscode.md#32-ba-file-cấu-hình-trong-firmware_esp32include).
 
 ### `src/main.cpp` — điểm khởi đầu
 
 `setup()` chạy theo thứ tự có chủ đích:
 
-1. `control::init()` **trước tiên**: đưa motor về trạng thái an toàn (STBY thấp, PWM 0) và gắn ngắt
+1. `control::init()` **trước tiên**: đưa motor về trạng thái an toàn (4 chân IN = 0, motor phanh) và gắn ngắt
    encoder. Motor không bao giờ "giật" lúc vừa cấp điện.
 2. Mở Serial (có bộ đệm 2 KB để việc in log không làm chậm các task khác), in cấu hình
    (`r=..., L=..., 1496 tick/vong, PID ...`).
@@ -126,12 +126,12 @@ Hàm `controlTask()` lặp mãi, mỗi 20 ms (dùng `vTaskDelayUntil` để chu 
 2. **Odometry:** `odom.update(quãng đường trái, quãng đường phải, L)`.
 3. **Lệnh và máy trạng thái an toàn:** lệnh còn mới không (`CMD_VEL_TIMEOUT_MS`); laptop còn liên lạc
    không (`FAILSAFE_TIMEOUT_MS`); chuyển trạng thái FAILSAFE / IDLE / RUN / FAULT (sơ đồ:
-   [Buổi 03, mục 3.3](buoi03_esp32_vao_ros2.md#33-máy-trạng-thái-an-toàn-control_taskcpp)).
+   [Buổi 04, mục 3.3](buoi04_esp32_vao_ros2.md#33-máy-trạng-thái-an-toàn-control_taskcpp)).
 4. **Tốc độ đặt từng bánh:** kẹp `v`, `w` theo giới hạn → `toWheelSpeeds` → `limitWheelSpeeds` (giữ đúng
    độ cong) → tốc độ quá nhỏ (< 0,1 rad/s) coi như 0 để motor không ù.
 5. **PID → PWM**, kèm **phát hiện lỗi**: công suất ≥ 90% mà bánh gần như không quay quá 1 s (kẹt, mất
    encoder), hoặc quay **ngược** chiều lệnh quá 0,3 s (sai chiều motor/encoder) → FAULT, ngắt motor.
-   Khi lệnh là 0 và bánh đã đứng: xoá PID, duty 0 (TB6612 tự phanh).
+   Khi lệnh là 0 và bánh đã đứng: xoá PID, duty 0 (L298N phanh: IN1 = IN2 = 0).
 6. **Chia sẻ trạng thái** cho task micro-ROS và `loop()`.
 
 `init()` khởi tạo motor và encoder; `start()` tạo task trên lõi `CONTROL_TASK_CORE` với ưu tiên cao
@@ -146,15 +146,14 @@ nhất.
 
 Bài tập tự viết lại từ đầu: [hoc/bai09](../hoc/bai09_encoder/).
 
-### `src/motor_driver.cpp` / `.h` — điều khiển TB6612
+### `src/motor_driver.cpp` / `.h` — điều khiển L298N (giữ jumper ENA/ENB)
 
-* `begin()`: STBY = 0 trước tiên (motor nghỉ), cấu hình PWM phần cứng LEDC.
-* `setDuty(bên, duty)`: kẹp theo `MOTOR_MAX_DUTY`, áp dụng `MOTOR_*_INVERTED`, đặt IN1/IN2 theo dấu,
-  PWM = |duty| × 1023, bật STBY.
-* `brake()`: IN1 = IN2 = 1 → **phanh ngắn mạch** (dừng nhanh). `standby()`: STBY = 0 → **thả trôi**.
-  FAILSAFE dùng cách nào tuỳ `FAILSAFE_BRAKE`.
+* Class `MotorDriverL298N`. `begin()`: gắn 4 kênh PWM LEDC (20 kHz, 10 bit) vào IN1–IN4, tất cả = 0.
+* `setDuty(bên, duty)`: kẹp theo `MOTOR_MAX_DUTY`, áp dụng `MOTOR_*_INVERTED`; duty ≥ 0 → PWM ra IN1,
+  IN2 = 0 (tiến); duty < 0 → PWM ra IN2, IN1 = 0 (lùi). PWM = |duty| × 1023.
+* `stop()`: cả 4 chân IN = 0 → **phanh** (EN luôn bật nên không có chế độ thả trôi).
 
-Đầu file `.h` có **bảng chân lý** của TB6612.
+Đầu file `.h` có **bảng chân lý** IN1/IN2.
 
 ### `src/microros_task.cpp` — kết nối ROS 2
 
@@ -185,36 +184,30 @@ im lặng quá 100 ms → (e) im lặng quá 1,5 s thì huỷ và tạo lại.
 Bài tập nền: [hoc/bai07](../hoc/bai07_microros_gui/) (publisher) và [hoc/bai08](../hoc/bai08_microros_nhan/)
 (subscriber).
 
-### `src/lidar_task.cpp` — LiDAR → UDP (lõi 0)
+### `src/lidar_task.cpp` — LiDAR LDS-006 → UDP (lõi 0)
 
-* Chọn driver theo `robot_config.h`: `LIDAR_LDS006` dùng driver riêng của dự án; `LIDAR_YDLIDAR_X2` /
-  `LIDAR_CAMSENSE_X1` dùng thư viện kaiaai/LDS. Báo lỗi biên dịch nếu chọn 0 hoặc nhiều hơn 1 loại.
-* Mỗi driver có 2 hàm: `driverInit()` (mở UART2, khởi động LiDAR) và `driverPoll()` (đọc dữ liệu đang
-  có). `lidarTask()` gọi `driverInit()`, mở socket UDP **không chặn** (không bao giờ làm đứng task),
-  rồi lặp `driverPoll()`.
-* **LDS-006:** `driverInit()` gắn PWM 20 kHz vào GPIO 15 (gate MOSFET), đặt duty khởi động, gửi
-  `startlds$`. `driverPoll()` đưa từng byte vào `Lds006Parser`; tốc độ chỉ lấy từ gói `A6..F3` và
-  `FB` (`lds006SpeedSampleTrusted()`, theo driver STM32 của Aluminum-z: vài gói đầu/cuối vòng báo tốc độ
-  kém tin cậy); gói `FB` (sai tốc độ) không có điểm đo; gói thường thì số thứ tự gói giảm (89 → 0) nghĩa là hết vòng → `finishScan()`, rồi thêm
-  4 điểm vào `ScanAssembler`. Mỗi 50 ms đưa tốc độ mới nhất vào `Lds006SpeedController` để chỉnh duty;
-  chưa có gói nào trong 2 s thì gửi lại `startlds$`.
-* `serialRead()` (X2/Camsense): đọc UART theo khối 256 byte (nhanh hơn từng byte).
-
+* `driverInit()`: mở UART2 115200 baud (RX GPIO 13, TX GPIO 14), gửi `startlds$`.
+  `lidarTask()` mở socket UDP **không chặn** (không bao giờ làm đứng task), rồi lặp `driverPoll()`.
+* `driverPoll()` đưa từng byte vào `Lds006Parser`; `lds006HandleFrame()`: gói `FB` (motor quét sai tốc
+  độ) không có điểm đo, chỉ cập nhật tốc độ; gói thường thì phát hiện hết vòng → `finishScan()`, rồi thêm
+  4 điểm vào `ScanAssembler`. Chưa có gói nào trong 2 s thì gửi lại `startlds$`.
+* Motor quét **nối sẵn bên trong LiDAR** (bản 4 dây), firmware không điều tốc; tốc độ LiDAR tự báo đưa
+  vào `lspd` của `[STAT]`, gói `FB` nhiều thì log cảnh báo kiểm tra nguồn 5 V.
 ### `src/tools/lds006_test.cpp` — thử riêng LiDAR LDS-006
 
-* Chương trình **riêng**, không thuộc firmware chính: `platformio.ini` cho env `esp32dev` bỏ qua thư mục
-  `src/tools/`, còn env `lds006_test` chỉ build file này. Nạp: `pio run -e lds006_test -t upload`.
-* Chuyển từ driver STM32F407 của Aluminum-z: UART2 có ngắt → `Serial2` đọc trong `loop()`; PWM TIM9
-  10 kHz → LEDC 20 kHz GPIO 15; `pid.c` → `Lds006SpeedController`; vẽ LCD → in Serial mỗi giây.
-  Dùng lại `Lds006Parser` (có kiểm tra checksum, bản STM32 thì không) và thêm `Lds006StillParser` cho gói
-  "đứng yên" `5A A5 <mm big-endian>` mà LiDAR gửi khi chưa quay.
-* Phím trong Serial monitor: `+`/`-` đặt duty tay, `a` bật/tắt tự điều tốc, `0` dừng, `s`/`$`/`x` gửi
-  lệnh, `d` in 360 tia, `h` in byte thô. Hướng dẫn: Buổi 05 cuối mục 4.5.
-* `onScanPoint()`: mỗi điểm thêm vào `ScanAssembler`; điểm đầu tiên của vòng mới → `finishScan()`.
+* Chương trình **riêng**, không thuộc firmware chính: env `esp32dev` bỏ qua thư mục `src/tools/`, còn
+  env `lds006_test` chỉ build file này. Nạp: chọn `env:lds006_test` ở thanh dưới VS Code → **→ Upload**.
+* Chuyển từ driver STM32F407 của Aluminum-z (UART có ngắt → `Serial2` đọc trong `loop()`; vẽ LCD → in
+  Serial mỗi giây). Dùng lại `Lds006Parser` (có kiểm tra checksum) và `Lds006StillParser` cho gói
+  "đứng yên" `5A A5 <mm>`. Không nhận được byte nào thì tự đảo vai trò 2 chân data mỗi 3 giây.
+* Phím: `s`/`$`/`x` gửi lệnh, `d` in 360 tia, `h` in byte thô, `w` đảo chân, `?` trợ giúp. Hướng dẫn:
+  [Buổi 09, mục 4.8](buoi09_lidar.md).
+
+### Còn lại trong `lidar_task.cpp`
+
 * `finishScan()`: bỏ vòng đầu (bắt đầu giữa chừng) và vòng có thời gian bất thường (< 0,05 s hoặc
   > 1 s); đóng gói kèm giờ ROS lúc bắt đầu vòng; `sendto` 1 gói UDP.
 * Mỗi 200 ms cập nhật `LidarStats`; báo `Chua nhan duoc du lieu` sau 3 s nếu chưa có điểm nào.
-* `motorPin()` (X2/Camsense): điều khiển chân tốc độ motor của LiDAR (nếu có nối).
 
 ### `src/app_log.h`
 
@@ -228,10 +221,10 @@ Macro `APP_LOG(tag, ...)` in một dòng `[millis][TAG] nội dung`. Các tag: `
 | `amr_pid.h/.cpp` | `PidController::update(đặt, đo, dt)`. P theo sai số; I cộng dồn có **chống tích luỹ quá đà** (kẹp, và khi đầu ra đã bão hoà thì I chỉ tăng tới đúng mức chạm biên); D tính trên **giá trị đo** (không giật khi đổi lệnh) và lọc thông thấp. Đầu vào hỏng (NaN, dt ≤ 0) thì giữ đầu ra cũ |
 | `amr_diff_drive.h/.cpp` | `DiffDriveKinematics` (`toWheelSpeeds`, `toBodyTwist`); `limitWheelSpeeds` (co 2 bánh cùng tỉ lệ); `normalizeAngle`; `Odometry2D::update`: tích phân **cung tròn chính xác**, gần đi thẳng thì dùng Runge-Kutta bậc 2 |
 | `amr_quadrature.h` | Bảng giải mã 16 ô nén trong một số 32 bit; `tickDelta` (chịu tràn số); `ticksToRadians` |
-| `amr_lds006.h/.cpp` | LDS-006: `lds006DecodeFrame` (gói 22 byte, tổng kiểm), `Lds006Parser` (ghép byte, bắt lại đầu gói khi lệch), `Lds006RevolutionDetector` (phát hiện hết vòng), `Lds006SpeedController` (PI giữ tốc độ motor quét, chống bão hoà). Đầu file `.h` có **bảng định dạng gói** |
+| `amr_lds006.h/.cpp` | LDS-006: `lds006DecodeFrame` (gói 22 byte, tổng kiểm), `Lds006Parser` (ghép byte, bắt lại đầu gói khi lệch), `Lds006RevolutionDetector` (phát hiện hết vòng), `Lds006StillParser` (gói đứng yên). Đầu file `.h` có **bảng định dạng gói** |
 | `amr_scan_packet.h/.cpp` | `ScanAssembler` (gom điểm vào N ô, đổi chiều quay, bù góc lắp, lọc tầm đo, giữ điểm gần nhất); `encodeScanPacket` / `decodeScanPacket`. Đầu file `.h` có **bảng định dạng gói** từng byte |
 
-### `test/` — 56 unit test chạy trên laptop
+### `test/` — 54 unit test chạy trên laptop
 
 | Bộ | Số test | Kiểm tra |
 |---|---|---|
@@ -239,7 +232,7 @@ Macro `APP_LOG(tag, ...)` in một dòng `[millis][TAG] nội dung`. Các tag: `
 | `test_pid` | 15 | từng thành phần P/I/D, kẹp, chống tích luỹ, đổi tham số không giật, vòng kín với mô hình motor JGA25 |
 | `test_quadrature` | 6 | bảng giải mã, nảy cạnh, mất cạnh, 1 vòng = 1496 tick, tràn bộ đếm |
 | `test_scan_packet` | 10 | gom tia, bố cục header từng byte, đóng gói/giải mã, gói hỏng, gói do bộ mã hoá Python tạo |
-| `test_lds006` | 10 | giải mã gói LDS-006, tổng kiểm, bắt lại đầu gói, 1 vòng = 360 tia, bộ PI điều tốc motor quét, cửa sổ gói lấy speed, gói "đứng yên" `5A A5` |
+| `test_lds006` | 8 | giải mã gói LDS-006, tổng kiểm, bắt lại đầu gói, 1 vòng = 360 tia, cửa sổ gói lấy speed, gói "đứng yên" `5A A5` |
 
 Chạy: `cd firmware_esp32 && pio test -e native`. Chạy một bộ: `pio test -e native -f test_pid`.
 
@@ -266,7 +259,7 @@ Danh sách mã nguồn cần tải bằng `vcs import` để build micro-ROS Age
 | File | Nội dung |
 |---|---|
 | `package.xml`, `CMakeLists.txt` | Khai báo gói, phụ thuộc; cài các thư mục `launch`, `meshes`, `rviz`, `urdf` |
-| `urdf/amr_3wd.urdf.xacro` | Mô hình: tham số `xacro:arg` (bánh, LiDAR, `use_meshes`), `property` (thân, bánh mắt trâu), macro tính quán tính (hộp, trụ, cầu), macro `drive_wheel` dùng chung cho 2 bánh, các link và joint. Tự báo lỗi nếu LiDAR thấp hơn nóc xe. Giải thích: [Buổi 04](buoi04_mo_hinh_xe.md) |
+| `urdf/amr_3wd.urdf.xacro` | Mô hình: tham số `xacro:arg` (bánh, LiDAR, `use_meshes`), `property` (thân, bánh mắt trâu), macro tính quán tính (hộp, trụ, cầu), macro `drive_wheel` dùng chung cho 2 bánh, các link và joint. Tự báo lỗi nếu LiDAR thấp hơn nóc xe. Giải thích: [Buổi 07](buoi07_mo_hinh_xe_urdf.md) |
 | `launch/display.launch.py` | Chạy `xacro` → `robot_state_publisher`; `preview:=true` thêm thanh trượt và TF `odom` tĩnh; mở RViz |
 | `rviz/robot_view.rviz` | Cấu hình RViz: Grid, RobotModel, TF, LaserScan (`/scan`), Odometry (`/odom`); Fixed Frame `odom` |
 | `meshes/*.stl`, `scripts/stl_tool.py` | Hình 3D (mẫu hoặc từ FreeCAD) và công cụ kiểm tra STL. Xem [ros2_ws/docs/FREECAD_URDF.md](../ros2_ws/docs/FREECAD_URDF.md) |
@@ -289,13 +282,13 @@ Danh sách mã nguồn cần tải bằng `vcs import` để build micro-ROS Age
 |---|---|
 | `launch/bringup.launch.py` | Agent (`agent:=auto` dùng gói ROS nếu có, không thì Docker; `ros`, `docker`, `none`); với Docker, tự dừng container khi tắt; node `lidar_bridge`; gọi `display.launch.py` (RViz, URDF). Tham số: `agent_port`, `lidar_port`, `rviz`, `use_meshes`... |
 | `launch/slam.launch.py` | `bringup` (tắt RViz của nó) + `async_slam_toolbox_node` + RViz `slam.rviz` |
-| `launch/slam_handheld.launch.py` | Vẽ bản đồ **cầm tay** ([Buổi 06](buoi06_slam_cam_tay.md)): LiDAR bridge + URDF + `joint_state_publisher` + TF `odom → base_footprint` đứng yên + slam_toolbox (`mapper_params_handheld.yaml`) + RViz `slam_handheld.rviz`. **Không** chạy Agent |
+| `launch/slam_handheld.launch.py` | (Tuỳ chọn) Vẽ bản đồ **cầm tay** ([Buổi 10, mục 3.4](buoi10_slam_ve_ban_do.md)): LiDAR bridge + URDF + `joint_state_publisher` + TF `odom → base_footprint` đứng yên + slam_toolbox (`mapper_params_handheld.yaml`) + RViz `slam_handheld.rviz`. **Không** chạy Agent |
 | `launch/navigation.launch.py` | `bringup` + định vị (`map_server` + AMCL từ bản đồ; báo lỗi rõ và dừng nếu không thấy file bản đồ; hoặc `slam:=true` dùng slam_toolbox) + Nav2 (`navigation_launch.py` của gói `nav2_bringup`) + RViz `navigation.rviz` |
-| `config/mapper_params_online_async.yaml` | Tham số slam_toolbox ([Buổi 13](buoi13_slam_ve_ban_do.md#33-file-của-dự-án-dùng-trong-buổi-này)) |
-| `config/mapper_params_handheld.yaml` | Như trên, khác 4 dòng cho chế độ cầm tay ([Buổi 06](buoi06_slam_cam_tay.md#34-file-của-dự-án-dùng-trong-buổi-này)) |
-| `config/nav2_params.yaml` | Tham số Nav2, các khối: `amcl`, `bt_navigator`, `controller_server` (Regulated Pure Pursuit), `local_costmap`, `global_costmap`, `map_server`, `map_saver`, `planner_server` (NavFn), `smoother_server`, `behavior_server`, `waypoint_follower`, `velocity_smoother`. Đầu file tóm tắt các lựa chọn cho Wi-Fi ([Buổi 14](buoi14_nav2_tu_dan_duong.md#33-file-của-dự-án-dùng-trong-buổi-này)) |
+| `config/mapper_params_online_async.yaml` | Tham số slam_toolbox ([Buổi 10](buoi10_slam_ve_ban_do.md#33-file-của-dự-án-dùng-trong-buổi-này)) |
+| `config/mapper_params_handheld.yaml` | Như trên, khác 4 dòng cho chế độ cầm tay |
+| `config/nav2_params.yaml` | Tham số Nav2, các khối: `amcl`, `bt_navigator`, `controller_server` (Regulated Pure Pursuit), `local_costmap`, `global_costmap`, `map_server`, `map_saver`, `planner_server` (NavFn), `smoother_server`, `behavior_server`, `waypoint_follower`, `velocity_smoother`. Đầu file tóm tắt các lựa chọn cho Wi-Fi ([Buổi 11](buoi11_nav2_tu_dan_duong.md#33-file-của-dự-án-dùng-trong-buổi-này)) |
 | `rviz/slam.rviz`, `rviz/navigation.rviz` | Cấu hình RViz (Fixed Frame `map`; bản đồ, costmap, đường đi, nút đặt vị trí và đích) |
-| `scripts/calibrate_odom.py` | Công cụ hiệu chỉnh odometry: `OdomTracker` cộng dồn quãng đường và góc (tính cả nhiều vòng); `corrected_wheel_radius`, `corrected_wheel_separation`; đọc giá trị mặc định từ URDF ([Buổi 11](buoi11_hieu_chinh_odometry.md)) |
+| `scripts/calibrate_odom.py` | Công cụ hiệu chỉnh odometry: `OdomTracker` cộng dồn quãng đường và góc (tính cả nhiều vòng); `corrected_wheel_radius`, `corrected_wheel_separation`; đọc giá trị mặc định từ URDF ([Buổi 08](buoi08_hieu_chinh_odometry.md)) |
 | `test/test_bringup_config.py` | Các launch file nạp được, không rò tham số; tham số Nav2 hợp với Wi-Fi; `robot_radius` phủ thân xe; tham số SLAM; **thông số khớp firmware** |
 | `test/test_naming_consistency.py` | **Tên topic và frame thống nhất** giữa firmware ↔ URDF ↔ bridge ↔ slam_toolbox ↔ Nav2 ↔ RViz |
 | `test/test_calibrate_odom.py` | Toán của công cụ hiệu chỉnh, mô phỏng sai số thật |
@@ -304,7 +297,7 @@ Danh sách mã nguồn cần tải bằng `vcs import` để build micro-ROS Age
 
 * **Trên laptop:** `pio test -e native` (56 test firmware) và `colcon test` (87 test ROS).
 * **Trên GitHub** (`.github/workflows/ci.yml`), mỗi lần đẩy code:
-  * job `firmware`: cài PlatformIO, chạy 56 test, **build firmware ESP32** thật (cả chương trình thử `lds006_test`);
+  * job `firmware`: cài PlatformIO, chạy 54 test, **build firmware ESP32** thật (cả chương trình thử `lds006_test`);
   * job `ros2`: trong môi trường Ubuntu 22.04 + ROS 2 Humble, chạy đúng các bước của Buổi 01 (`vcs
     import`, `rosdep`, `colcon build`, `colcon test`).
 

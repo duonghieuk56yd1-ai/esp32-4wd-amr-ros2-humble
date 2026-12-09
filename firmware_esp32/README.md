@@ -1,13 +1,13 @@
 # firmware_esp32 — Robot 2WD vi sai + LiDAR, micro-ROS (ROS 2 Humble) qua Wi-Fi
 
 Firmware PlatformIO cho **ESP32-WROOM-32** (`esp32dev`, framework Arduino) điều khiển robot tự hành
-3 bánh: 2 bánh chủ động phía sau có encoder (driver **TB6612FNG**) + 1 bánh mắt trâu phía trước.
+3 bánh: 2 bánh chủ động phía sau có encoder (driver **L298N giữ jumper ENA/ENB**) + 1 bánh mắt trâu phía trước.
 Robot liên lạc với Laptop **hoàn toàn không dây qua Wi-Fi UDP**:
 
 | Kênh | Cổng UDP | Nội dung |
 |---|---|---|
 | micro-ROS agent | `8888` | `/cmd_vel`, `/odom`, `/joint_states`, `/tf` |
-| Cầu nối LiDAR | `8889` | 1 gói nhị phân / 1 vòng quét 360° (LDS-006, YDLIDAR X2 hoặc Camsense X1) |
+| Cầu nối LiDAR | `8889` | 1 gói nhị phân / 1 vòng quét 360° (LiDAR LDS-006) |
 
 ## Kiến trúc
 
@@ -17,7 +17,7 @@ Robot liên lạc với Laptop **hoàn toàn không dây qua Wi-Fi UDP**:
  │ ISR encoder (CHANGE A/B, giải mã x4)                        │ │ Wi-Fi + lwIP stack      │
  │        │ tick                                               │ │                         │
  │ control task (50 Hz, ưu tiên 10)                            │ │ LiDAR task (ưu tiên 4)  │
- │   encoder -> rad, rad/s -> PID (anti-windup) -> PWM TB6612  │ │  Serial2 -> kaiaai/LDS  │
+ │   encoder -> rad, rad/s -> PID (anti-windup) -> PWM L298N   │ │  Serial2 -> LDS-006     │
  │   odometry vi sai (x, y, yaw) · failsafe · bảo vệ động cơ   │ │  gom 360 tia (1°/tia)   │
  │        ▲ cmd_vel          │ trạng thái robot                │ │  -> UDP 8889 (1124 B)   │
  │ micro-ROS task (ưu tiên 5)▼                                 │ └─────────────────────────┘
@@ -36,10 +36,10 @@ Robot liên lạc với Laptop **hoàn toàn không dây qua Wi-Fi UDP**:
 
 ```
 firmware_esp32/
-├── platformio.ini            # esp32dev + micro_ros_platformio (humble, wifi) + kaiaai/LDS; env native để test
+├── platformio.ini            # esp32dev + micro_ros_platformio (humble, wifi) ; env lds006_test thử LiDAR; env native để test
 ├── include/
 │   ├── secrets.h             # WIFI_SSID, WIFI_PASSWORD, AGENT_IP, AGENT_PORT (8888)
-│   ├── pinout.h              # chân TB6612FNG, encoder, Serial2 LiDAR, LED
+│   ├── pinout.h              # chân L298N (IN1..IN4), encoder, Serial2 LiDAR, LED
 │   └── robot_config.h        # cơ khí, PID, failsafe, ROS, chọn LiDAR (1 dòng)
 ├── src/
 │   ├── main.cpp              # khởi tạo an toàn, Wi-Fi, tạo task, LED, log trạng thái
@@ -47,7 +47,7 @@ firmware_esp32/
 │   ├── microros_task.*       # Core 1: node micro-ROS
 │   ├── lidar_task.*          # Core 0: LiDAR -> UDP
 │   ├── encoders.*            # ngắt ngoài quadrature x4
-│   ├── motor_driver.*        # TB6612FNG + LEDC PWM 20 kHz
+│   ├── motor_driver.*        # L298N: LEDC PWM 20 kHz thẳng trên IN1..IN4
 │   ├── shared_state.*        # dữ liệu dùng chung giữa các task
 │   └── tools/lds006_test.cpp # chương trình thử riêng LDS-006 (env lds006_test, không thuộc firmware chính)
 ├── lib/amr_core/             # logic thuần (test được trên PC): PID, động học, encoder, gói LiDAR
@@ -62,19 +62,19 @@ Chân được chọn để tránh strapping pin quan trọng (0, 12), chân fla
 GPIO 36/39 (lỗi phần cứng gây ngắt giả khi bật Wi-Fi); GPIO 21/22 để dành cho I2C (IMU sau này).
 Sửa trong `include/pinout.h` nếu đấu khác.
 
-### TB6612FNG
+### L298N (giữ cả 3 jumper: +12V/5V-EN, ENA, ENB)
 
-| TB6612FNG | ESP32 | Ghi chú |
+| L298N | ESP32 / nối tới | Ghi chú |
 |---|---|---|
-| PWMA | GPIO 25 | motor **trái** (kênh A) |
-| AIN1 / AIN2 | GPIO 32 / GPIO 33 | |
-| PWMB | GPIO 16 | motor **phải** (kênh B) |
-| BIN1 / BIN2 | GPIO 26 / GPIO 27 | |
-| STBY | GPIO 17 | LOW = standby |
-| VCC | 3.3 V | logic |
-| VM | nguồn motor (vd 7.4–12 V) | thêm tụ 100–470 µF sát chân VM |
-| AO1/AO2, BO1/BO2 | motor trái, motor phải | |
-| GND | GND chung | |
+| IN1 / IN2 | GPIO 32 / GPIO 33 | motor **trái** (OUT1/OUT2), PWM trên chân IN |
+| IN3 / IN4 | GPIO 26 / GPIO 27 | motor **phải** (OUT3/OUT4) |
+| ENA, ENB | jumper giữ nguyên | EN luôn bật: duty 0 = phanh, không nhả trôi |
+| 12V | pin 3S qua cầu chì 5 A và công tắc | |
+| GND | âm pin, nối tiếp sang IN− của buck | GND chung với ESP32 qua buck |
+| 5V | **để trống** | 5 V cho ESP32/LiDAR lấy từ buck |
+| OUT1..OUT4 | motor trái, motor phải | |
+
+GPIO 15, 16, 17, 25 để trống.
 
 ### Encoder (JGA25-370: 11 xung × hộp số 1:34 = 374 xung/vòng)
 
@@ -92,25 +92,23 @@ tick/vòng ≈ 0.14 mm quãng đường bánh mỗi tick.
 
 | LiDAR | ESP32 | Ghi chú |
 |---|---|---|
-| TX | GPIO 13 (ESP32 nghe) | 115200 baud. **Không** dùng GPIO 12 (strapping) |
-| RX (nếu có) | GPIO 14 (ESP32 gửi) | **LDS-006: bắt buộc** (ESP32 gửi `startlds$`) |
-| M_SCTR (YDLIDAR X2) | GPIO 15 | tuỳ chọn; không nối thì LiDAR quay tốc độ mặc định |
-| Motor quét (LDS-006) | GPIO 15 → 220 Ω → gate MOSFET logic-level (IRLZ44N, AOD4184), 10 kΩ gate–GND | motor: 5 V → motor → drain; source → GND; diode 1N5819 song song motor. PWM 20 kHz, PI giữ trường speed ≈ `LDS006_TARGET_SPEED` |
-| VCC | 5 V | dòng khởi động motor LiDAR khá lớn: nên cấp từ nguồn 5 V riêng (buck), không lấy từ chân 5V của DevKit khi cắm USB. LDS-006 ghi 5 V 0,43–0,44 A: cấp từ sạc dự phòng / Buck, không lấy từ cổng USB laptop |
+| TX (xanh lá) | 1 kΩ → GPIO 13 (ESP32 nghe) | 115200 baud. **Không** dùng GPIO 12 (strapping) |
+| RX (xanh dương) | 1 kΩ → GPIO 14 (ESP32 gửi) | bắt buộc (ESP32 gửi `startlds$`) |
+| VCC (đỏ) | 5 V từ buck | LiDAR loại **4 dây**: motor quét nối sẵn bên trong, có điện là tự quay (~0,44 A) |
 | GND | GND | |
 
 **LDS-006** (LiDAR robot hút bụi Ecovacs Deebot, không có tài liệu hãng): driver riêng
 `lib/amr_core/src/amr_lds006.*` theo giao thức cộng đồng dịch ngược: UART 115200 8N1, lệnh
 `startlds$`, gói 22 byte `FA | chỉ số A0..F9 (4°/gói) | speed LE | 4 × (khoảng cách mm LE, phản xạ LE) |
 checksum = tổng byte 0..19`; chỉ số `FB` = motor sai tốc độ; khoảng cách 0/0x7777/0x8888/0x9999 = không
-có phản hồi. Speed để điều tốc chỉ lấy từ gói `A6..F3` (và `FB`), như driver STM32 của Aluminum-z.
-Log `[STAT]` có `lspd` (speed LiDAR báo) và `lduty` (duty motor quét). Hướng dẫn đấu nối:
-[Buổi 05](../buoi/buoi05_lidar_lds006.md).
+có phản hồi. Speed chỉ lấy từ gói `A6..F3` (và `FB`), như driver STM32 của Aluminum-z, để theo dõi.
+Log `[STAT]` có `lspd` (speed LiDAR báo, ≈ vòng/phút × 100). Hướng dẫn đấu nối:
+[Buổi 09](../buoi/buoi09_lidar.md).
 
 Thử riêng LiDAR (không Wi-Fi, không micro-ROS; chuyển từ driver STM32
 [Aluminum-z/Laser-Radar-LDS-006-Drive-Test](https://github.com/Aluminum-z/Laser-Radar-LDS-006-Drive-Test)):
-`pio run -e lds006_test -t upload && pio device monitor`. Mỗi giây in speed, duty, số gói, khoảng cách ở
-0/90/180/270°; phím `+`/`-`/`a`/`0`/`s`/`$`/`d`/`h` (xem đầu file `src/tools/lds006_test.cpp`).
+`pio run -e lds006_test -t upload && pio device monitor`. Mỗi giây in speed, số gói, khoảng cách ở
+0/90/180/270°; phím `s`/`$`/`x`/`d`/`h`/`w` (xem đầu file `src/tools/lds006_test.cpp`).
 
 LED trạng thái: GPIO 2 (LED trên board DevKit).
 
@@ -127,16 +125,8 @@ LED trạng thái: GPIO 2 (LED trên board DevKit).
 
    Nên đặt IP tĩnh / DHCP reservation cho Laptop vì firmware gửi cả micro-ROS lẫn LiDAR tới IP này.
 
-2. **Chọn LiDAR** — `include/robot_config.h`, chỉ để lại đúng một dòng:
-
-   ```c
-   #define LIDAR_LDS006            // LDS-006 (Ecovacs Deebot), mặc định
-   // #define LIDAR_YDLIDAR_X2     // YDLIDAR X2 / X2L / S2
-   // #define LIDAR_CAMSENSE_X1    // Camsense X1 / X2
-   ```
-
-3. **Thông số robot** — cũng trong `robot_config.h`: `WHEEL_RADIUS_M 0.0325`,
-   `WHEEL_SEPARATION_M 0.18`, `ENCODER_PPR 374`, `PID_KP/KI/KD`, giới hạn vận tốc, thời gian
+2. **Thông số robot** — trong `include/robot_config.h`: `WHEEL_RADIUS_M 0.055`,
+   `WHEEL_SEPARATION_M 0.200`, `ENCODER_PPR 374`, `PID_KP/KI/KD`, giới hạn vận tốc, thời gian
    failsafe, tên frame/joint (phải khớp URDF), góc lắp LiDAR, số tia/vòng…
 
 ## Build & nạp
@@ -332,8 +322,6 @@ pio test -e native
 
 * `platform = espressif32 @ 6.13.0` (Arduino-ESP32 2.0.17 / ESP-IDF 4.4) và
   `micro_ros_platformio` được ghim commit để build lặp lại được.
-* `kaiaai/LDS` được ghim commit `6e17803` vì có bản sửa kiểm tra checksum gói Camsense X1 (chưa có
-  trong bản 0.6.3 trên registry).
 * `tf2_msgs` không nằm trong bản build mặc định của micro_ros_platformio nên được thêm qua
   `extra_packages/tf2_msgs` (nguyên bản từ `ros2/geometry2` nhánh humble, giấy phép BSD).
 * micro-ROS mặc định: MTU 512 B, lịch sử stream 4 → message reliable tối đa ~2 KB

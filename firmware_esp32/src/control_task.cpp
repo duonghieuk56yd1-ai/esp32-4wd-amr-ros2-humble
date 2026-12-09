@@ -41,7 +41,7 @@ constexpr uint32_t kStallMs = 1000;
 
 constexpr uint32_t kTaskStackBytes = 6144;
 
-MotorDriverTB6612 g_motors;
+MotorDriverL298N g_motors;
 QuadratureEncoder g_encoders[2];
 TaskHandle_t g_task = nullptr;
 
@@ -49,13 +49,7 @@ inline float clampf(float v, float lo, float hi) { return v < lo ? lo : (v > hi 
 
 [[maybe_unused]] const char* sideName(int i) { return i == 0 ? "TRAI" : "PHAI"; }
 
-void cutMotors() {
-#if FAILSAFE_BRAKE
-  g_motors.brake();
-#else
-  g_motors.standby();
-#endif
-}
+void cutMotors() { g_motors.stop(); }
 
 void controlTask(void*) {
   const amr::DiffDriveKinematics kin(WHEEL_RADIUS_M, WHEEL_SEPARATION_M);
@@ -164,14 +158,14 @@ void controlTask(void*) {
         // Đã dừng hẳn: xoá PID (không ù motor, không tích phân vô ích), duty = 0 -> phanh
         pid[0].reset();
         pid[1].reset();
-        g_motors.setDuty(MotorDriverTB6612::kLeft, 0.0f);
-        g_motors.setDuty(MotorDriverTB6612::kRight, 0.0f);
+        g_motors.setDuty(MotorDriverL298N::kLeft, 0.0f);
+        g_motors.setDuty(MotorDriverL298N::kRight, 0.0f);
         runaway_ms[0] = runaway_ms[1] = stall_ms[0] = stall_ms[1] = 0;
         state = DriveState::kIdle;
       } else {
         for (int i = 0; i < 2; ++i) {
           duty[i] = pid[i].update(target_arr[i], vel[i], dt);
-          g_motors.setDuty(static_cast<MotorDriverTB6612::Side>(i), duty[i]);
+          g_motors.setDuty(static_cast<MotorDriverL298N::Side>(i), duty[i]);
         }
         state = DriveState::kRunning;
 

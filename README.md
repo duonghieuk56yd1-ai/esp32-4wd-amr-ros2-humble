@@ -1,31 +1,30 @@
 # Robot tự hành ESP32 + LiDAR · micro-ROS · ROS 2 Humble qua Wi-Fi — Cẩm nang A–Z
 
-Robot vi sai 3 bánh: **2 bánh chủ động phía sau có encoder** (JGA25-370 + TB6612FNG) và **1 bánh
-mắt trâu phía trước**, LiDAR 2D (**LDS-006**, **YDLIDAR X2** hoặc **Camsense X1**). ESP32 nói chuyện với Laptop
+Robot vi sai 3 bánh: **2 bánh chủ động Ø110 mm có encoder** (driver **L298N**) và **1 bánh mắt trâu
+phía trước**, LiDAR 2D **LDS-006** (bản 4 dây). ESP32 nói chuyện với Laptop
 **hoàn toàn không dây qua Wi-Fi UDP**; Laptop chạy ROS 2 Humble để hiển thị 3D, quét bản đồ (SLAM) và
 tự dẫn đường tránh vật cản (Nav2).
 
-Tài liệu này đi theo đúng thứ tự làm việc: **mua linh kiện → đấu nguồn → đấu dây → cài phần mềm →
-nạp firmware → Bước 1 → Bước 2 → Bước 3 → Bước 4**. Làm lần lượt, mỗi bước đều có cách kiểm tra
-"đã đúng chưa" trước khi sang bước sau.
+Xe đã lắp xong phần cứng. Thứ tự làm việc: **kiểm tra dây/nguồn → cài phần mềm → nạp firmware (VS
+Code) → Bước 1 → Bước 2 → Bước 3 → Bước 4**.
 
-> **Bắt đầu từ đây → [Lộ trình 15 buổi](buoi/README.md)**: đi từ board ESP32 trơn tới robot tự vẽ
+> **Bắt đầu từ đây → [Lộ trình 12 buổi](buoi/README.md)**: đi từ xe đã lắp xong tới robot tự vẽ
 > bản đồ và tự dẫn đường. Mỗi buổi làm một phần của **chính dự án này**, giải thích đúng những file
 > và tham số đang dùng, có kết quả cần thấy, bảng xử lý lỗi và sổ tay ghi số liệu. Kèm 4 phụ lục:
-> [mua linh kiện](buoi/phu_luc_a_mua_linh_kien.md), [kỹ năng cơ bản](buoi/phu_luc_b_ky_nang_co_ban.md)
+> [linh kiện của xe](buoi/phu_luc_a_mua_linh_kien.md), [kỹ năng cơ bản](buoi/phu_luc_b_ky_nang_co_ban.md)
 > (terminal, đo, hàn), [đọc hiểu mã nguồn](buoi/phu_luc_c_doc_hieu_ma_nguon.md),
 > [từ điển thuật ngữ](buoi/phu_luc_d_tu_dien_thuat_ngu.md). Cẩm nang dưới đây là phần **tra cứu** cho
 > các buổi đó.
 >
 > Tuỳ chọn: [hoc/](hoc/) gồm 11 bài tập nhỏ tách rời (nháy LED, UDP, micro-ROS...) để hiểu sâu từng
 > khái niệm; [docs/GIAI_DOAN_1_ESP32_LAPTOP.md](docs/GIAI_DOAN_1_ESP32_LAPTOP.md) là bản gọn của
-> Buổi 01–03.
+> Buổi 01, 03, 04.
 
 ## Mục lục
 
 0. [Tổng quan hệ thống](#0-tổng-quan-hệ-thống)
 1. [Linh kiện & dụng cụ](#1-linh-kiện--dụng-cụ)
-2. [Sơ đồ cấp nguồn an toàn](#2-sơ-đồ-cấp-nguồn-an-toàn-lipo-3s--2-mạch-buck)
+2. [Sơ đồ cấp nguồn](#2-sơ-đồ-cấp-nguồn-pin-3s--l298n--buck-5-v)
 3. [Bảng nối dây chi tiết](#3-bảng-nối-dây-chi-tiết)
 4. [Cài phần mềm trên Laptop Ubuntu 22.04](#4-cài-phần-mềm-trên-laptop-ubuntu-2204)
 5. [Cấu hình & nạp firmware ESP32](#5-cấu-hình--nạp-firmware-esp32)
@@ -44,7 +43,7 @@ nạp firmware → Bước 1 → Bước 2 → Bước 3 → Bước 4**. Làm l
 ```
         ROBOT (ESP32-WROOM-32)                            LAPTOP (Ubuntu 22.04 + ROS 2 Humble)
  ┌──────────────────────────────────────┐   Wi-Fi    ┌───────────────────────────────────────────┐
- │ Core 1: encoder → PID 50 Hz → TB6612 │  2.4 GHz   │ micro-ROS agent  UDP 8888                 │
+ │ Core 1: encoder → PID 50 Hz → L298N  │  2.4 GHz   │ micro-ROS agent  UDP 8888                 │
  │         odometry · failsafe          │◄──────────►│   ⇄ /cmd_vel  /odom  /joint_states  /tf    │
  │ Core 1: micro-ROS node "esp32_base"  │            │ amr_lidar_bridge UDP 8889 → /scan          │
  │ Core 0: LiDAR (Serial2) → gói UDP    │            │ robot_state_publisher · RViz2             │
@@ -58,7 +57,7 @@ nạp firmware → Bước 1 → Bước 2 → Bước 3 → Bước 4**. Làm l
 | `/odom` | `nav_msgs/Odometry` | ESP32 | 30 Hz |
 | `/joint_states` | `sensor_msgs/JointState` (`left_wheel_joint`, `right_wheel_joint`) | ESP32 | 30 Hz |
 | `/tf` `odom → base_footprint` | `tf2_msgs/TFMessage` | ESP32 | 30 Hz |
-| `/scan` (`frame_id = laser_frame`) | `sensor_msgs/LaserScan` | `amr_lidar_bridge` | ~7 Hz (X2), ~5 Hz (X1), ~4–5 Hz (LDS-006) |
+| `/scan` (`frame_id = laser_frame`) | `sensor_msgs/LaserScan` | `amr_lidar_bridge` | ~4–5 Hz |
 | `/tf` `base_footprint → base_link → bánh xe, laser_frame` | URDF | `robot_state_publisher` | 30 Hz |
 | `/tf` `map → odom` | | slam_toolbox (Bước 3) hoặc AMCL (Bước 4) | |
 
@@ -68,163 +67,94 @@ nạp firmware → Bước 1 → Bước 2 → Bước 3 → Bước 4**. Làm l
 
 | Linh kiện | SL | Ghi chú |
 |---|---|---|
-| ESP32 DevKit V1 (ESP32-WROOM-32) | 1 | board PlatformIO `esp32dev` |
-| Module driver **TB6612FNG** | 1 | 2 kênh, 1.2 A liên tục / 3.2 A đỉnh mỗi kênh, VM tối đa 15 V |
-| Động cơ **JGA25-370 12 V có encoder Hall**, hộp số 1:34 | 2 | 11 xung/vòng motor × 34 = **374 xung/vòng bánh** |
-| Bánh xe Ø65 mm (bán kính 32.5 mm) + khớp nối trục | 2 | |
-| Bánh mắt trâu (ball caster) | 1 | gắn phía trước |
-| LiDAR **LDS-006** *hoặc* **YDLIDAR X2/X2L** *hoặc* **Camsense X1** | 1 | UART 115200, nguồn 5 V. LDS-006 cần thêm 1 MOSFET logic-level (IRLZ44N) điều tốc motor quét |
-| Pin **LiPo 3S** 11.1 V (1500–2200 mAh, ≥ 20C) + sạc cân bằng | 1 | đầy 12.6 V, cạn 9.9 V |
-| Mạch hạ áp **Buck #1: 5 V, ≥ 3 A** (LM2596, XL4015, MP1584…) | 1 | cho ESP32 + LiDAR |
-| Mạch hạ áp **Buck #2: 3.3 V** (Mini-360, LM2596 chỉnh 3.3 V…) | 1 | cho 2 encoder + logic TB6612 |
-| Cầu chì 5 A + đế, công tắc nguồn ≥ 5 A, giắc XT60 | 1 | |
-| Tụ hoá 470 µF/25 V, 1000 µF/10 V, 100 µF/10 V; tụ gốm 100 nF × 2 | | chống sụt áp, lọc nhiễu motor |
-| Còi báo pin yếu LiPo (cắm vào dây cân bằng) | 1 | rất nên có |
-| Dây AWG20 (đường nguồn), dây dupont/AWG26 (tín hiệu), cáp USB **có truyền dữ liệu** | | |
-| Đồng hồ vạn năng, mỏ hàn, thước dây, băng dính đánh dấu sàn | | |
+| ESP32 DevKit V1 (ESP32-WROOM-32) + **đế mở rộng** có cột G-V-S | 1 | board PlatformIO `esp32dev`; jumper cột V đặt **3.3V** |
+| Driver **L298N** | 1 | **giữ 3 jumper** (5V-EN, ENA, ENB); chỉ nối IN1–IN4 |
+| Motor DC 12 V có encoder Hall, hộp số 1:34 | 2 | 11 xung/vòng motor × 34 = **374 xung/vòng bánh** |
+| Bánh xe **Ø110 mm** | 2 | tâm 2 bánh cách **200 mm** |
+| Bánh mắt trâu | 1 | 180 mm trước trục bánh |
+| LiDAR **LDS-006** bản 4 dây + 2 điện trở 1 kΩ | 1 | UART 115200, 5 V; motor quét nối sẵn bên trong |
+| Pin **3S** (đầy 12,6 V, cạn 9,9 V) | 1 | |
+| Mạch hạ áp (buck) chỉnh **5,0–5,1 V**, ≥ 2 A | 1 | cho ESP32 (VIN) + LiDAR |
+| Cầu chì 5 A + đế, công tắc ≥ 5 A | 1 | |
+| 2 tầng mica (mặt trên 75 mm và 130 mm), cột đồng M3 | | |
+| Đồng hồ vạn năng, thước dây, băng dính đánh dấu sàn | | |
+
+Chi tiết và khi cần thay: [Phụ lục A](buoi/phu_luc_a_mua_linh_kien.md).
 
 ---
 
-## 2. Sơ đồ cấp nguồn an toàn (LiPo 3S → 2 mạch Buck)
-
-**Vì sao ESP32 hay bị reset (brownout)?** Lúc motor khởi động/đảo chiều, dòng vọt lên vài ampe làm
-điện áp pin sụt và đất (GND) "nảy"; cùng lúc Wi-Fi của ESP32 phát cần ~0.5 A đỉnh. Nếu ESP32 lấy
-điện chung đường với motor (hoặc từ chân 5V của driver, hoặc chỉ từ cổng USB), điện áp 3.3 V trên
-chip tụt dưới ~2.5 V → **brownout reset**. Cách chữa: mỗi khối có **đường nguồn riêng đi thẳng từ
-pin**, có tụ dự trữ, và GND nối **hình sao**.
+## 2. Sơ đồ cấp nguồn (pin 3S → L298N + buck 5 V)
 
 ```
-                  Cầu chì 5 A     Công tắc
- LiPo 3S (+) ───────[ ~ ]────────[ / ]──────●── (A) ──────────────────► TB6612FNG  VM
- 11.1–12.6 V                                │                    tụ 470 µF/25 V sát chân VM–GND
-                                            │
-                                            ├── (B) ► Buck #1 IN+    OUT+ 5.0 V ──●──► ESP32  VIN
-                                            │                                     ├──► LiDAR  5V
-                                            │                    tụ 1000 µF/10 V ─┘
-                                            │
-                                            └── (C) ► Buck #2 IN+    OUT+ 3.3 V ──●──► Encoder TRÁI  VCC
-                                                                                  ├──► Encoder PHẢI  VCC
-                                                                                  ├──► TB6612FNG  VCC (logic)
-                                                                 tụ 100 µF/10 V ──┘
- LiPo 3S (−) ────────────────────────── ● ĐIỂM GND CHUNG (hình sao) ──────────────────────────────
-                                        ├─► TB6612 GND (gần VM)      ├─► Buck #1 IN− / OUT−
-                                        ├─► Buck #2 IN− / OUT−       ├─► ESP32 GND
-                                        └─► LiDAR GND                └─► Encoder GND (×2)
+ Pin 3S (+) ──[cầu chì 5 A]──[công tắc]──┬──► L298N  cọc 12V
+                                         └──► Buck   IN+
+ Pin 3S (−) ─────────────────────────────────► L298N  cọc GND ──► Buck IN−
 
- Motor: hàn 1 tụ gốm 100 nF ngay giữa 2 cực của MỖI motor (giảm nhiễu chổi than).
+ Buck OUT+ (5,0 V) ──┬──► ESP32 VIN
+                     └──► LiDAR dây đỏ
+ Buck OUT− ──────────────► ESP32 G
+ L298N cọc 5V: để trống
 ```
 
-**Nguyên tắc bắt buộc**
+1. **Chỉnh buck 5,0–5,1 V trước** khi nối ESP32 (buck mới thường để sẵn áp cao).
+2. **Không bao giờ** nối 5 V vào chân **3V3** của ESP32.
+3. **Mọi GND chung**: pin −, L298N, buck, ESP32, LiDAR, encoder.
+4. Encoder lấy **3,3 V** từ cột V của đế (jumper 3.3V): tín hiệu A/B bằng áp nguồn encoder, mà chân
+   ESP32 chỉ chịu 3,3 V.
 
-1. Ba nhánh (A) motor, (B) Buck 5 V, (C) Buck 3.3 V **tách ra ngay sau công tắc**, mỗi nhánh một dây
-   riêng — không nối tiếp kiểu "pin → driver → buck".
-2. **Chỉnh điện áp buck TRƯỚC khi nối tải**: cấp pin cho buck, vặn biến trở đo bằng đồng hồ:
-   Buck #1 = **5.0–5.1 V**, Buck #2 = **3.30 V** (không vượt 3.4 V). Sau đó mới nối ESP32/LiDAR/encoder.
-3. Chỉ cấp 5 V vào chân **VIN** (hoặc 5V) của ESP32. **Tuyệt đối không cấp 5 V vào chân 3V3.**
-4. Encoder dùng **3.3 V** (từ Buck #2): tín hiệu A/B của encoder bằng điện áp nguồn của nó, mà chân
-   GPIO ESP32 **không chịu 5 V**.
-5. Mọi GND phải chung: thiếu GND chung thì encoder/LiDAR/driver đọc sai hoặc cháy chân.
-6. Buck #1 và Buck #2 cùng bật/tắt bằng một công tắc (encoder không được có điện khi ESP32 tắt).
-
-**Trình tự cấp điện lần đầu**
-
-1. Chưa cắm ESP32/LiDAR/encoder: bật công tắc, chỉnh và đo 2 buck như trên. Tắt công tắc.
-2. Đo điện trở giữa (+) và GND của từng đường 12 V / 5 V / 3.3 V: phải lớn (không chập).
-3. Nối tải, **kê robot cho 2 bánh không chạm đất**, bật công tắc, đo lại: VM ≈ 11–12.6 V, 5 V, 3.3 V.
-   LED xanh trên ESP32 bắt đầu nháy.
-
-**Pin LiPo**
-
-* Dùng sạc cân bằng (balance), không sạc khi không có người trông, cất trong túi chống cháy.
-* Không xả dưới **3.3 V/cell (9.9 V)**: gắn còi báo pin yếu vào dây cân bằng (đặt ngưỡng 3.5 V/cell).
-* Pin phồng, móp → bỏ, không dùng tiếp.
-
-**Cắm USB khi đang chạy pin?** ESP32 DevKit V1 thường có diode giữa cổng USB và chân VIN nên cắm USB
-để xem log khi robot đang chạy pin là được. Nếu board của bạn không có diode này (một số bản clone),
-chỉ cắm USB khi **tắt công tắc pin** (lúc đó motor không có điện, ESP32 chạy bằng USB).
+Các bước đo trước khi bật: [Buổi 02, mục 4](buoi/buoi02_kiem_tra_xe_da_lap.md#4-đo-theo-thứ-tự-5-bước).
 
 ---
 
 ## 3. Bảng nối dây chi tiết
 
-Chân đã chọn để tránh chân flash (GPIO 6–11), UART nạp code (1, 3), chân strapping quan trọng (0, 12)
-và GPIO 36/39 (lỗi phần cứng gây ngắt giả khi bật Wi-Fi). Đổi chân trong
+Sơ đồ trực quan: <https://claude.ai/artifact/FhRZbSpnSi4Efttw7vyPNb>. Chân khai báo trong
 [`firmware_esp32/include/pinout.h`](firmware_esp32/include/pinout.h).
 
-### 3.1. ESP32 ↔ TB6612FNG (kênh A = bánh TRÁI, kênh B = bánh PHẢI)
+### 3.1. ESP32 ↔ L298N (giữ jumper ENA/ENB)
 
-| ESP32 | TB6612FNG | Chức năng |
+| ESP32 | L298N | Chức năng |
 |---|---|---|
-| GPIO 25 | PWMA | PWM 20 kHz bánh trái |
-| GPIO 32 | AIN1 | chiều bánh trái |
-| GPIO 33 | AIN2 | chiều bánh trái |
-| GPIO 16 | PWMB | PWM 20 kHz bánh phải |
-| GPIO 26 | BIN1 | chiều bánh phải |
-| GPIO 27 | BIN2 | chiều bánh phải |
-| GPIO 17 | STBY | LOW = standby (2 motor nhả) |
-| GND | GND | GND chung |
+| GPIO 32 | IN1 | motor TRÁI (PWM khi tiến) |
+| GPIO 33 | IN2 | motor TRÁI (PWM khi lùi) |
+| GPIO 26 | IN3 | motor PHẢI (PWM khi tiến) |
+| GPIO 27 | IN4 | motor PHẢI (PWM khi lùi) |
 
-### 3.2. Nguồn & motor của TB6612FNG
+OUT1/OUT2 → motor trái, OUT3/OUT4 → motor phải. IN1 = PWM, IN2 = 0 → tiến; IN1 = 0, IN2 = PWM → lùi;
+cả hai 0 → phanh. PWM 20 kHz, 10 bit.
 
-| TB6612FNG | Nối tới | Ghi chú |
+### 3.2. Encoder ↔ ESP32 (cột G-V-S của đế, V = 3,3 V)
+
+| Dây encoder | Bánh TRÁI | Bánh PHẢI |
 |---|---|---|
-| VM | Pin 12 V (sau cầu chì + công tắc, nhánh A) | tụ 470 µF/25 V sát chân VM–GND |
-| VCC | Buck #2 **3.3 V** | nguồn logic (2.7–5.5 V) |
-| GND (cả 2–3 chân) | GND chung | |
-| AO1 / AO2 | Motor **TRÁI**: M+ (đỏ) / M− (trắng) | |
-| BO1 / BO2 | Motor **PHẢI**: M+ (đỏ) / M− (trắng) | |
+| Đen (GND) | G | G |
+| Xanh dương (VCC) | V (3,3 V) | V (3,3 V) |
+| Vàng (A) | GPIO 18 | GPIO 23 |
+| Cam (B) | GPIO 19 | GPIO 4 |
 
-### 3.3. Encoder JGA25-370 ↔ ESP32
+### 3.3. LiDAR LDS-006 ↔ ESP32 (Serial2, 115200 baud)
 
-Dây 6 màu thường gặp của JGA25-370 có encoder (**kiểm tra lại nhãn của người bán**):
-đỏ = M+, trắng = M−, xanh dương = VCC encoder, đen = GND encoder, vàng = C1 (A), xanh lá = C2 (B).
+| Dây LiDAR | Nối tới |
+|---|---|
+| Đỏ (5 V) | Buck OUT+ |
+| Đen (GND) | G |
+| Xanh lá (TX của LiDAR) | 1 kΩ → GPIO 13 (ESP32 nghe) |
+| Xanh dương (RX của LiDAR) | 1 kΩ → GPIO 14 (ESP32 gửi `startlds$`) |
 
-| Encoder | Bánh TRÁI | Bánh PHẢI |
-|---|---|---|
-| C1 / A (vàng) | GPIO 18 | GPIO 23 |
-| C2 / B (xanh lá) | GPIO 19 | GPIO 4 |
-| VCC (xanh dương) | Buck #2 **3.3 V** | Buck #2 **3.3 V** |
-| GND (đen) | GND chung | GND chung |
-| M+ / M− (đỏ / trắng) | TB6612 AO1 / AO2 | TB6612 BO1 / BO2 |
+**Không nối LiDAR vào GPIO 12** (chân strapping: bị kéo cao lúc khởi động thì ESP32 không chạy, xem
+[Buổi 09 mục 6](buoi/buoi09_lidar.md#6-nếu-sai)).
 
-Firmware bật điện trở kéo lên nội và giải mã **x4** (ngắt trên mọi cạnh của A và B):
-374 × 4 = **1496 tick/vòng bánh** ≈ 0.14 mm quãng đường mỗi tick. Lắp ngược chiều không sao: chỉnh
-bằng `*_INVERTED` ở Bước 2.
+### 3.4. Tra cứu theo chân ESP32
 
-### 3.4. LiDAR ↔ ESP32 (Serial2, 115200 baud)
-
-| LiDAR | ESP32 / nguồn | LDS-006 | YDLIDAR X2/X2L | Camsense X1 |
+| Chân | Nối | | Chân | Nối |
 |---|---|---|---|---|
-| 5V / VCC | Buck #1 **5 V** | ✔ | ✔ | ✔ |
-| GND | GND chung | ✔ | ✔ | ✔ |
-| TX (dữ liệu ra) | **GPIO 13** (ESP32 nghe) | ✔ (qua 1 kΩ) | ✔ | ✔ |
-| RX | **GPIO 14** (ESP32 gửi) | **bắt buộc** (qua 1 kΩ): ESP32 gửi `startlds$` | không cần | không có |
-| M_SCTR (tốc độ motor) | GPIO 15 | không có | tuỳ chọn, không nối thì quay tốc độ mặc định | không có |
-| Motor quét (2 dây riêng) | GPIO 15 → MOSFET | **bắt buộc**: ESP32 điều tốc qua MOSFET | không có | không có |
-
-Tín hiệu TX của X2 và Camsense X1 là mức 3.3 V, nối thẳng vào ESP32. **Không nối LiDAR vào GPIO 12**: chân
-strapping, LDS-006 kéo nó lên cao lúc khởi động và ESP32 không lên (xem
-[Buổi 05 mục 6](buoi/buoi05_lidar_lds006.md#6-nếu-sai)). **LDS-006** không có tài liệu
-hãng: motor quét phải điều tốc bằng PWM qua MOSFET logic-level (IRLZ44N / AOD4184), sơ đồ chi tiết ở
-[Buổi 05](buoi/buoi05_lidar_lds006.md). Chọn model LiDAR trong `robot_config.h` (mục 5.3).
-
-> **Mới có ESP32 + LiDAR, chưa có khung xe, motor?** Vẫn vẽ được bản đồ bằng cách cầm cụm LiDAR đi quanh
-> phòng: `ros2 launch amr_bringup slam_handheld.launch.py` ([Buổi 06](buoi/buoi06_slam_cam_tay.md)).
-
-### 3.5. Tra cứu theo chân ESP32
-
-| Chân ESP32 | Nối tới | | Chân ESP32 | Nối tới |
-|---|---|---|---|---|
-| VIN | Buck #1 5 V | | GPIO 18 | Encoder TRÁI A |
-| GND | GND chung | | GPIO 19 | Encoder TRÁI B |
-| GPIO 2 | LED trên board (trạng thái) | | GPIO 23 | Encoder PHẢI A |
-| GPIO 4 | Encoder PHẢI B | | GPIO 25 | TB6612 PWMA |
-| GPIO 12 | **không dùng** (strapping) | | GPIO 26 | TB6612 BIN1 |
-| GPIO 13 | LiDAR TX (ESP32 nghe) | | GPIO 17 | TB6612 STBY |
-| GPIO 14 | LiDAR RX (ESP32 gửi) | | GPIO 27 | TB6612 BIN2 |
-| GPIO 15 | LiDAR M_SCTR (X2, tuỳ chọn) / gate MOSFET motor quét (LDS-006) | | GPIO 32 | TB6612 AIN1 |
-| GPIO 16 | TB6612 PWMB | | GPIO 33 | TB6612 AIN2 |
-| | | | 3V3 | **không dùng** để cấp ngoài |
+| VIN | Buck OUT+ 5 V | | GPIO 18 | Encoder TRÁI A |
+| G | GND chung | | GPIO 19 | Encoder TRÁI B |
+| GPIO 2 | LED trạng thái (trên board) | | GPIO 23 | Encoder PHẢI A |
+| GPIO 4 | Encoder PHẢI B | | GPIO 26 | L298N IN3 |
+| GPIO 12 | **không dùng** (strapping) | | GPIO 27 | L298N IN4 |
+| GPIO 13 | LiDAR TX (ESP32 nghe) | | GPIO 32 | L298N IN1 |
+| GPIO 14 | LiDAR RX (ESP32 gửi) | | GPIO 33 | L298N IN2 |
 
 ---
 
@@ -387,17 +317,12 @@ EOF
 
 `AGENT_PORT` mặc định 8888 (trong [`secrets.h`](firmware_esp32/include/secrets.h)).
 
-### 5.3. Chọn LiDAR — 1 dòng trong `include/robot_config.h`
+### 5.3. Thông số robot — `include/robot_config.h`
 
-```c
-#define LIDAR_LDS006            // LDS-006 (Ecovacs Deebot) — mặc định
-// #define LIDAR_YDLIDAR_X2     // YDLIDAR X2 / X2L
-// #define LIDAR_CAMSENSE_X1    // Camsense X1
-```
-
-Các thông số khác cùng file: `WHEEL_RADIUS_M 0.0325`, `WHEEL_SEPARATION_M 0.18`, `ENCODER_PPR 374`,
-`PID_KP/KI/KD`, giới hạn vận tốc (`MAX_LINEAR_VEL_MPS 0.40`, `MAX_ANGULAR_VEL_RAD_S 3.0`),
-`FAILSAFE_TIMEOUT_MS 500`, `CMD_VEL_TIMEOUT_MS 500`, đảo chiều motor/encoder…
+`WHEEL_RADIUS_M 0.055`, `WHEEL_SEPARATION_M 0.200`, `ENCODER_PPR 374`, `PID_KP/KI/KD`, giới hạn vận tốc
+(`MAX_LINEAR_VEL_MPS 0.40`, `MAX_ANGULAR_VEL_RAD_S 3.0`), `FAILSAFE_TIMEOUT_MS 500`,
+`CMD_VEL_TIMEOUT_MS 500`, đảo chiều motor/encoder, hướng LiDAR (`LIDAR_ANGLE_CLOCKWISE`,
+`LIDAR_YAW_OFFSET_DEG`)…
 
 ### 5.4. Build & nạp
 
@@ -428,7 +353,7 @@ pio device monitor
 [   2890][UROS] Da ket noi micro-ROS agent (node 'esp32_base', client key 0x1A2B3C4D)
 [   2960][UROS] Dong bo thoi gian voi agent OK
 [   3000][STAT] wifi=OK rssi=-52 agent=ON link=8ms state=FAILSAFE cmd=(0.00,0.00) ...
-[   3000][STAT] odom=(0.000 m, 0.000 m, 0.0 deg) v=0.00 w=0.00 | lidar=OK 4.3Hz valid=310 ... lspd=22580 lduty=0.31 ...
+[   3000][STAT] odom=(0.000 m, 0.000 m, 0.0 deg) v=0.00 w=0.00 | lidar=OK 4.3Hz valid=310 ... lspd=29900 ...
 ```
 
 `state=FAILSAFE` lúc mới bật là **bình thường**: motor chỉ được phép chạy sau khi nhận lệnh
@@ -480,7 +405,7 @@ Phải có `/cmd_vel /joint_states /odom /scan /tf /tf_static /robot_description
 ros2 topic hz /odom
 ```
 
-≈ 30 Hz. Với LiDAR: `ros2 topic hz /scan` ≈ 7 Hz (X2) / 5 Hz (X1).
+≈ 30 Hz. Với LiDAR: `ros2 topic hz /scan` ≈ 4–5 Hz.
 
 ```bash
 ros2 run tf2_tools view_frames
@@ -647,7 +572,7 @@ ros2 launch amr_bringup navigation.launch.py slam:=true
 ```
 
 Các thông số Nav2 đã tối ưu cho xe vi sai nhỏ qua Wi-Fi (`transform_tolerance: 0.5` s, Regulated
-Pure Pursuit 10 Hz, footprint tròn 0.21 m, inflation 0.35 m) —
+Pure Pursuit 10 Hz, footprint tròn 0.26 m, inflation 0.35 m) —
 xem [`ros2_ws/README.md`](ros2_ws/README.md#cấu-hình-chính).
 
 ### Chạy nhanh hằng ngày
@@ -667,7 +592,7 @@ xem [`ros2_ws/README.md`](ros2_ws/README.md#cấu-hình-chính).
 
 | Hiện tượng | Nguyên nhân / cách xử lý |
 |---|---|
-| Log `Brownout detector was triggered`, ESP32 tự khởi động lại khi motor chạy | Sai sơ đồ nguồn (mục 2): ESP32 phải lấy 5 V từ Buck #1 đi thẳng từ pin, có tụ 1000 µF, GND hình sao; pin yếu (< 10.5 V) → sạc |
+| Log `Brownout detector was triggered`, ESP32 tự khởi động lại khi motor chạy | Pin yếu (< 10.5 V) → sạc; buck tụt áp khi motor chạy (đo VIN, mục 2); có thể thêm tụ 470–1000 µF ở OUT+ buck |
 | LED nháy nhanh mãi | SSID/mật khẩu, Wi-Fi phải 2.4 GHz, `AGENT_IP` đúng định dạng |
 | LED nháy chậm mãi | Chưa chạy `bringup.launch.py`; `AGENT_IP` ≠ IP Laptop (`hostname -I`); ufw chặn UDP 8888; mạng Guest/AP isolation |
 | Có `/esp32_base` nhưng không có topic | `ROS_DOMAIN_ID` của Laptop phải bằng `ROS_DOMAIN_ID` trong `robot_config.h` (mặc định 0); chạy `ros2 daemon stop` rồi thử lại |
@@ -737,7 +662,7 @@ esp32-4wd-amr-ros2-humble/
 │   ├── amr_lidar_bridge/           # UDP 8889 → /scan
 │   └── amr_bringup/                # bringup · slam · slam_handheld · navigation · calibrate_odom
 │   (ros2_ws/README.md: chi tiết launch, tham số Nav2/SLAM)
-├── buoi/                           # LỘ TRÌNH 15 BUỔI + 4 phụ lục: chạy toàn bộ dự án, hiểu từng phần
+├── buoi/                           # LỘ TRÌNH 12 BUỔI + 4 phụ lục: chạy toàn bộ dự án, hiểu từng phần
 ├── hoc/                            # 11 bài tập nhỏ tách rời (tuỳ chọn)
 ├── docs/GIAI_DOAN_1_ESP32_LAPTOP.md  # chạy dự án khi mới có ESP32 + laptop
 └── .github/workflows/ci.yml

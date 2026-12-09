@@ -20,12 +20,12 @@ import struct
 import sys
 
 # Kích thước mặc định (mm), trùng amr_3wd.urdf.xacro / robot_config.h
-WHEEL_RADIUS = 32.5
-WHEEL_WIDTH = 26.0
-CHASSIS_LENGTH, CHASSIS_WIDTH, CHASSIS_HEIGHT = 220.0, 180.0, 70.0
-CHASSIS_X_OFFSET = 60.0       # tâm thân xe nằm trước trục bánh
-CHASSIS_CLEARANCE = 15.0      # khoảng sáng gầm
-LIDAR_RADIUS, LIDAR_HEIGHT = 30.0, 25.0
+WHEEL_RADIUS = 42.5
+WHEEL_WIDTH = 40.0
+CHASSIS_LENGTH, CHASSIS_WIDTH, CHASSIS_HEIGHT = 280.0, 180.0, 86.0
+CHASSIS_X_OFFSET = 92.0       # tâm thân xe nằm trước trục bánh
+CHASSIS_CLEARANCE = 31.0      # khoảng sáng gầm
+LIDAR_RADIUS, LIDAR_HEIGHT = 33.0, 25.0
 
 
 # ----------------------------------------------------------------- đọc / ghi STL
@@ -155,8 +155,15 @@ def check_mesh(path, scale=0.001):
         if info['min_m'][2] < -0.001:
             warnings.append('thân xe có phần nằm dưới mặt đất (Z < 0): gốc phải nằm trên mặt đất')
     elif name.startswith('lidar'):
-        if abs(center[0]) > 0.01 or abs(center[1]) > 0.01:
-            warnings.append('tâm LiDAR lệch gốc > 10 mm theo X/Y: gốc phải ở tâm trục quay')
+        # Thân LiDAR thường có đuôi lệch một bên, nên chỉ xét phần trên cùng (đầu quay tròn):
+        # các đỉnh nằm trong 20 % chiều cao phía trên phải có tâm hộp bao trùng trục quay.
+        z_cut = hi[2] - 0.2 * (hi[2] - lo[2])
+        top = [v for tri in tris for v in tri if v[2] >= z_cut]
+        tlo, thi = bounds([top])
+        head = [(thi[i] + tlo[i]) / 2 * scale for i in range(2)]
+        info['head_center_m'] = head
+        if abs(head[0]) > 0.01 or abs(head[1]) > 0.01:
+            warnings.append('tâm đầu quay LiDAR lệch gốc > 10 mm theo X/Y: gốc phải ở tâm trục quay')
     return info, warnings
 
 

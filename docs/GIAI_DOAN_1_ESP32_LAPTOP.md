@@ -590,7 +590,7 @@ Nếu IP laptop đổi, sửa `AGENT_IP` trong `secrets_local.h` và nạp lại
 
 | Có thêm | Làm tiếp |
 |---|---|
-| Mạch Buck, TB6612FNG, 2 motor có encoder, pin LiPo 3S | README mục 2–3 (đấu dây an toàn), rồi **Bước 2** (lái bằng bàn phím, hiệu chỉnh odometry) |
+| Mạch buck 5 V, L298N, 2 motor có encoder, pin 3S | README mục 2–3 (đấu dây an toàn), rồi **Bước 2** (lái bằng bàn phím, hiệu chỉnh odometry) |
 | LiDAR | README **Bước 3** (SLAM vẽ bản đồ), rồi **Bước 4** (Nav2 tự dẫn đường) |
 
 Khi gặp lỗi, gửi kèm **log ở T1 (Serial)** và **log ở T2 (launch)**: hai nơi này cho biết gần như

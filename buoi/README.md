@@ -1,11 +1,15 @@
-# Lộ trình 15 buổi: từ board ESP32 trơn tới robot tự dẫn đường
+# Lộ trình 12 buổi: từ xe đã lắp xong tới robot tự dẫn đường
 
-Đây là **đường chính** để chạy **toàn bộ dự án**. Mỗi buổi bạn làm một phần **trên chính robot của
-dự án**, và hiểu đúng phần code, cấu hình đang dùng trong buổi đó. Hết 15 buổi, robot tự vẽ bản đồ
-phòng và tự đi tới điểm bạn chọn, còn bạn hiểu vì sao nó làm được như vậy.
+Đây là **đường chính** để chạy **toàn bộ dự án** trên chiếc xe **đã lắp đủ phần cứng**: ESP32 trên đế
+mở rộng, L298N (giữ jumper), 2 motor có encoder, bánh Ø110 mm, LiDAR LDS-006 4 dây, pin 3S + 1 mạch hạ
+áp 5 V. Mỗi buổi làm một phần và hiểu đúng phần code đang dùng. Hết 12 buổi, robot tự vẽ bản đồ phòng
+và tự đi tới điểm bạn chọn.
 
-> Thư mục [`hoc/`](../hoc/) là các bài tập nhỏ tách rời (nháy LED, UDP...). **Không bắt buộc.** Chỉ
-> mở khi một buổi nhắc tới và bạn muốn hiểu sâu hơn.
+**Quy ước:** mọi việc sửa code, build, nạp, xem log đều làm trong **VS Code + PlatformIO** (nút ✓ Build,
+→ Upload, 🔌 Serial Monitor ở thanh dưới; lấy code mới bằng panel **Source Control**). Lệnh ROS gõ trong
+Terminal của VS Code (**Ctrl+`**).
+
+> Thư mục [`hoc/`](../hoc/) là các bài tập nhỏ tách rời. **Không bắt buộc.**
 
 ## Robot cuối cùng làm được gì
 
@@ -16,37 +20,32 @@ phòng và tự đi tới điểm bạn chọn, còn bạn hiểu vì sao nó l�
 
 ## Lộ trình
 
-Thứ tự được sắp để **thấy kết quả sớm**: có ESP32 + LiDAR là vẽ được bản đồ (Buổi 06), trước khi phải
-lắp khung xe, motor và pin.
+| Buổi | Việc làm | Thời gian |
+|---|---|---|
+| **A — Chuẩn bị** |||
+| [01](buoi01_hieu_du_an_cai_laptop.md) | Hiểu tổng thể dự án; cài ROS 2, VS Code + PlatformIO; chạy test tự động | 2–3 giờ |
+| [02](buoi02_kiem_tra_xe_da_lap.md) | Đối chiếu dây với sơ đồ; đo 5 bước trước khi bật; chỉnh buck 5,0 V | 1 giờ |
+| [03](buoi03_firmware_vscode.md) | Firmware: Wi-Fi, IP laptop; Build/Upload/Monitor bằng VS Code; đọc `[STAT]` | 1,5 giờ |
+| [04](buoi04_esp32_vao_ros2.md) | ESP32 vào ROS 2: topic, TF, RViz; thử cơ chế an toàn (kê bánh) | 1,5 giờ |
+| **B — Cho xe chạy** |||
+| [05](buoi05_encoder_motor.md) | Chỉnh chiều encoder và motor (4 cờ `*_INVERTED`) | 1 giờ |
+| [06](buoi06_lai_xe_va_pid.md) | Lái bằng bàn phím; động học và PID | 1,5 giờ |
+| [07](buoi07_mo_hinh_xe_urdf.md) | Mô hình URDF khớp xe thật; trả lời "URDF viết thế nào" | 1 giờ |
+| [08](buoi08_hieu_chinh_odometry.md) | Hiệu chỉnh odometry: đi 1 m, quay 5 vòng | 1,5 giờ |
+| **C — Tự hành** |||
+| [09](buoi09_lidar.md) | LiDAR: `/scan`, hướng so với mũi xe, khớp odometry | 1,5 giờ |
+| [10](buoi10_slam_ve_ban_do.md) | Vẽ bản đồ phòng bằng SLAM, lưu bản đồ | 1,5 giờ |
+| [11](buoi11_nav2_tu_dan_duong.md) | **Nav2: tự đi tới đích, tránh vật cản** | 2 giờ |
+| [12](buoi12_van_hanh_va_trinh_bay.md) | Vận hành hằng ngày, dò lỗi theo tầng, trình bày, nâng cấp | 1 giờ |
 
-| Buổi | Việc làm | Cần có | Thời gian |
-|---|---|---|---|
-| **Giai đoạn A — chỉ có ESP32 + laptop** ||||
-| [01](buoi01_hieu_du_an_cai_laptop.md) | Hiểu tổng thể dự án; cài phần mềm laptop; chạy test tự động | Laptop | 2–3 giờ |
-| [02](buoi02_firmware_nap_va_doc_log.md) | Hiểu firmware và 3 file cấu hình; nạp vào ESP32; đọc log | ESP32 | 1,5 giờ |
-| [03](buoi03_esp32_vao_ros2.md) | ESP32 vào ROS 2: topic, TF, RViz; thử lệnh lái và cơ chế an toàn | ESP32 | 2 giờ |
-| [04](buoi04_mo_hinh_xe.md) | Mô hình 3D (URDF) của xe; những con số phải khớp firmware; FreeCAD (tuỳ chọn) | Laptop | 1–3 giờ |
-| **Giai đoạn B — có LiDAR** (chưa cần khung xe, motor, pin) ||||
-| [05](buoi05_lidar_lds006.md) | LiDAR **LDS-006**: đấu nối, MOSFET điều tốc motor quét, `/scan` trên RViz, kiểm tra hướng | + LDS-006, MOSFET | 2 giờ |
-| [06](buoi06_slam_cam_tay.md) | **Vẽ bản đồ cầm tay** bằng SLAM, chỉ với LiDAR; lưu bản đồ | + sạc dự phòng | 1,5 giờ |
-| **Giai đoạn C — có khung, motor, driver, pin** ||||
-| [07](buoi07_lap_khung_xe.md) | Kiểm tra linh kiện khi nhận; lắp khung xe; cân bằng; đo kích thước thật | Linh kiện cơ khí | 2–4 giờ |
-| [08](buoi08_nguon_dien.md) | Làm hệ thống nguồn an toàn: pin LiPo, cầu chì, 2 mạch hạ áp, GND hình sao | Pin, mạch hạ áp, đồng hồ đo | 2 giờ |
-| [09](buoi09_motor_encoder.md) | Đấu motor, driver TB6612, encoder; kiểm tra chiều quay | + motor, driver | 2 giờ |
-| [10](buoi10_lai_xe_va_pid.md) | Lái bằng bàn phím; hiểu động học và PID | Robot chạy được | 1,5 giờ |
-| [11](buoi11_hieu_chinh_odometry.md) | Hiệu chỉnh odometry cho đúng quãng đường, góc quay | Thước dây, băng dính | 1,5 giờ |
-| **Giai đoạn D — robot hoàn chỉnh** ||||
-| [12](buoi12_lidar_tren_xe.md) | Gắn LiDAR lên xe: hướng so với mũi xe, vị trí, khớp thời gian với odometry | Robot + LiDAR | 1 giờ |
-| [13](buoi13_slam_ve_ban_do.md) | Vẽ bản đồ phòng bằng SLAM **trên robot**, lưu bản đồ | Robot đầy đủ | 1,5 giờ |
-| [14](buoi14_nav2_tu_dan_duong.md) | **Nav2: tự đi tới đích, tránh vật cản. Đích cuối của dự án** | Robot đầy đủ | 2 giờ |
-| [15](buoi15_van_hanh_va_nang_cap.md) | Vận hành hằng ngày, dò lỗi theo tầng, hướng nâng cấp | Robot đầy đủ | 1 giờ |
+Sơ đồ đấu dây trực quan: <https://claude.ai/artifact/FhRZbSpnSi4Efttw7vyPNb>
 
 ## Phụ lục (tra cứu khi cần)
 
 | Phụ lục | Nội dung | Đọc khi |
 |---|---|---|
-| [A — Mua linh kiện](phu_luc_a_mua_linh_kien.md) | Từng món: thông số bắt buộc, dễ mua nhầm gì, lỡ mua khác thì sửa đâu; dụng cụ; yêu cầu laptop | **Ngay khi bắt đầu Buổi 01**, để kịp đặt hàng |
-| [B — Kỹ năng cơ bản](phu_luc_b_ky_nang_co_ban.md) | Terminal Linux, sửa file, Git, đồng hồ vạn năng, hàn, đấu dây, an toàn pin LiPo | Trước Buổi 01 (terminal), Buổi 05 (hàn MOSFET, đo thông mạch) và Buổi 07–08 (đo, hàn) |
+| [A — Mua linh kiện](phu_luc_a_mua_linh_kien.md) | Từng món: thông số bắt buộc, dễ mua nhầm gì, lỡ mua khác thì sửa đâu; dụng cụ; yêu cầu laptop | Khi cần thay linh kiện |
+| [B — Kỹ năng cơ bản](phu_luc_b_ky_nang_co_ban.md) | Terminal Linux, sửa file, Git, đồng hồ vạn năng, hàn, đấu dây, an toàn pin | Trước Buổi 01 (terminal) và Buổi 02 (đo điện) |
 | [C — Đọc hiểu mã nguồn](phu_luc_c_doc_hieu_ma_nguon.md) | Từng file của dự án; một lệnh lái đi qua những file nào; muốn sửa X thì mở file nào | Khi một buổi nhắc tới file đó, hoặc khi muốn sửa dự án |
 | [D — Từ điển thuật ngữ](phu_luc_d_tu_dien_thuat_ngu.md) | ROS 2, robot tự hành, firmware, điện tử, mạng | Gặp từ lạ |
 
@@ -54,14 +53,11 @@ lắp khung xe, motor và pin.
 
 | Tuần | Việc |
 |---|---|
-| 1 | Buổi 01–04; **đặt mua linh kiện** theo Phụ lục A ngay ngày đầu |
-| 2 | Buổi 05–06 (đã có LiDAR): vẽ bản đồ cầm tay |
-| 3 | (hàng về) Buổi 07–09 |
-| 4 | Buổi 10–12 |
-| 5 | Buổi 13–15 |
+| 1 | Buổi 01–04 |
+| 2 | Buổi 05–08 |
+| 3 | Buổi 09–12 |
 
-Mỗi ngày 1 buổi là vừa. Không sang buổi sau khi mục **Kiểm tra cuối buổi** chưa đánh dấu đủ: lỗi
-của buổi trước sẽ làm buổi sau khó dò hơn nhiều.
+Mỗi ngày 1 buổi là vừa. Không sang buổi sau khi mục **Kiểm tra cuối buổi** chưa đánh dấu đủ.
 
 ## Mỗi buổi có gì
 
@@ -75,29 +71,19 @@ của buổi trước sẽ làm buổi sau khó dò hơn nhiều.
 
 ## Sổ tay dự án
 
-Chép bảng này ra giấy hoặc một file riêng, và điền dần qua các buổi:
-
 | Mục | Giá trị | Buổi |
 |---|---|---|
-| IP laptop | | 02 |
-| IP ESP32 | | 02 |
-| RSSI Wi-Fi tại chỗ chạy robot (dBm) | | 02 |
-| Màu dây TX/RX/5V/GND và 2 dây motor của LiDAR | | 05 |
-| `LIDAR_ANGLE_CLOCKWISE`; `lspd`, `lduty` khi chạy ổn định | | 05 |
-| Tên file bản đồ cầm tay | | 06 |
-| Bán kính bánh, đo bằng thước (mm) | | 04, 07 |
-| Khoảng cách tâm 2 bánh, đo bằng thước (mm) | | 04, 07 |
-| Độ cao mặt quét LiDAR so với sàn (mm) | | 04, 07 |
-| LiDAR cách trục bánh (mm) | | 07 |
-| `robot_radius` (m) | | 07 |
-| Số tick đo được cho 1 vòng bánh | | 07, 09 |
-| Áp ra Buck #1 / Buck #2 (V) | | 08 |
-| Áp pin đầy (V) | | 08 |
-| `MOTOR_*_INVERTED`, `ENCODER_*_INVERTED` cuối cùng | | 09 |
-| `WHEEL_RADIUS_M` sau hiệu chỉnh | | 11 |
-| `WHEEL_SEPARATION_M` sau hiệu chỉnh | | 11 |
-| `LIDAR_YAW_OFFSET_DEG`, `lidar_height`, `lidar_x` | | 12 |
-| Vị trí và hướng xuất phát khi vẽ bản đồ trên robot | | 13 |
+| Áp pin đầy / áp buck / áp dây đỏ LiDAR khi quay (V) | | 02 |
+| Số đo xe nếu khác bảng Buổi 02 (bánh, tâm 2 bánh, LiDAR) | | 02, 07 |
+| IP laptop, IP ESP32 | | 03 |
+| RSSI Wi-Fi tại chỗ chạy robot (dBm) | | 03 |
+| `lspd` khi LiDAR ổn định | | 03, 09 |
+| `MOTOR_*_INVERTED`, `ENCODER_*_INVERTED` cuối cùng | | 05 |
+| Số tick đo được cho 1 vòng bánh | | 05 |
+| PID nếu đã sửa | | 06 |
+| `WHEEL_RADIUS_M`, `WHEEL_SEPARATION_M` sau hiệu chỉnh | | 08 |
+| `LIDAR_ANGLE_CLOCKWISE`, `LIDAR_YAW_OFFSET_DEG`, `lidar_height`, `lidar_x` | | 09 |
+| Vị trí và hướng xuất phát khi vẽ bản đồ | | 10 |
 
 ## Khi bị kẹt
 

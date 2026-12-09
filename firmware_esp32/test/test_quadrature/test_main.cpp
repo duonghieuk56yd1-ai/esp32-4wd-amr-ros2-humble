@@ -109,9 +109,9 @@ void test_ticks_to_radians() {
   const int64_t many = 1000000LL * ENCODER_TICKS_PER_REV;
   TEST_ASSERT_DOUBLE_WITHIN(1e-6, 1e6 * two_pi,
                             amr::quad::ticksToRadians(many, ENCODER_TICKS_PER_REV));
-  // 1 tick ~ 0.136 mm quãng đường lăn với bánh r = 3.25 cm
+  // 1 tick ~ 0.136 mm quãng đường lăn với bánh r = 3.25 cm (số cố định, không phụ thuộc robot_config)
   const double mm_per_tick =
-      1000.0 * WHEEL_RADIUS_M * amr::quad::ticksToRadians(1, ENCODER_TICKS_PER_REV);
+      1000.0 * 0.0325 * amr::quad::ticksToRadians(1, ENCODER_TICKS_PER_REV);
   TEST_ASSERT_DOUBLE_WITHIN(1e-3, 0.1365, mm_per_tick);
 }
 

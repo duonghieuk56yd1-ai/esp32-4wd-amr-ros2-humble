@@ -46,6 +46,7 @@ def test_tf_tree():
         'right_wheel_link': 'base_link',
         'caster_wheel_link': 'base_link',
         'laser_frame': 'base_link',
+        'chassis_frame_link': 'base_link',
         # link con chỉ để tô màu (mỗi link một material)
         'left_wheel_marker_link': 'left_wheel_link',
         'right_wheel_marker_link': 'right_wheel_link',
@@ -61,8 +62,9 @@ def test_wheel_joints_match_firmware_convention():
         assert joint.get('type') == 'continuous'
         # cả 2 bánh trục +Y: vận tốc dương = lăn về phía trước (như firmware)
         assert floats(joint.find('axis').get('xyz')) == [0.0, 1.0, 0.0]
-        assert floats(joint.find('origin').get('xyz'))[1] == pytest.approx(sign * 0.09)
+        assert floats(joint.find('origin').get('xyz'))[1] == pytest.approx(sign * 0.100)
     for name in ('base_joint', 'caster_wheel_joint', 'laser_joint', 'laser_mount_joint',
+                 'chassis_frame_joint',
                  'left_wheel_marker_joint', 'right_wheel_marker_joint'):
         assert js[name].get('type') == 'fixed'
 
@@ -71,14 +73,17 @@ def test_dimensions():
     robot = load()
     links = {link.get('name'): link for link in robot.findall('link')}
     wheel = links['left_wheel_link'].find('collision/geometry/cylinder')
-    assert float(wheel.get('radius')) == pytest.approx(0.0325)
+    assert float(wheel.get('radius')) == pytest.approx(0.055)
     body = links['base_link'].find('collision/geometry/box')
-    assert floats(body.get('size')) == pytest.approx([0.22, 0.18, 0.07])
+    assert floats(body.get('size')) == pytest.approx([0.28, 0.18, 0.095])
+    # nóc thân = mặt trên tấm 2 cao 13 cm
+    body_z = floats(links['base_link'].find('collision/origin').get('xyz'))[2]
+    assert body_z + 0.055 + 0.095 / 2 == pytest.approx(0.13)
     caster = links['caster_wheel_link'].find('collision/geometry/sphere')
     # quả cầu caster chạm đất
     assert joint_z_from_ground(robot, 'caster_wheel_link') == pytest.approx(
         float(caster.get('radius')))
-    assert joint_z_from_ground(robot, 'laser_frame') == pytest.approx(0.14)
+    assert joint_z_from_ground(robot, 'laser_frame') == pytest.approx(0.1475)
 
 
 def test_every_physical_link_has_visual_collision_inertial():

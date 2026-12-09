@@ -1,18 +1,18 @@
-# Buổi 03 — ESP32 vào ROS 2: topic, TF, RViz và cơ chế an toàn
+# Buổi 04 — ESP32 vào ROS 2: topic, TF, RViz và cơ chế an toàn
 
 ## 1. Mục tiêu
 
 * Chạy phần laptop của dự án (`bringup.launch.py`), hiểu nó khởi động những gì.
 * Thấy ESP32 xuất hiện trong ROS 2; kiểm tra từng topic, cây TF.
 * Hiểu **máy trạng thái an toàn** của firmware (FAILSAFE, IDLE, RUN, FAULT) và thử từng trạng thái
-  **trước khi** có motor thật.
+  khi xe còn **kê bánh**.
 
 ## 2. Chuẩn bị
 
-* Xong Buổi 02: ESP32 đã có firmware, LED nháy chậm.
-* ESP32 cắm USB vào laptop (vừa cấp điện, vừa xem log).
-* 2 sợi dây cắm (jumper), dùng ở bước 4.5.
-* Mở sẵn **3 terminal**: **T1** log Serial, **T2** bringup, **T3** kiểm tra và lái.
+* Xong Buổi 03: ESP32 đã có firmware, LED nháy chậm, `lidar=OK`.
+* Xe **kê bánh** (2 bánh không chạm đất), bật công tắc pin. Cắm USB để xem log.
+* **T1** = **🔌 Serial Monitor** của VS Code. **T2**, **T3** = 2 terminal ROS: trong VS Code bấm
+  **Ctrl+`**, rồi nút **+** ở góc khung Terminal để mở thêm terminal.
 
 ## 3. Hiểu dự án
 
@@ -25,7 +25,7 @@ nhiều node cùng lúc, thay vì gõ từng lệnh ở từng terminal.
 bringup.launch.py
 ├── micro-ROS Agent  (UDP 8888)  ← "phiên dịch" cho ESP32. Tham số agent:=auto: dùng gói ROS
 │                                   nếu có, không thì dùng Docker
-├── lidar_bridge     (UDP 8889)  ← nhận gói LiDAR → /scan  (chưa có LiDAR: chỉ cảnh báo)
+├── lidar_bridge     (UDP 8889)  ← nhận gói LiDAR → /scan
 └── display.launch.py (gói amr_description)
     ├── robot_state_publisher    ← đọc URDF + /joint_states → TF của từng bộ phận
     └── RViz (robot_view.rviz)   ← hiển thị
@@ -45,8 +45,8 @@ odom                         ← gốc: vị trí xe lúc ESP32 khởi động
 
 * `odom → base_footprint` **do ESP32 tính** từ encoder: xe đã đi bao xa, quay bao nhiêu so với lúc
   bật. Đây là **odometry**.
-* Phần dưới **do laptop tính** từ mô hình URDF (Buổi 04) và góc bánh trong `/joint_states`.
-* Buổi 06 và 13 sẽ thêm một tầng trên cùng: `map → odom`.
+* Phần dưới **do laptop tính** từ mô hình URDF (Buổi 07) và góc bánh trong `/joint_states`.
+* Buổi 10 sẽ thêm một tầng trên cùng: `map → odom`.
 
 ### 3.3. Máy trạng thái an toàn (`control_task.cpp`)
 
@@ -87,9 +87,7 @@ nghĩa là **con người phải chủ động** ra lệnh lại.
 
 ### 4.1. Mở log Serial (T1)
 
-```bash
-cd ~/esp32-4wd-amr-ros2-humble/firmware_esp32 && pio device monitor
-```
+VS Code, thanh dưới cùng: **🔌 Serial Monitor**.
 
 ### 4.2. Chạy bringup (T2)
 
@@ -102,8 +100,7 @@ ros2 launch amr_bringup bringup.launch.py
 * T1: `Da ket noi micro-ROS agent (node 'esp32_base', ...)`, rồi `Dong bo thoi gian voi agent OK`,
   rồi `[STAT] ... agent=ON link=...ms state=FAILSAFE`.
 * LED **sáng liên tục**.
-* T2: log của Agent (`session established`...) và cảnh báo
-  `Chưa nhận được gói LiDAR nào trên UDP 8889`. Cảnh báo này **bình thường** khi chưa có LiDAR.
+* T2: log của Agent (`session established`...) và dòng `Nhận LiDAR LDS-006 từ 192.168.x.x: 360 tia`.
 * RViz mở, có xe 3D.
 
 ### 4.3. Kiểm tra từng topic (T3)
@@ -150,17 +147,13 @@ cd /tmp && ros2 run tf2_tools view_frames
 Mở `frames_*.pdf` vừa tạo (`xdg-open frames_*.pdf`). Cây phải liền mạch như mục 3.2, và mỗi cạnh ghi
 ai phát (`Broadcaster`), bao nhiêu lần/giây.
 
-### 4.5. Làm bánh 3D quay bằng 2 sợi dây
+### 4.5. Xoay tay bánh, xem bánh 3D quay
 
-Thí nghiệm này chạy trọn đường dữ liệu **chân encoder → ngắt → odometry → micro-ROS → `/joint_states`
-→ RViz**, khi chưa có motor.
+Thí nghiệm này chạy trọn đường **encoder → ngắt → odometry → micro-ROS → `/joint_states` → RViz**.
 
-* Cắm một đầu của **cả hai** dây vào **GND** của ESP32. **Không bao giờ** dùng chân 5V/VIN.
-* Bánh trái: kênh A = **D18**, kênh B = **D19**.
-* Làm đúng thứ tự **"B vào trước, B ra trước"**: chạm D19 → chạm D18 → nhả D19 → nhả D18.
-
-Mỗi chu kỳ, T1 báo `tick=(4,0)` tăng thêm 4, tức bánh lăn tới khoảng 1°. Chạm một dây không đủ: chạm
-vào là −1, nhả ra là +1, tổng bằng 0. Giải thích chi tiết ở [hoc/bai09](../hoc/bai09_encoder/).
+Xoay tay **bánh trái** về phía trước: T1 báo `tick=(...)` bên trái thay đổi, bánh trái 3D trên RViz
+quay theo (tích **TF** trong RViz để thấy trục bánh xoay). Làm tương tự bánh phải. Chiều tăng/giảm
+chưa cần đúng: chỉnh ở Buổi 05.
 
 ### 4.6. Thử lệnh lái và cơ chế an toàn (T3)
 
@@ -172,9 +165,9 @@ Bấm chuột vào T3 để phím có tác dụng. Lần lượt:
 
 | Làm | T1 phải in | Giải thích |
 |---|---|---|
-| Nhấn `i` **một lần** | `Ket noi OK + co /cmd_vel moi -> cho phep chay`, rồi `state=RUN cmd=(0.15,0.00) wL=0.00/4.62` | Lệnh mới mở khoá FAILSAFE. Bánh cần 4,62 rad/s (= 0,15 m/s ÷ 0,0325 m) nhưng đo được 0 vì chưa có motor |
-| Chờ 1 giây | `state=IDLE` | Quá 0,5 s không có lệnh mới, tốc độ đặt về 0 |
-| **Giữ** `i` khoảng 3 giây | `FAULT: banh TRAI khong quay du duty=...`, LED nháy kép | PID đẩy công suất tới tối đa mà bánh không quay → firmware kết luận kẹt hoặc mất encoder, ngắt motor |
+| Nhấn `i` **một lần** | `Ket noi OK + co /cmd_vel moi -> cho phep chay`, rồi `state=RUN cmd=(0.15,0.00) wL=.../2.73` | Lệnh mới mở khoá FAILSAFE. Bánh cần 2,73 rad/s (= 0,15 m/s ÷ 0,055 m). Bánh quay một chút |
+| Chờ 1 giây | `state=IDLE`, bánh dừng | Quá 0,5 s không có lệnh mới, tốc độ đặt về 0 |
+| **Giữ** `i`, rồi **lấy tay giữ chặt** một bánh khoảng 2 giây | `FAULT: banh ... khong quay du duty=...`, LED nháy kép, motor ngắt | PID đẩy công suất tối đa mà bánh không quay → firmware kết luận kẹt, ngắt motor. (Nếu bánh **quay ngược** và báo `quay NGUOC chieu lenh` ngay: chiều chưa chỉnh, bình thường, sửa ở Buổi 05) |
 | Nhấn `k` | `Nhan /cmd_vel = 0 -> xoa loi dong co` | Lệnh dừng xoá lỗi |
 | Ở T2 nhấn `Ctrl+C` (tắt Agent) | Mất liên lạc, `state=FAILSAFE`, LED nháy chậm | Quá 0,5 s không nghe laptop thì khoá motor |
 | Chạy lại bringup ở T2 | ESP32 tự kết nối lại (không cần reset) | Nhưng vẫn **khoá** tới khi bạn nhấn phím mới |
@@ -184,7 +177,7 @@ Bấm chuột vào T3 để phím có tác dụng. Lần lượt:
 - [ ] LED sáng liên tục; `[STAT]` có `agent=ON`
 - [ ] `ros2 topic hz /odom` khoảng 30 Hz
 - [ ] Cây TF liền mạch từ `odom` tới các bánh và `laser_frame`
-- [ ] Chu kỳ 2 dây làm `tick` tăng/giảm đúng 4
+- [ ] Xoay tay bánh: `tick` thay đổi, bánh 3D quay theo
 - [ ] Thấy đủ `FAILSAFE → IDLE → RUN → FAULT → IDLE`, và tự kết nối lại sau khi tắt Agent
 - [ ] Giải thích được vì sao sau FAILSAFE phải có lệnh **mới** xe mới chạy
 
@@ -195,11 +188,11 @@ Bấm chuột vào T3 để phím có tác dụng. Lần lượt:
 | LED nháy chậm mãi, `agent=--` | `AGENT_IP` ≠ `hostname -I`; ufw chặn 8888; laptop và ESP32 khác mạng |
 | T2 báo không tìm thấy `micro_ros_agent` | Chưa build Agent (Buổi 01, 4.3) |
 | `agent=ON` nhưng `ros2 topic list` thiếu `/odom` | `ROS_DOMAIN_ID` laptop phải là 0; chạy `ros2 daemon stop` rồi thử lại |
-| Kết nối rồi lại mất liên tục, log `FAILSAFE` | Chưa tắt tiết kiệm điện Wi-Fi laptop (README 4.5); RSSI yếu |
+| Kết nối rồi lại mất liên tục, log `FAILSAFE` | Chưa tắt tiết kiệm điện Wi-Fi laptop (Buổi 01, 4.5); RSSI yếu |
 | RViz: RobotModel đỏ `No transform from [left_wheel_link]` | Chưa có `/joint_states`: ESP32 chưa kết nối |
 
 ## 7. Ghi vào sổ tay
 
 `link=...ms` thường thấy trong `[STAT]`. Nếu hay vượt 100 ms, Wi-Fi chỗ bạn chưa ổn.
 
-**Buổi sau:** [Buổi 04 — Mô hình xe](buoi04_mo_hinh_xe.md)
+**Buổi sau:** [Buổi 05 — Encoder và motor](buoi05_encoder_motor.md)

@@ -8,8 +8,8 @@
 #  * Bộ điều khiển Regulated Pure Pursuit: quay tại chỗ khi lệch hướng, ít tham số,
 #    bám đường ổn định với robot vi sai nhỏ.
 #  * Vận tốc giữ dưới giới hạn firmware (MAX_LINEAR_VEL_MPS 0.40, MAX_ANGULAR_VEL_RAD_S 3.0).
-#  * Footprint: hình tròn bán kính 0.21 m quanh base_link (tâm trục bánh sau), phủ
-#    vùng thân xe quét qua khi quay tại chỗ (góc trước thân cách tâm ~0.20 m).
+#  * Footprint: hình tròn bán kính 0.26 m quanh base_link (tâm trục bánh sau), phủ
+#    vùng thân xe quét qua khi quay tại chỗ (góc trước thân cách tâm ~0.249 m).
 # =============================================================================
 
 amcl:
@@ -195,7 +195,7 @@ local_costmap:
       width: 3
       height: 3
       resolution: 0.05
-      robot_radius: 0.21
+      robot_radius: 0.26
       plugins: ["obstacle_layer", "inflation_layer"]
       obstacle_layer:
         plugin: "nav2_costmap_2d::ObstacleLayer"
@@ -226,7 +226,7 @@ global_costmap:
       global_frame: map
       robot_base_frame: base_footprint
       transform_tolerance: 0.5
-      robot_radius: 0.21
+      robot_radius: 0.26
       resolution: 0.05
       track_unknown_space: true
       plugins: ["static_layer", "obstacle_layer", "inflation_layer"]

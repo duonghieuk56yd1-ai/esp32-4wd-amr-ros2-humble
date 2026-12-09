@@ -50,8 +50,7 @@ struct LidarStats {
   uint32_t scans_sent = 0;
   uint32_t send_errors = 0;
   uint32_t decode_errors = 0;
-  uint16_t motor_speed = 0;    // LDS-006: trường speed gần nhất (0 = không có)
-  float motor_duty = -1.0f;    // LDS-006: duty PWM motor quét (-1 = ESP32 không điều khiển)
+  uint16_t motor_speed = 0;    // LDS-006: trường speed gần nhất (~vòng/phút x 100, 0 = không có)
 };
 
 namespace shared {

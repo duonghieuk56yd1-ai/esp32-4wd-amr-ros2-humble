@@ -49,19 +49,6 @@ std::vector<amr::Lds006Frame> feed(amr::Lds006Parser& parser, const std::vector<
   return frames;
 }
 
-// Mô hình motor bậc 1: speed tiến tới gain*duty với hằng số thời gian tau.
-float simulate(amr::Lds006SpeedController& c, float gain, float tau_s, float seconds) {
-  const float dt = 0.05f;
-  float speed = 0.0f;
-  for (float t = 0.0f; t < seconds; t += dt) {
-    // Dưới ~10000 LiDAR chưa gửi gói -> controller không biết tốc độ.
-    const float measured = speed > 10000.0f ? speed : NAN;
-    const float duty = c.update(measured, dt);
-    speed += (gain * duty - speed) * (dt / tau_s);
-  }
-  return speed;
-}
-
 }  // namespace
 
 void test_lds006_decode_known_frame() {
@@ -198,36 +185,6 @@ void test_lds006_full_revolution_fills_scan() {
   TEST_ASSERT_EQUAL_UINT16(360, valid_at_wrap);  // 90 gói x 4 điểm = 360 tia, đủ mọi tia
 }
 
-void test_lds006_speed_controller_converges() {
-  amr::Lds006SpeedController c;
-  const float target = c.config().target;
-  // Motor "chuẩn": duty ~0.30 cho speed ~22600 (gần số đo của cộng đồng).
-  TEST_ASSERT_FLOAT_WITHIN(target * 0.01f, target, simulate(c, 76000.0f, 0.3f, 15.0f));
-  // Motor yếu hơn (dây curoa nặng, pin yếu): cần duty cao hơn, vẫn phải bám.
-  c.reset();
-  TEST_ASSERT_FLOAT_WITHIN(target * 0.01f, target, simulate(c, 40000.0f, 0.5f, 20.0f));
-  TEST_ASSERT_TRUE(c.duty() > 0.5f && c.duty() < 0.62f);
-}
-
-void test_lds006_speed_controller_limits_and_restart() {
-  amr::Lds006SpeedController c;
-  // Chưa có dữ liệu -> duty khởi động.
-  TEST_ASSERT_FLOAT_WITHIN(1e-6f, c.config().start_duty, c.update(NAN, 0.05f));
-  TEST_ASSERT_FLOAT_WITHIN(1e-6f, c.config().start_duty, c.update(0.0f, 0.05f));
-  // Quá nhanh rất lâu -> duty giảm nhưng không thấp hơn duty_min.
-  for (int i = 0; i < 2000; ++i) c.update(60000.0f, 0.05f);
-  TEST_ASSERT_FLOAT_WITHIN(1e-6f, c.config().duty_min, c.duty());
-  // Quá chậm rất lâu -> không vượt duty_max, và không tích luỹ quá đà:
-  for (int i = 0; i < 2000; ++i) c.update(1000.0f, 0.05f);
-  TEST_ASSERT_FLOAT_WITHIN(1e-6f, c.config().duty_max, c.duty());
-  // ngay khi tốc độ vượt đích, duty phải giảm khỏi biên trên trong vài bước.
-  for (int i = 0; i < 5; ++i) c.update(c.config().target + 3000.0f, 0.05f);
-  TEST_ASSERT_TRUE(c.duty() < c.config().duty_max);
-  // Mất dữ liệu -> về duty khởi động.
-  c.update(NAN, 0.05f);
-  TEST_ASSERT_FLOAT_WITHIN(1e-6f, c.config().start_duty, c.duty());
-}
-
 void test_lds006_speed_sample_window() {
   TEST_ASSERT_FALSE(amr::lds006SpeedSampleTrusted(0xA0));
   TEST_ASSERT_FALSE(amr::lds006SpeedSampleTrusted(0xA5));
@@ -262,8 +219,6 @@ int main(int, char**) {
   RUN_TEST(test_lds006_parser_resyncs_after_garbage_and_errors);
   RUN_TEST(test_lds006_parser_finds_frame_inside_bad_frame);
   RUN_TEST(test_lds006_full_revolution_fills_scan);
-  RUN_TEST(test_lds006_speed_controller_converges);
-  RUN_TEST(test_lds006_speed_controller_limits_and_restart);
   RUN_TEST(test_lds006_speed_sample_window);
   RUN_TEST(test_lds006_still_parser);
   return UNITY_END();

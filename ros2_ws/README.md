@@ -26,7 +26,7 @@ slam_toolbox (/scan + TF) ──> /map, map→odom        Nav2 (/map, /scan, TF)
   `WHEEL_SEPARATION_M` của firmware), khớp `continuous` trục +Y (góc dương = lăn tới).
   Vạch vàng hướng kính trên mặt ngoài quay theo bánh → nhìn thấy bánh quay trong RViz.
 * Bánh mắt trâu hình cầu màu bạc phía trước, chạm đất.
-* LiDAR trụ đỏ/đen trên nóc; `laser_frame` là tâm mặt phẳng quét, cao **14 cm** so với đất.
+* LiDAR trụ đỏ/đen trên nóc; `laser_frame` là tâm mặt phẳng quét, cao **16,9 cm** so với đất.
   Mũi đen trên nắp chỉ hướng 0° của scan (trục x).
 * Đủ `<visual>`, `<collision>`, `<inertial>` cho mọi link vật lý.
 
@@ -180,7 +180,7 @@ phát TF `odom → base_footprint` đứng yên, slam_toolbox tìm vị trí ho�
 (`mapper_params_handheld.yaml`: `minimum_travel_distance/heading = 0`, `minimum_time_interval 0.3`,
 `correlation_search_space_dimension 0.8`). Cầm cụm LiDAR đi chậm (~0,3 m/s), xoay chậm, quay lại điểm
 xuất phát, rồi lưu bằng `map_saver_cli` như trên. Chạy thử với LiDAR giả lập đi bộ quanh phòng 7 × 5 m:
-sai số vị trí trung bình 9 cm. Hướng dẫn đầy đủ: [Buổi 06](../buoi/buoi06_slam_cam_tay.md).
+sai số vị trí trung bình 9 cm. Xe đã chạy được thì dùng `slam.launch.py` ([Buổi 10](../buoi/buoi10_slam_ve_ban_do.md)).
 
 ### 4. Dẫn đường tự động (Nav2)
 
@@ -212,7 +212,7 @@ ros2 launch amr_bringup navigation.launch.py slam:=true
 | `transform_tolerance` | 0.5 s (AMCL, BT navigator, costmap, controller, behavior) | TF/odom qua Wi-Fi bị trễ, giật |
 | Controller | Regulated Pure Pursuit, 10 Hz, 0.25 m/s, quay tại chỗ khi lệch > 45° | ít tham số, bám đường ổn định với robot vi sai nhỏ |
 | `velocity_smoother` | 20 Hz, OPEN_LOOP, ≤ 0.30 m/s, ≤ 1.5 rad/s | gửi `/cmd_vel` đều (không dính timeout 500 ms của firmware), không phụ thuộc odom trễ |
-| Footprint | hình tròn 0.21 m quanh `base_link` | phủ vùng thân xe quét qua khi quay quanh trục bánh sau |
+| Footprint | hình tròn 0.26 m quanh `base_link` | phủ vùng thân xe quét qua khi quay quanh trục bánh sau |
 | Costmap | lớp `obstacle_layer` 2D từ `/scan`, inflation 0.35 m | LiDAR 2D, robot nhỏ |
 | AMCL | `DifferentialMotionModel`, laser 0.1–8 m, `set_initial_pose` tại gốc map | xe vi sai, LiDAR LDS-006/X2/Camsense |
 

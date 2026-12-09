@@ -1,21 +1,15 @@
 // =============================================================================
-//  robot_config.h — Thông số robot 2WD vi sai (2 bánh chủ động sau + 1 bánh
-//  mắt trâu trước): cơ khí, PID, failsafe, ROS 2 và LiDAR.
+//  robot_config.h — Thông số robot 2WD vi sai (2 bánh chủ động + 1 bánh mắt
+//  trâu): cơ khí, PID, failsafe, ROS 2 và LiDAR LDS-006.
+//  Phần cứng: L298N giữ jumper ENA/ENB, LiDAR LDS-006 4 dây, motor GA37 có encoder.
 // =============================================================================
 #pragma once
 
 // ===========================================================================
-//  1. CHỌN LIDAR — chỉ để lại ĐÚNG 1 dòng #define, comment dòng còn lại
+//  1. CƠ KHÍ & ENCODER
 // ===========================================================================
-#define LIDAR_LDS006            // LDS-006 (robot hút bụi Ecovacs Deebot) (UART 115200, ~4 Hz)
-// #define LIDAR_YDLIDAR_X2     // YDLIDAR X2 / X2L / S2  (UART 115200, ~7 Hz)
-// #define LIDAR_CAMSENSE_X1    // Camsense X1 / X2       (UART 115200, ~5.2 Hz)
-
-// ===========================================================================
-//  2. CƠ KHÍ & ENCODER
-// ===========================================================================
-#define WHEEL_RADIUS_M          0.0325f   // bán kính bánh chủ động (m)
-#define WHEEL_SEPARATION_M      0.18f     // khoảng cách tâm 2 bánh chủ động (m)
+#define WHEEL_RADIUS_M          0.055f    // bán kính bánh chủ động (m): bánh hồng Ø110 (đo lại bằng thước)
+#define WHEEL_SEPARATION_M      0.200f    // khoảng cách tâm 2 bánh chủ động (m), đo trên xe thật 09/12
 
 // Số xung/vòng của MỘT kênh encoder, đo tại trục bánh xe
 // (JGA25-370: 11 xung/vòng motor x hộp số 1:34 = 374).
@@ -32,7 +26,7 @@
 #define ENCODER_RIGHT_INVERTED  1
 
 // ===========================================================================
-//  3. GIỚI HẠN VẬN TỐC
+//  2. GIỚI HẠN VẬN TỐC
 // ===========================================================================
 // Tốc độ bánh tối đa khi có tải (rad/s). JGA25-370 1:34 @12V không tải ~190 rpm
 // (~20 rad/s); để dư địa cho PID nên đặt ~75–80 % giá trị đo được.
@@ -41,7 +35,7 @@
 #define MAX_ANGULAR_VEL_RAD_S   3.0f      // kẹp /cmd_vel angular.z (rad/s)
 
 // ===========================================================================
-//  4. PID VẬN TỐC BÁNH (mỗi bánh một bộ, chạy ở CONTROL_LOOP_HZ)
+//  3. PID VẬN TỐC BÁNH (mỗi bánh một bộ, chạy ở CONTROL_LOOP_HZ)
 //     Sai số tính bằng rad/s, đầu ra là duty PWM chuẩn hoá -1.0 … +1.0.
 //     Kinh nghiệm chỉnh: tăng KP tới khi bám nhanh nhưng chưa rung, rồi tăng KI
 //     để triệt sai số xác lập; KD thường để 0 vì vận tốc đo từ encoder nhiễu.
@@ -55,7 +49,7 @@
 #define WHEEL_VEL_FILTER_ALPHA  0.5f      // lọc EMA vận tốc đo, 1.0 = không lọc
 
 // ===========================================================================
-//  5. VÒNG ĐIỀU KHIỂN & FAILSAFE
+//  4. VÒNG ĐIỀU KHIỂN & FAILSAFE
 // ===========================================================================
 #define CONTROL_LOOP_HZ         50        // PID + odometry (task Core 1)
 #define ODOM_PUBLISH_HZ         30        // /odom, /joint_states, /tf
@@ -66,15 +60,14 @@
 // Không nhận /cmd_vel mới quá thời gian này -> vận tốc đặt về 0 (dừng mềm).
 // Giống cmd_vel_timeout của diff_drive_controller. Đặt 0 để tắt.
 #define CMD_VEL_TIMEOUT_MS      500
-// Khi failsafe: 1 = phanh ngắn mạch (dừng nhanh), 0 = nhả trôi (standby).
-#define FAILSAFE_BRAKE          1
+// Khi failsafe / dừng: L298N luôn PHANH (IN1 = IN2 = 0) vì jumper giữ EN luôn bật.
 // Bảo vệ động cơ: ngắt khi duty bão hoà mà bánh quay NGƯỢC chiều (sai chiều
 // motor/encoder) hoặc gần như KHÔNG quay (kẹt bánh / tuột dây encoder).
 // Lỗi được xoá khi nhận /cmd_vel = 0.
 #define DRIVE_FAULT_DETECTION   1
 
 // ===========================================================================
-//  6. ROS 2 / micro-ROS
+//  5. ROS 2 / micro-ROS
 // ===========================================================================
 #define ROS_NODE_NAME           "esp32_base"
 #define ROS_NAMESPACE           ""
@@ -105,40 +98,22 @@
 #define TIME_SYNC_PERIOD_MS     10000
 
 // ===========================================================================
-//  7. LIDAR -> UDP (Laptop lắng nghe cổng này, IP = AGENT_IP trong secrets.h)
+//  6. LIDAR LDS-006 -> UDP (Laptop lắng nghe cổng này, IP = AGENT_IP trong secrets.h)
 // ===========================================================================
 #define LIDAR_UDP_PORT          8889
 #define LIDAR_SCAN_BINS         360       // số tia/vòng (360 = 1°/tia). Tối đa 476
 #define LIDAR_SEND_INTENSITY    1         // 1 = gửi kèm cường độ (uint8) mỗi tia
 #define LIDAR_YAW_OFFSET_DEG    0.0f      // bù góc lắp LiDAR (độ, ngược chiều kim đồng hồ là dương)
 
-#if defined(LIDAR_YDLIDAR_X2)
-#define LIDAR_RANGE_MIN_M       0.10f
-#define LIDAR_RANGE_MAX_M       8.0f
-// Góc gốc của LiDAR tăng theo chiều kim đồng hồ (nhìn từ trên xuống) -> firmware
-// đổi sang ngược chiều kim đồng hồ theo chuẩn ROS (REP-103).
-// Nếu scan trong RViz bị lật gương, đổi giá trị này.
-#define LIDAR_ANGLE_CLOCKWISE   1
-#elif defined(LIDAR_CAMSENSE_X1)
-#define LIDAR_RANGE_MIN_M       0.08f
-#define LIDAR_RANGE_MAX_M       8.0f
-#define LIDAR_ANGLE_CLOCKWISE   1
-#elif defined(LIDAR_LDS006)
 #define LIDAR_RANGE_MIN_M       0.12f
 #define LIDAR_RANGE_MAX_M       8.0f
-// Chưa có tài liệu hãng về chiều góc: mặc định theo họ LiDAR cùng giao thức
-// (góc tăng theo chiều kim đồng hồ). KIỂM TRA bằng phép thử tay ở Buổi 05.
+// Góc LDS-006 tăng theo chiều kim đồng hồ (nhìn từ trên xuống) -> firmware đổi sang
+// ngược chiều kim đồng hồ theo chuẩn ROS (REP-103). Scan trong RViz lật gương thì đổi.
 #define LIDAR_ANGLE_CLOCKWISE   1
-// Motor quét của LDS-006 không tự giữ tốc độ:
-//  1 = ESP32 băm xung PWM vào cực G của MOSFET (chân PIN_LIDAR_MOTOR_PWM) và tự
-//      giữ trường speed quanh LDS006_TARGET_SPEED (khuyên dùng);
-//  0 = bạn tự cấp điện cho motor (LiDAR chỉ gửi điểm đo khi tốc độ vừa phải).
-#define LDS006_MOTOR_CONTROL    1
-#define LDS006_TARGET_SPEED     22600     // giữa khoảng 21500..23750 cộng đồng đo được
-#endif
+// Motor quét nối sẵn bên trong LiDAR 4 dây: có điện là tự quay, ESP32 không điều tốc.
 
 // ===========================================================================
-//  8. FreeRTOS & gỡ lỗi (nâng cao)
+//  7. FreeRTOS & gỡ lỗi (nâng cao)
 // ===========================================================================
 #define CONTROL_TASK_CORE       1         // PID, odometry, failsafe
 #define CONTROL_TASK_PRIORITY   10
