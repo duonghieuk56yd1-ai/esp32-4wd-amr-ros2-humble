@@ -8,7 +8,7 @@
 //  Nguyên tắc chọn chân:
 //   * Không dùng GPIO 6–11 (flash SPI), 1/3 (UART0 nạp code/USB), 0 (strapping).
 //   * KHÔNG nối gì vào GPIO 12: chân strapping (điện áp flash). LDS-006 kéo nó lên
-//     CAO lúc bật nguồn -> ESP32 không khởi động (Buổi 05 mục 6).
+//     CAO lúc bật nguồn -> ESP32 không khởi động (Buổi 09 mục 6).
 //   * Encoder chỉ dùng chân có pull-up nội và KHÔNG dùng GPIO 36/39 (ngắt giả
 //     khi Wi-Fi/ADC hoạt động).
 //   * GPIO 21/22 để dành cho I2C (ví dụ IMU sau này).

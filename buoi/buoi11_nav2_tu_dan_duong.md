@@ -1,4 +1,4 @@
-# Buổi 14 — Nav2: robot tự dẫn đường, tránh vật cản
+# Buổi 11 — Nav2: robot tự dẫn đường, tránh vật cản
 
 ## 1. Mục tiêu
 
@@ -9,7 +9,7 @@
 
 ## 2. Chuẩn bị
 
-* Xong Buổi 13: có `~/maps/amr_map.yaml` và `.pgm`.
+* Xong Buổi 10: có `~/maps/amr_map.yaml` và `.pgm`.
 * Vạch xuất phát trên sàn còn nguyên.
 * Pin đầy, sàn thoáng, một hộp giấy để thử tránh vật cản.
 
@@ -30,7 +30,7 @@
 | Bộ phận | Làm gì | Chú ý |
 |---|---|---|
 | **map_server** | đọc file bản đồ, phát `/map` | |
-| **AMCL** | định vị: so vòng quét LiDAR với bản đồ đã lưu, phát `map → odom` (thay slam_toolbox của Buổi 13) | `set_initial_pose: true`: lúc bật, coi xe đang ở **gốc bản đồ** = điểm xuất phát Buổi 13 |
+| **AMCL** | định vị: so vòng quét LiDAR với bản đồ đã lưu, phát `map → odom` (thay slam_toolbox của Buổi 10) | `set_initial_pose: true`: lúc bật, coi xe đang ở **gốc bản đồ** = điểm xuất phát Buổi 10 |
 | **Global costmap** | bản đồ "chi phí" toàn phòng: tường + vùng đệm quanh tường | cập nhật 1 lần/giây |
 | **Local costmap** | bản đồ chi phí 3 × 3 m quanh xe, lấy vật cản **mới** từ `/scan` | cập nhật 5 lần/giây |
 | **Planner** (NavFn) | tìm đường **ngắn nhất, an toàn** từ xe tới đích trên global costmap | tính lại khoảng 1 lần/giây |
@@ -46,7 +46,7 @@ Mỗi ô bản đồ có một **chi phí**:
             │ (robot_radius)    │ (inflation_radius 0,35 m)              │
 ```
 
-* `robot_radius: 0.26`: xe là hình tròn bán kính 26 cm (Buổi 04). Tâm xe vào vùng này là chắc chắn va chạm.
+* `robot_radius: 0.26`: xe là hình tròn bán kính 26 cm (Buổi 07). Tâm xe vào vùng này là chắc chắn va chạm.
 * `inflation_radius: 0.35`: ngoài vùng đó, chi phí vẫn cao rồi giảm dần, nên planner thích đi **giữa
   lối** hơn là sát tường.
 
@@ -83,7 +83,7 @@ Sửa xong **không cần build lại** (đã `--symlink-install`), chỉ cần 
 
 ### 4.1. Khởi động
 
-Đặt xe **đúng vạch và đúng hướng xuất phát** của Buổi 13. Terminal 1:
+Đặt xe **đúng vạch và đúng hướng xuất phát** của Buổi 10. Terminal 1:
 
 ```bash
 ros2 launch amr_bringup navigation.launch.py
@@ -143,7 +143,7 @@ Bấm Nav2 Goal vào vùng **đã thấy** trên bản đồ, robot vừa đi v�
 
 | Hiện tượng | Cách sửa |
 |---|---|
-| Báo `[LỖI] Không tìm thấy bản đồ ...` rồi tự tắt | Chưa có bản đồ ở `~/maps/amr_map.yaml`: làm Buổi 13 và lưu bản đồ; bản đồ ở chỗ khác thì thêm `map:=/đường/dẫn/ban_do.yaml` |
+| Báo `[LỖI] Không tìm thấy bản đồ ...` rồi tự tắt | Chưa có bản đồ ở `~/maps/amr_map.yaml`: làm Buổi 10 và lưu bản đồ; bản đồ ở chỗ khác thì thêm `map:=/đường/dẫn/ban_do.yaml` |
 | Nav2 báo chờ TF `map`, không làm gì | AMCL chưa có vị trí: bấm **2D Pose Estimate**; kiểm tra `/scan` có dữ liệu |
 | Có đường xanh nhưng xe không nhúc nhích | Log Serial: `state=FAILSAFE`/`FAULT`? Kiểm tra `ros2 topic echo /cmd_vel` có lệnh không |
 | Xe quay vòng, lắc lư mãi gần đích | Định vị sai: 2D Pose Estimate lại; giảm `desired_linear_vel` |
@@ -156,4 +156,4 @@ Bấm Nav2 Goal vào vùng **đã thấy** trên bản đồ, robot vừa đi v�
 
 Các tham số Nav2 đã chỉnh (nếu có) và lý do.
 
-**Buổi sau:** [Buổi 15 — Vận hành và nâng cấp](buoi15_van_hanh_va_nang_cap.md)
+**Buổi sau:** [Buổi 12 — Vận hành và trình bày](buoi12_van_hanh_va_trinh_bay.md)

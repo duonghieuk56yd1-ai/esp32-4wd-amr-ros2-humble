@@ -46,7 +46,7 @@ const char* wifiReasonHint(uint8_t reason) {
     case WIFI_REASON_ASSOC_TOOMANY:
       return "router tu choi ket noi: qua nhieu thiet bi, hoac loc dia chi MAC";
     default:
-      return "xem bang 'Neu sai' Buoi 02";
+      return "xem bang 'Neu sai' Buoi 03";
   }
 }
 

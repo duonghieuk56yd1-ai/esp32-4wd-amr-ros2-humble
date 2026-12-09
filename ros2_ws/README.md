@@ -180,7 +180,7 @@ phát TF `odom → base_footprint` đứng yên, slam_toolbox tìm vị trí ho�
 (`mapper_params_handheld.yaml`: `minimum_travel_distance/heading = 0`, `minimum_time_interval 0.3`,
 `correlation_search_space_dimension 0.8`). Cầm cụm LiDAR đi chậm (~0,3 m/s), xoay chậm, quay lại điểm
 xuất phát, rồi lưu bằng `map_saver_cli` như trên. Chạy thử với LiDAR giả lập đi bộ quanh phòng 7 × 5 m:
-sai số vị trí trung bình 9 cm. Hướng dẫn đầy đủ: [Buổi 06](../buoi/buoi06_slam_cam_tay.md).
+sai số vị trí trung bình 9 cm. Xe đã chạy được thì dùng `slam.launch.py` ([Buổi 10](../buoi/buoi10_slam_ve_ban_do.md)).
 
 ### 4. Dẫn đường tự động (Nav2)
 

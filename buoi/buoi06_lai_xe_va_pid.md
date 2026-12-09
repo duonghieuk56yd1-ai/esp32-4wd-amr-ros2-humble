@@ -1,4 +1,4 @@
-# Buổi 10 — Lái xe bằng bàn phím: động học và PID
+# Buổi 06 — Lái xe bằng bàn phím: động học và PID
 
 ## 1. Mục tiêu
 
@@ -9,7 +9,7 @@
 
 ## 2. Chuẩn bị
 
-* Xong Buổi 09: chiều motor và encoder đã đúng.
+* Xong Buổi 05: chiều motor và encoder đã đúng.
 * Sàn trống khoảng 2 × 2 m, xa cầu thang và mép bàn.
 * Pin đầy. Laptop ở gần (Wi-Fi tốt).
 
@@ -21,15 +21,15 @@ Lệnh `/cmd_vel` chỉ có 2 số: **v** (tiến, m/s) và **ω** (quay, rad/s;
 (2 bánh điều khiển riêng) đổi ra tốc độ góc của từng bánh:
 
 ```
-ω_trái = (v − ω × L/2) / r          L = khoảng cách 2 bánh = 0,18 m
-ω_phải = (v + ω × L/2) / r          r = bán kính bánh       = 0,0325 m
+ω_trái = (v − ω × L/2) / r          L = khoảng cách 2 bánh = 0,200 m
+ω_phải = (v + ω × L/2) / r          r = bán kính bánh       = 0,055 m
 ```
 
 | Lệnh | ω_trái | ω_phải | Xe làm gì |
 |---|---|---|---|
-| v = 0,15, ω = 0 | 4,62 rad/s | 4,62 rad/s | đi thẳng |
-| v = 0, ω = 0,8 | −2,22 rad/s | +2,22 rad/s | quay trái tại chỗ |
-| v = 0,15, ω = 0,8 | 2,40 rad/s | 6,83 rad/s | đi cong sang trái |
+| v = 0,15, ω = 0 | 2,73 rad/s | 2,73 rad/s | đi thẳng |
+| v = 0, ω = 0,8 | −1,45 rad/s | +1,45 rad/s | quay trái tại chỗ |
+| v = 0,15, ω = 0,8 | 1,27 rad/s | 4,18 rad/s | đi cong sang trái |
 
 Code: `firmware_esp32/lib/amr_core/src/amr_diff_drive.cpp`, hàm `toWheelSpeeds`. Có 15 unit test cho
 phần toán này (`firmware_esp32/test/test_kinematics/`).
@@ -59,12 +59,12 @@ thảm, xe nặng hay nhẹ. Vì vậy không thể "đặt duty 0,3 là xong". 
   phần I ngừng cộng dồn. Nếu không, lúc hết kẹt xe sẽ vọt ga. Có 15 unit test cho PID
   (`firmware_esp32/test/test_pid/`).
 
-Vòng PID chạy **50 lần/giây** (`CONTROL_LOOP_HZ`), trong task ưu tiên cao nhất (Buổi 02).
+Vòng PID chạy **50 lần/giây** (`CONTROL_LOOP_HZ`), trong task ưu tiên cao nhất (Buổi 03).
 
 ### 3.3. Đọc PID trên log
 
 ```
-[STAT] ... state=RUN cmd=(0.15,0.00) wL=4.55/4.62 wR=4.60/4.62 rad/s duty=(0.31,0.29) ...
+[STAT] ... state=RUN cmd=(0.15,0.00) wL=2.68/2.73 wR=2.70/2.73 rad/s duty=(0.31,0.29) ...
                                         └đo┘ └đặt┘
 ```
 
@@ -98,7 +98,7 @@ ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -p speed:=0.15 -
 **Giữ phím** để chạy liên tục. Teleop chỉ gửi lệnh khi có phím; firmware tự dừng sau 0,5 s không có
 lệnh mới. Lúc mới giữ phím, xe có thể khựng khoảng 0,5 s (độ trễ lặp phím của bàn phím): bình thường.
 
-Đối chiếu log với bảng 3.1: giữ `i`, `wL` và `wR` đặt ≈ 4,62; giữ `j`, `wL` ≈ −2,22, `wR` ≈ +2,22.
+Đối chiếu log với bảng 3.1: giữ `i`, `wL` và `wR` đặt ≈ 2,73; giữ `j`, `wL` ≈ −1,45, `wR` ≈ +1,45.
 
 ### 4.2. Kiểm tra PID
 
@@ -112,7 +112,7 @@ Giữ `i`, nhìn log `[STAT]` vài giây:
 | Đo **luôn thấp hơn** đặt một chút | Thiếu I | Tăng `PID_KI` |
 | `duty` gần ±1,0 mà đo vẫn thấp | Motor không đủ sức ở tốc độ đó | Giảm `MAX_WHEEL_SPEED_RAD_S`; kiểm tra pin |
 
-Mỗi lần sửa chỉ đổi **một** số, nạp lại, thử lại. Thường thì **không cần sửa**.
+Mỗi lần sửa chỉ đổi **một** số trong `include/robot_config.h` (VS Code, **Ctrl+S**), **→ Upload**, thử lại. Thường thì **không cần sửa**.
 
 ### 4.3. Chạy trên sàn
 
@@ -123,7 +123,7 @@ xe thật (đó là `/odom`), bánh 3D quay theo bánh thật (đó là `/joint_
 
 Giữ `i` cho xe chạy chậm, rồi **tắt Wi-Fi laptop** (biểu tượng mạng → Wi-Fi off).
 
-* Xe phải **dừng trong khoảng 0,5 giây**. Log Serial (nếu đang cắm USB): `FAILSAFE: mat ket noi`.
+* Xe phải **dừng trong khoảng 0,5 giây**. Serial Monitor (nếu đang cắm USB): `FAILSAFE: mat ket noi`.
 * Bật lại Wi-Fi: ESP32 tự kết nối lại, nhưng **không tự chạy**. Phải nhấn phím mới.
 
 ## 5. Kiểm tra cuối buổi
@@ -139,8 +139,8 @@ Giữ `i` cho xe chạy chậm, rồi **tắt Wi-Fi laptop** (biểu tượng m�
 | Hiện tượng | Cách sửa |
 |---|---|
 | Xe chạy giật cục | Phải **giữ** phím; Wi-Fi yếu (xem `link=` trong `[STAT]`); tiết kiệm điện Wi-Fi laptop chưa tắt |
-| Xe đi thẳng nhưng lệch sang một bên | PID chưa bám (xem 4.2); hoặc odometry sai (Buổi 11) |
-| ESP32 reset khi tăng tốc | Brownout: xem lại nguồn (Buổi 08), pin yếu |
+| Xe đi thẳng nhưng lệch sang một bên | PID chưa bám (xem 4.2); hoặc odometry sai (Buổi 08) |
+| ESP32 reset khi tăng tốc | Brownout: pin yếu; đo lại buck khi motor chạy (Buổi 02) |
 | `FAILSAFE` liên tục dù Wi-Fi bật | RSSI quá yếu (< −75 dBm); laptop quá xa |
 | Quay tại chỗ quá nhanh, khó điều khiển | Nhấn `z` vài lần, hoặc chạy teleop với `-p turn:=0.5` |
 
@@ -150,4 +150,4 @@ Giữ `i` cho xe chạy chậm, rồi **tắt Wi-Fi laptop** (biểu tượng m�
 
 Các giá trị PID cuối cùng nếu đã sửa; tốc độ tối đa xe chạy ổn.
 
-**Buổi sau:** [Buổi 11 — Hiệu chỉnh odometry](buoi11_hieu_chinh_odometry.md)
+**Buổi sau:** [Buổi 07 — Mô hình xe (URDF)](buoi07_mo_hinh_xe_urdf.md)

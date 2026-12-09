@@ -4,7 +4,7 @@
 
 * Nắm được robot gồm những phần nào, dữ liệu chạy từ đâu tới đâu.
 * Biết mỗi thư mục trong repo làm gì.
-* Laptop cài đủ phần mềm, build được workspace, và **87 test tự động đều qua**. Tức là phần mềm trên
+* Laptop cài đủ phần mềm, build được workspace, và **mọi test tự động đều qua**. Tức là phần mềm trên
   máy bạn giống hệt bản đã kiểm tra.
 
 ## 2. Chuẩn bị
@@ -54,8 +54,8 @@ Bạn sẽ gặp lại từng topic này ở các buổi sau, và tự kiểm tr
 
 ```
 esp32-4wd-amr-ros2-humble/
-├── firmware_esp32/            ← CHẠY TRÊN ESP32 (Buổi 02, 03, 05, 09, 10)
-│   ├── platformio.ini            cấu hình build: board, thư viện micro-ROS, LiDAR
+├── firmware_esp32/            ← CHẠY TRÊN ESP32 (Buổi 03–06, 09)
+│   ├── platformio.ini            cấu hình build: board, thư viện micro-ROS
 │   ├── include/                  3 file cấu hình bạn sẽ sửa:
 │   │   ├── secrets.h               Wi-Fi, IP laptop (điền vào secrets_local.h)
 │   │   ├── pinout.h                chân ESP32 nối với gì
@@ -65,9 +65,9 @@ esp32-4wd-amr-ros2-humble/
 │
 ├── ros2_ws/                   ← CHẠY TRÊN LAPTOP ("workspace" ROS 2)
 │   └── src/
-│       ├── amr_description/      mô hình 3D của xe (URDF) + cấu hình RViz     (Buổi 04)
-│       ├── amr_lidar_bridge/     nhận gói LiDAR UDP 8889, phát ra /scan        (Buổi 05)
-│       └── amr_bringup/          các lệnh khởi động + cấu hình SLAM, Nav2      (Buổi 03, 06, 13, 14)
+│       ├── amr_description/      mô hình 3D của xe (URDF) + cấu hình RViz     (Buổi 07)
+│       ├── amr_lidar_bridge/     nhận gói LiDAR UDP 8889, phát ra /scan        (Buổi 09)
+│       └── amr_bringup/          các lệnh khởi động + cấu hình SLAM, Nav2      (Buổi 04, 10, 11)
 │
 ├── buoi/                      ← lộ trình bạn đang đọc + 4 phụ lục (mua linh kiện, kỹ năng,
 │                                 đọc hiểu mã nguồn, từ điển thuật ngữ)
@@ -84,7 +84,7 @@ các gói đó ở đâu, để `ros2 launch amr_bringup ...` tìm thấy chúng
 | Phần mềm | Vai trò trong dự án |
 |---|---|
 | **ROS 2 Humble Desktop** | nền tảng: topic, TF, RViz, các công cụ `ros2 ...` |
-| **slam_toolbox**, **Nav2** | vẽ bản đồ (cầm tay Buổi 06, trên xe Buổi 13); tự dẫn đường (Buổi 14) |
+| **slam_toolbox**, **Nav2** | vẽ bản đồ (Buổi 10); tự dẫn đường (Buổi 11) |
 | **teleop_twist_keyboard** | lái robot bằng bàn phím |
 | **xacro**, **joint_state_publisher_gui** | dựng và xem mô hình 3D |
 | **micro-ROS Agent** | "phiên dịch" để ESP32 tham gia ROS 2. Không có gói cài sẵn cho Humble, nên build từ mã nguồn trong workspace |
@@ -195,11 +195,11 @@ sudo apt install ros-humble-navigation2 ros-humble-nav2-bringup ros-humble-slam-
 
 | Gói | Dùng ở |
 |---|---|
-| `ros-humble-navigation2`, `ros-humble-nav2-bringup` | Nav2 tự dẫn đường (Buổi 14) |
-| `ros-humble-slam-toolbox` | vẽ bản đồ (Buổi 06, 13) |
-| `ros-humble-teleop-twist-keyboard` | lái bằng bàn phím (Buổi 03, 10) |
-| `ros-humble-xacro`, `ros-humble-joint-state-publisher-gui` | dựng và xem mô hình 3D (Buổi 04) |
-| `ros-humble-tf2-tools` | vẽ cây TF ra file PDF (Buổi 03) |
+| `ros-humble-navigation2`, `ros-humble-nav2-bringup` | Nav2 tự dẫn đường (Buổi 11) |
+| `ros-humble-slam-toolbox` | vẽ bản đồ (Buổi 10) |
+| `ros-humble-teleop-twist-keyboard` | lái bằng bàn phím (Buổi 04, 06) |
+| `ros-humble-xacro`, `ros-humble-joint-state-publisher-gui` | dựng và xem mô hình 3D (Buổi 07) |
+| `ros-humble-tf2-tools` | vẽ cây TF ra file PDF (Buổi 04) |
 | `git` | tải mã nguồn |
 
 ### 4.3. Tải dự án và build workspace
@@ -340,7 +340,7 @@ sudo systemctl restart NetworkManager
 Kiểm tra: `iw dev wlo1 get power_save` phải in `Power save: off`.
 
 **Không có router?** Cho laptop phát Wi-Fi 2,4 GHz (`band bg`). Khi đó IP của laptop là **10.42.0.1**
-(dùng làm `AGENT_IP` ở Buổi 02), và card Wi-Fi thường không vừa phát vừa bắt mạng khác:
+(dùng làm `AGENT_IP` ở Buổi 03), và card Wi-Fi thường không vừa phát vừa bắt mạng khác:
 
 ```bash
 nmcli device wifi hotspot ifname wlo1 band bg ssid AMR-NET password amr12345
@@ -356,9 +356,9 @@ Internet, nên **gần như không tốn dung lượng 4G**. Cần làm đủ 5 
 2. **Đặt tên Wi-Fi không dấu, không khoảng trắng**, ví dụ `robot01`. iPhone lấy tên máy làm tên Wi-Fi
    (kiểu `iPhone của Hiếu`, có dấu và dấu nháy cong), rất dễ gõ sai. Đổi ở Cài đặt → Cài đặt chung →
    Giới thiệu → Tên.
-3. **Cho laptop vào Wi-Fi điện thoại rồi mới xem IP laptop** (Buổi 02, mục lấy IP). Đổi mạng là IP đổi
+3. **Cho laptop vào Wi-Fi điện thoại rồi mới xem IP laptop** (Buổi 03, mục lấy IP). Đổi mạng là IP đổi
    theo. Dải thường gặp: Android `192.168.43.x` hoặc `10.x.x.x`; iPhone `172.20.10.x`. Điền tên Wi-Fi,
-   mật khẩu, IP này vào `secrets_local.h` (Buổi 02), rồi **nạp lại firmware** mỗi khi đổi mạng.
+   mật khẩu, IP này vào `secrets_local.h` (Buổi 03), rồi **nạp lại firmware** mỗi khi đổi mạng.
 4. **Giữ điểm phát luôn bật**: iPhone hay tự tắt điểm phát khi khoá màn hình lâu, nên lúc chạy robot
    để mở sẵn màn hình Điểm truy cập cá nhân. Cắm sạc điện thoại, và để điện thoại **gần chỗ robot chạy**
    (sóng điện thoại yếu hơn router).
@@ -369,7 +369,7 @@ Internet, nên **gần như không tốn dung lượng 4G**. Cần làm đủ 5 
 
 Một số máy Android bật **cách ly thiết bị**: các máy cùng vào điểm phát không thấy nhau. Dấu hiệu:
 ESP32 có `Wi-Fi OK` nhưng chờ Agent mãi, dù IP đúng và tường lửa đã mở. Thử từ laptop (IP ESP32 lấy
-trong log Serial ở Buổi 02):
+trong log Serial ở Buổi 03):
 
 ```bash
 ping IP-cua-ESP32
@@ -379,14 +379,13 @@ Không có trả lời thì đổi sang điện thoại khác hoặc dùng route
 
 ### 4.6. Cài PlatformIO (biên dịch và nạp firmware)
 
-Cách 1: cài **VS Code** và extension **PlatformIO IDE** (có giao diện). Cách 2: dòng lệnh như dưới đây.
-Tài liệu này dùng dòng lệnh.
+**Dự án thống nhất dùng VS Code** để sửa, build, nạp code: cài **VS Code** (Ubuntu Software, hoặc
+`sudo snap install code --classic`), mở VS Code → biểu tượng **Extensions** (4 ô vuông) bên trái → tìm
+**PlatformIO IDE** → **Install**. Chờ cài xong (thanh dưới hết chữ "Installing"), khởi động lại VS Code.
 
-> **Đã cài VS Code + extension PlatformIO IDE?** Extension đã cài PlatformIO vào `~/.platformio/penv`,
-> nên **bỏ qua** 2 lệnh tải và chạy `get-platformio.py`. Vẫn làm **mọi bước còn lại** (thêm PATH, luật
-> udev, nhóm `dialout`, gỡ `brltty`, đăng xuất/đăng nhập). Trong VS Code, mở thư mục
-> `firmware_esp32` (File → Open Folder); các nút ✓ Build, → Upload, 🔌 Serial Monitor ở thanh dưới
-> cùng tương đương `pio run`, `pio run -t upload`, `pio device monitor`.
+Extension đã cài PlatformIO vào `~/.platformio/penv`, nên **bỏ qua** 2 lệnh tải và chạy
+`get-platformio.py` dưới đây. Vẫn làm **mọi bước còn lại** (thêm PATH, luật udev, nhóm `dialout`, gỡ
+`brltty`, đăng xuất/đăng nhập). Cách dùng các nút ✓ Build, → Upload, 🔌 Serial Monitor: Buổi 03.
 
 Công cụ cần thiết:
 
@@ -452,7 +451,7 @@ groups
 
 `pio --version` in số phiên bản; `groups` có chữ `dialout`.
 
-### 4.7. Chạy 87 test tự động
+### 4.7. Chạy test tự động
 
 ```bash
 cd ~/esp32-4wd-amr-ros2-humble/ros2_ws
@@ -485,9 +484,9 @@ pio test -e native
 - [ ] `printenv ROS_DISTRO` in `humble` ở terminal mới
 - [ ] `ros2 pkg list | grep -E "amr_|micro_ros_agent"` in đủ 4 dòng: `amr_bringup`,
       `amr_description`, `amr_lidar_bridge`, `micro_ros_agent`
-- [ ] `colcon test-result` báo `0 errors, 0 failures` (tổng số nó đếm hơi lớn hơn 87 vì tính cả
+- [ ] `colcon test-result` báo `0 errors, 0 failures` (tổng số gồm cả
       vài mục kiểm tra phụ; vài mục `skipped` là bình thường)
-- [ ] `pio test -e native` báo 56 test `PASSED`
+- [ ] `pio test -e native` báo 54 test `PASSED`
 - [ ] `sudo ufw status` có `8888/udp` và `8889/udp` (hoặc ufw đang `inactive`)
 - [ ] Xem thử mô hình xe: `ros2 launch amr_description display.launch.py preview:=true`. Hiện xe
       3D, kéo thanh trượt thì bánh quay. Thanh trượt **không phải rqt**: lệnh này tự mở 2 cửa sổ,
@@ -511,4 +510,4 @@ pio test -e native
 
 Chưa có số nào. Ghi lại thời gian build để lần sau biết chờ bao lâu.
 
-**Buổi sau:** [Buổi 02 — Firmware: nạp và đọc log](buoi02_firmware_nap_va_doc_log.md)
+**Buổi sau:** [Buổi 02 — Kiểm tra xe đã lắp](buoi02_kiem_tra_xe_da_lap.md)

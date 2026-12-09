@@ -95,5 +95,5 @@ Mở từng file, tìm đúng đoạn tương ứng với bài đã học:
 
 Khi có thêm linh kiện, làm tiếp theo [README chính](../../README.md):
 
-* motor + driver TB6612 + pin: **Bước 2** (lái thật, hiệu chỉnh odometry);
+* motor + driver L298N + pin: **Bước 2** (lái thật, hiệu chỉnh odometry);
 * LiDAR: **Bước 3** (SLAM vẽ bản đồ) và **Bước 4** (Nav2 tự dẫn đường).

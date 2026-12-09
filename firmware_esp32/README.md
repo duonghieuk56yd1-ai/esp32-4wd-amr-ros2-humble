@@ -103,7 +103,7 @@ tick/vòng ≈ 0.14 mm quãng đường bánh mỗi tick.
 checksum = tổng byte 0..19`; chỉ số `FB` = motor sai tốc độ; khoảng cách 0/0x7777/0x8888/0x9999 = không
 có phản hồi. Speed chỉ lấy từ gói `A6..F3` (và `FB`), như driver STM32 của Aluminum-z, để theo dõi.
 Log `[STAT]` có `lspd` (speed LiDAR báo, ≈ vòng/phút × 100). Hướng dẫn đấu nối:
-[Buổi 05](../buoi/buoi05_lidar_lds006.md).
+[Buổi 09](../buoi/buoi09_lidar.md).
 
 Thử riêng LiDAR (không Wi-Fi, không micro-ROS; chuyển từ driver STM32
 [Aluminum-z/Laser-Radar-LDS-006-Drive-Test](https://github.com/Aluminum-z/Laser-Radar-LDS-006-Drive-Test)):
