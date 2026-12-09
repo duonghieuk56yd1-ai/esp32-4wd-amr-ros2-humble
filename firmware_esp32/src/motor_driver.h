@@ -1,55 +1,39 @@
 // =============================================================================
-//  motor_driver.h — Driver TB6612FNG (2 kênh) với PWM phần cứng LEDC.
+//  motor_driver.h — Driver L298N 2 kênh, GIỮ jumper ENA/ENB (EN luôn bật).
+//  ESP32 băm xung PWM (LEDC) thẳng trên IN1..IN4:
 //
-//  Bảng chân lý TB6612FNG:
-//    IN1 IN2 PWM  STBY | Kết quả
-//     H   L   H    H   | quay thuận          (PWM = L -> phanh ngắn mạch)
-//     L   H   H    H   | quay nghịch         (PWM = L -> phanh ngắn mạch)
-//     H   H   x    H   | phanh ngắn mạch
-//     x   x   x    L   | standby: ngõ ra hở, motor nhả trôi
-//
-//  MOTOR_PWM_ON_IN_PINS = 1 (L298N giữ jumper ENA/ENB, EN luôn H):
-//    IN1 = PWM, IN2 = L  -> quay thuận (pha tắt: 2 chân L = phanh)
-//    IN1 = L,   IN2 = PWM -> quay nghịch
-//    IN1 = L,   IN2 = L   -> phanh; standby() cũng chỉ phanh được
+//    IN1  IN2  | Kết quả (EN = H nhờ jumper)
+//    PWM   L   | quay thuận, pha tắt của xung = phanh
+//     L   PWM  | quay nghịch
+//     L    L   | phanh (L298N không nhả trôi được khi EN luôn bật)
 // =============================================================================
 #pragma once
 
 #include <stdint.h>
 
-class MotorDriverTB6612 {
+class MotorDriverL298N {
  public:
   enum Side : uint8_t { kLeft = 0, kRight = 1 };
 
-  // Đưa mọi chân về trạng thái an toàn (STBY = LOW, PWM = 0). Gọi sớm nhất có thể.
+  // Gắn PWM vào 4 chân IN, đưa về 0 (motor đứng yên). Gọi sớm nhất có thể.
   void begin();
 
-  // duty -1..+1 (dương = bánh lăn tới sau khi áp dụng đảo chiều). Tự bật STBY.
+  // duty -1..+1 (dương = bánh lăn tới sau khi áp dụng đảo chiều). 0 = phanh.
   void setDuty(Side side, float duty);
 
-  // Phanh ngắn mạch cả 2 motor (dừng nhanh, không tốn điện).
-  void brake();
-
-  // STBY = LOW: ngắt hoàn toàn, motor nhả trôi.
-  void standby();
+  // Dừng cả 2 motor (IN1 = IN2 = 0 -> phanh).
+  void stop();
 
   float duty(Side side) const { return channels_[side].duty; }
 
  private:
   struct Channel {
-    uint8_t in1;
-    uint8_t in2;
-    uint8_t pwm_pin;
-    uint8_t ledc_channel;
-    uint8_t ledc_channel_in2;  // chỉ dùng khi MOTOR_PWM_ON_IN_PINS = 1
+    uint8_t ch_in1;  // kênh LEDC của chân IN1 (IN3)
+    uint8_t ch_in2;  // kênh LEDC của chân IN2 (IN4)
     bool inverted;
     float duty;
   };
 
-  void writePwm(const Channel& ch, uint32_t value);
-  void setStandby(bool standby);
-
   Channel channels_[2] = {};
   uint32_t pwm_max_ = 0;
-  bool standby_ = true;
 };

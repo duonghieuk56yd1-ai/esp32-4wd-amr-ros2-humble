@@ -1,11 +1,10 @@
 // =============================================================================
 //  amr_lds006.h — Giải mã LiDAR LDS-006 (LiDAR của robot hút bụi Ecovacs Deebot)
-//  và điều tốc motor quét của nó. Logic thuần, test được trên PC.
+//  loại 4 dây (motor quét nối sẵn bên trong). Logic thuần, test được trên PC.
 //
 //  GIAO THỨC (UART 115200 8N1, theo tài liệu dịch ngược cộng đồng):
 //   * ESP32 gửi chuỗi "startlds$" -> LiDAR bắt đầu gửi dữ liệu.
-//   * Motor quét KHÔNG tự điều tốc: cấp điện qua MOSFET, ESP32 băm xung PWM và
-//     giữ trường "speed" trong gói quanh giá trị đích (Lds006SpeedController).
+//   * Motor quét có điện là tự quay; trường "speed" trong gói chỉ dùng để theo dõi.
 //   * Mỗi gói 22 byte, 4 điểm đo cách nhau 1°, 90 gói = 1 vòng 360°:
 //
 //     byte   nội dung
@@ -140,36 +139,6 @@ class Lds006RevolutionDetector {
  private:
   uint8_t last_sector_ = 0;
   bool have_last_ = false;
-};
-
-struct Lds006SpeedConfig {
-  // Đích cho trường speed. Cộng đồng đo được LiDAR chỉ gửi điểm đo khi speed
-  // nằm khoảng 21500..23750; đặt giữa khoảng đó (~3,8 vòng/s). Máy thật đã thử vẫn gửi
-  // điểm đo ở 29900 (5 vòng/s): nếu máy bạn cũng vậy, đích nào trong khoảng này đều được.
-  float target = 22600.0f;
-  float kp = 4e-6f;          // duty / đơn vị speed
-  float ki = 2e-5f;          // duty / (đơn vị speed * s)
-  float duty_min = 0.10f;
-  float duty_max = 0.80f;
-  float start_duty = 0.35f;  // duty khi chưa biết tốc độ (mới bật, hoặc mất dữ liệu)
-};
-
-// Bộ PI giữ tốc độ motor quét. Thành phần I chính là duty "nền", khởi đầu ở start_duty.
-class Lds006SpeedController {
- public:
-  explicit Lds006SpeedController(const Lds006SpeedConfig& config = Lds006SpeedConfig());
-
-  // measured_speed: trường speed mới nhất; <= 0 hoặc NaN = chưa có/mất dữ liệu.
-  // Trả về duty 0..1 cho PWM của MOSFET.
-  float update(float measured_speed, float dt_s);
-  void reset();
-  float duty() const { return duty_; }
-  const Lds006SpeedConfig& config() const { return config_; }
-
- private:
-  Lds006SpeedConfig config_;
-  float integral_;
-  float duty_;
 };
 
 }  // namespace amr
