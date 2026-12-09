@@ -74,14 +74,14 @@ Sửa trong `include/pinout.h` nếu đấu khác.
 | 5V | **để trống** | 5 V cho ESP32/LiDAR lấy từ buck |
 | OUT1..OUT4 | motor trái, motor phải | |
 
-GPIO 16, 17, 23, 25 để trống.
+GPIO 4, 15, 23, 25 để trống.
 
 ### Encoder (JGA25-370: 11 xung × hộp số 1:34 = 374 xung/vòng)
 
 | Encoder | ESP32 |
 |---|---|
 | Trái kênh A / B | GPIO 18 / GPIO 19 |
-| Phải kênh A / B | GPIO 15 / GPIO 4 |
+| Phải kênh A / B | GPIO 16 (RX2) / GPIO 17 (TX2) |
 | VCC | **3.3 V** (ESP32 không chịu tín hiệu 5 V) |
 | GND | GND |
 

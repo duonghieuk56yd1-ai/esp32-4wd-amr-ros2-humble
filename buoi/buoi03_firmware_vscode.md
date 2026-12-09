@@ -57,7 +57,7 @@ khẩu không lên GitHub):
 | `AGENT_IP` | **IP của laptop**: nơi ESP32 gửi mọi dữ liệu |
 
 **`pinout.h`: chân nào nối với gì.** Khớp đúng bảng Buổi 02: L298N IN1–IN4 = D32, D33, D26, D27;
-encoder D18/D19 (trái), D15/D4 (phải); LiDAR D13 (nghe), D14 (gửi); LED D2.
+encoder D18/D19 (trái), D16/D17 (phải, in RX2/TX2 trên board); LiDAR D13 (nghe), D14 (gửi); LED D2.
 
 **`robot_config.h`: thông số robot.**
 

@@ -12,7 +12,7 @@
 //   * Encoder chỉ dùng chân có pull-up nội và KHÔNG dùng GPIO 36/39 (ngắt giả
 //     khi Wi-Fi/ADC hoạt động).
 //   * GPIO 21/22 để dành cho I2C (ví dụ IMU sau này).
-//   * GPIO 16, 17, 23, 25 để trống.
+//   * GPIO 4, 15, 23, 25 để trống.
 //
 //  Nối chung GND giữa ESP32, L298N, buck, LiDAR và encoder.
 // =============================================================================
@@ -42,8 +42,8 @@
 // ---------------------------------------------------------------------------
 #define PIN_ENC_L_A         18
 #define PIN_ENC_L_B         19
-#define PIN_ENC_R_A         15   // chân strapping: kéo cao lúc khởi động chỉ làm in thêm log boot, vô hại
-#define PIN_ENC_R_B         4
+#define PIN_ENC_R_A         16   // in trên board: RX2
+#define PIN_ENC_R_B         17   // in trên board: TX2
 
 // ---------------------------------------------------------------------------
 //  LiDAR LDS-006 trên Serial2 (UART2), mỗi dây data qua điện trở 1 kΩ
