@@ -7,7 +7,7 @@
 //   offset kiểu      trường               ghi chú
 //   0      char[4]   magic                "AMRL"
 //   4      uint8     version              = 1
-//   5      uint8     lidar_model          1 = YDLIDAR X2, 2 = Camsense X1, 3 = LDS-006
+//   5      uint8     lidar_model          3 = LDS-006 (LiDAR duy nhất của xe)
 //   6      uint16    flags                bit0: có intensities, bit1: stamp là ROS time
 //   8      uint32    seq                  số thứ tự vòng quét
 //   12     uint64    stamp_ns             thời điểm bắt đầu vòng quét (ns)
@@ -34,8 +34,6 @@ namespace amr {
 
 enum class LidarModel : uint8_t {
   kUnknown = 0,
-  kYdlidarX2 = 1,
-  kCamsenseX1 = 2,
   kLds006 = 3,
 };
 

@@ -33,7 +33,7 @@ MAGIC = b"AMRL"
 VERSION = 1
 FLAG_INTENSITY = 0x1
 FLAG_ROS_TIME = 0x2
-MODELS = {1: "YDLIDAR X2", 2: "Camsense X1"}
+MODELS = {3: "LDS-006"}
 
 
 def decode(buf: bytes) -> dict:

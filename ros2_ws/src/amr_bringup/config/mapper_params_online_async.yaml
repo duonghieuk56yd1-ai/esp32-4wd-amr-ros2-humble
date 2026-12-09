@@ -1,6 +1,6 @@
 # =============================================================================
-#  slam_toolbox (online async) cho robot amr_3wd: LiDAR 2D YDLIDAR X2 / Camsense X1
-#  (360 tia, ~5-7 Hz, tầm 8 m) gửi qua Wi-Fi; odometry + TF từ ESP32 (30 Hz).
+#  slam_toolbox (online async) cho robot amr_3wd: LiDAR 2D LDS-006
+#  (360 tia, ~4-5 Hz, tầm 8 m) gửi qua Wi-Fi; odometry + TF từ ESP32 (30 Hz).
 #  So với mặc định: transform_timeout 0.5 s (Wi-Fi), tầm laser 0.10-8 m, thêm
 #  scan vào đồ thị sau mỗi 0.2 m / 0.2 rad (robot nhỏ, LiDAR thưa), cập nhật bản
 #  đồ 3 s/lần.

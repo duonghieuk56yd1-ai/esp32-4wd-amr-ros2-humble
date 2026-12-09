@@ -220,7 +220,7 @@ Mỗi vòng quét là **một** datagram (little-endian), 360 tia + cường đ�
 |---|---|---|---|
 | 0 | `char[4]` | magic | `"AMRL"` |
 | 4 | `uint8` | version | `1` |
-| 5 | `uint8` | lidar_model | 1 = YDLIDAR X2, 2 = Camsense X1, 3 = LDS-006 |
+| 5 | `uint8` | lidar_model | 3 = LDS-006 |
 | 6 | `uint16` | flags | bit0: có intensities · bit1: `stamp_ns` là ROS time |
 | 8 | `uint32` | seq | số thứ tự vòng quét (phát hiện mất gói) |
 | 12 | `uint64` | stamp_ns | thời điểm bắt đầu vòng quét |

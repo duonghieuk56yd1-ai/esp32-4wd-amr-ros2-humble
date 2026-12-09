@@ -23,7 +23,7 @@ VERSION = 1
 FLAG_INTENSITY = 0x0001
 FLAG_ROS_TIME = 0x0002
 MAX_UDP_PAYLOAD = 1472
-MODEL_NAMES = {1: 'YDLIDAR X2', 2: 'Camsense X1', 3: 'LDS-006'}
+MODEL_NAMES = {3: 'LDS-006'}
 
 
 class PacketError(ValueError):
@@ -100,7 +100,7 @@ def decode(buf: bytes) -> ScanPacket:
                       range_min, range_max, num_valid, ranges, intensities)
 
 
-def encode(ranges_mm, *, seq=0, stamp_ns=0, ros_time=False, model=1, scan_time=0.0,
+def encode(ranges_mm, *, seq=0, stamp_ns=0, ros_time=False, model=3, scan_time=0.0,
            range_min=0.1, range_max=8.0, intensities=None, angle_min=0.0) -> bytes:
     """Đóng gói giống firmware (dùng cho test / giả lập ESP32)."""
     n = len(ranges_mm)

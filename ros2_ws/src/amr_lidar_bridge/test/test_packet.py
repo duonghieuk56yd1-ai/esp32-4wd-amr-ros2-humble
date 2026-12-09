@@ -2,7 +2,7 @@
 Bộ giải mã gói LiDAR UDP "AMRL" v1 (amr_lidar_bridge.packet).
 
 Hai chiều tương thích với firmware:
-  * fixtures/scan_ydlidar_x2_v1.bin do bộ đóng gói C++ của firmware tạo ra;
+  * fixtures/scan_lds006_v1.bin do bộ đóng gói C++ của firmware tạo ra;
   * GOLDEN_PACKET do encode() Python tạo ra, firmware giải mã đúng gói này trong
     firmware_esp32/test/test_scan_packet (kPythonPacket).
 """
@@ -17,14 +17,14 @@ import pytest
 from amr_lidar_bridge.packet import (decode, encode, FLAG_INTENSITY, FLAG_ROS_TIME, HEADER,
                                      MAX_UDP_PAYLOAD, PacketError)
 
-FIXTURE = os.path.join(os.path.dirname(__file__), 'fixtures', 'scan_ydlidar_x2_v1.bin')
+FIXTURE = os.path.join(os.path.dirname(__file__), 'fixtures', 'scan_lds006_v1.bin')
 
-GOLDEN_KWARGS = dict(seq=0xDEADBEEF, stamp_ns=1_700_000_000_123_456_789, ros_time=True, model=2,
+GOLDEN_KWARGS = dict(seq=0xDEADBEEF, stamp_ns=1_700_000_000_123_456_789, ros_time=True, model=3,
                      scan_time=0.19, range_min=0.08, range_max=8.0,
                      intensities=[0, 10, 255, 1, 0, 128, 7, 0])
 GOLDEN_RANGES = [0, 1000, 65535, 1, 0, 2500, 300, 0]
 GOLDEN_PACKET = bytes.fromhex(
-    '414d524c01020300efbeadde15cd853dfe9c97175c8f423e00000000db0f493f'
+    '414d524c01030300efbeadde15cd853dfe9c97175c8f423e00000000db0f493f'
     '0ad7a33d00000041080005000000e803ffff01000000c4092c010000000aff01'
     '00800700')
 
@@ -57,7 +57,7 @@ def test_python_encoder_golden_bytes():
 
 def test_decode_golden_packet():
     pkt = decode(GOLDEN_PACKET)
-    assert pkt.model == 2 and pkt.model_name == 'Camsense X1'
+    assert pkt.model == 3 and pkt.model_name == 'LDS-006'
     assert pkt.flags == FLAG_INTENSITY | FLAG_ROS_TIME and pkt.ros_time
     assert pkt.seq == 0xDEADBEEF
     assert pkt.stamp_ns == 1_700_000_000_123_456_789
@@ -71,7 +71,7 @@ def test_decode_golden_packet():
 def test_decode_firmware_fixture(firmware_packet):
     pkt = decode(firmware_packet)
     assert len(firmware_packet) == 1124
-    assert pkt.model_name == 'YDLIDAR X2'
+    assert pkt.model_name == 'LDS-006'
     assert pkt.seq == 42
     assert pkt.ros_time
     assert pkt.stamp_ns == 1700000000123456789
@@ -118,8 +118,6 @@ def test_flags_and_model_names():
     assert not decode(encode([1])).ros_time
     assert decode(encode([1], ros_time=True)).ros_time
     assert decode(encode([1], intensities=[5])).flags == FLAG_INTENSITY
-    assert decode(encode([1], model=1)).model_name == 'YDLIDAR X2'
-    assert decode(encode([1], model=2)).model_name == 'Camsense X1'
     assert decode(encode([1], model=3)).model_name == 'LDS-006'
     assert decode(encode([1], model=7)).model_name == 'unknown(7)'
 

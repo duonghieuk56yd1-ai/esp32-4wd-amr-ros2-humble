@@ -16,7 +16,7 @@ from sensor_msgs.msg import LaserScan
 from amr_lidar_bridge.bridge_node import LidarUdpBridge
 from amr_lidar_bridge.packet import encode
 
-FIXTURE = os.path.join(os.path.dirname(__file__), 'fixtures', 'scan_ydlidar_x2_v1.bin')
+FIXTURE = os.path.join(os.path.dirname(__file__), 'fixtures', 'scan_lds006_v1.bin')
 
 
 def free_udp_port():
