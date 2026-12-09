@@ -59,7 +59,7 @@ Xe thật khác số này thì ghi vào sổ tay; Buổi 07 hướng dẫn sửa
 | OUT3 / OUT4 | motor phải | |
 
 Cách firmware lái: IN1 = xung PWM, IN2 = 0 → **tiến**; IN1 = 0, IN2 = xung → **lùi**; cả hai 0 →
-**phanh**. (Không còn dùng D25, D16, D15, D17.)
+**phanh**. (D25, D16, D17, D23 để trống.)
 
 ### 3.4. Encoder: cắm vào cột G-V-S của đế mở rộng
 
@@ -69,7 +69,7 @@ Cách firmware lái: IN1 = xung PWM, IN2 = 0 → **tiến**; IN1 = 0, IN2 = xung
 |---|---|---|
 | Đen (GND) | cột **G** | cột **G** |
 | Xanh dương (VCC) | cột **V** (3,3 V) | cột **V** |
-| Vàng (A) | cột **S** của **D18** | cột **S** của **D23** |
+| Vàng (A) | cột **S** của **D18** | cột **S** của **D15** |
 | Cam (B) | cột **S** của **D19** | cột **S** của **D4** |
 
 ### 3.5. LiDAR LDS-006: 4 dây (motor quét nối sẵn bên trong)

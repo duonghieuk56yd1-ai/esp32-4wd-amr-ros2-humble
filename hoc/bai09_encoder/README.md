@@ -115,7 +115,7 @@ A=1 B=1 | tick=4 | loi=0
 1. Cần làm bao nhiêu chu kỳ 4 động tác để bánh quay **đúng 1 vòng**?
 2. Đổi `CHANGE` thành `FALLING` (chỉ ngắt khi chân xuống 0) ở **cả hai** `attachInterrupt`. Mỗi chu kỳ
    bây giờ đếm được mấy tick? Vì sao gọi cách cũ là "x4"?
-3. Robot có 2 bánh. Thêm bánh **phải** trên chân **D23 (A)** và **D4 (B)**: cần thêm những biến và
+3. Robot có 2 bánh. Thêm bánh **phải** trên chân **D15 (A)** và **D4 (B)**: cần thêm những biến và
    hàm gì?
 
 <details>

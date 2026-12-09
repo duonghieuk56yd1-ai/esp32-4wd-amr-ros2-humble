@@ -129,7 +129,7 @@ cả hai 0 → phanh. PWM 20 kHz, 10 bit.
 |---|---|---|
 | Đen (GND) | G | G |
 | Xanh dương (VCC) | V (3,3 V) | V (3,3 V) |
-| Vàng (A) | GPIO 18 | GPIO 23 |
+| Vàng (A) | GPIO 18 | GPIO 15 |
 | Cam (B) | GPIO 19 | GPIO 4 |
 
 ### 3.3. LiDAR LDS-006 ↔ ESP32 (Serial2, 115200 baud)
@@ -150,7 +150,7 @@ cả hai 0 → phanh. PWM 20 kHz, 10 bit.
 |---|---|---|---|---|
 | VIN | Buck OUT+ 5 V | | GPIO 18 | Encoder TRÁI A |
 | G | GND chung | | GPIO 19 | Encoder TRÁI B |
-| GPIO 2 | LED trạng thái (trên board) | | GPIO 23 | Encoder PHẢI A |
+| GPIO 2 | LED trạng thái (trên board) | | GPIO 15 | Encoder PHẢI A |
 | GPIO 4 | Encoder PHẢI B | | GPIO 26 | L298N IN3 |
 | GPIO 12 | **không dùng** (strapping) | | GPIO 27 | L298N IN4 |
 | GPIO 13 | LiDAR TX (ESP32 nghe) | | GPIO 32 | L298N IN1 |

@@ -445,7 +445,7 @@ chạm vào chân 5V hoặc VIN.
 | Bánh | Chân A | Chân B |
 |---|---|---|
 | Trái | **GPIO 18** (`D18`) | **GPIO 19** (`D19`) |
-| Phải | **GPIO 23** (`D23`) | **GPIO 4** (`D4`) |
+| Phải | **GPIO 15** (`D15`) | **GPIO 4** (`D4`) |
 
 **Làm** (bánh trái):
 
@@ -477,7 +477,7 @@ chạm vào chân 5V hoặc VIN.
   chỉ khoảng 1°, nên phải làm nhiều mới nhìn thấy bằng mắt; con số ở T1 và T3 là bằng chứng chính
   xác hơn.
 
-Làm tương tự với bánh phải (D4 là B, D23 là A). **Chiều đếm của bánh phải bị đảo** (tick giảm khi làm
+Làm tương tự với bánh phải (D4 là B, D15 là A). **Chiều đếm của bánh phải bị đảo** (tick giảm khi làm
 "B vào trước"). Điều này là cố ý: hai motor lắp đối xứng gương nên firmware đảo chiều bên phải
 (`ENCODER_RIGHT_INVERTED 1` trong `robot_config.h`). Chiều đúng cuối cùng sẽ được kiểm tra lại với
 motor thật ở README Bước 2.
