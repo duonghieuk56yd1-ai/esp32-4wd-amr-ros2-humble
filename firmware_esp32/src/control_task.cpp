@@ -6,6 +6,7 @@
 #include <cmath>
 
 #include "amr_diff_drive.h"
+#include "amr_open_loop.h"
 #include "amr_pid.h"
 #include "amr_quadrature.h"
 #include "app_log.h"
@@ -22,6 +23,9 @@ static_assert(WHEEL_RADIUS_M > 0.0f && WHEEL_SEPARATION_M > 0.0f && ENCODER_PPR 
               "Thông số cơ khí không hợp lệ");
 static_assert(WHEEL_VEL_FILTER_ALPHA > 0.0f && WHEEL_VEL_FILTER_ALPHA <= 1.0f,
               "WHEEL_VEL_FILTER_ALPHA phải trong (0, 1]");
+static_assert(USE_WHEEL_ENCODERS == 0 || USE_WHEEL_ENCODERS == 1, "USE_WHEEL_ENCODERS phải là 0 hoặc 1");
+static_assert(OPENLOOP_FULL_SPEED_RAD_S > 0.0f && OPENLOOP_MIN_DUTY >= 0.0f && OPENLOOP_MIN_DUTY < 1.0f,
+              "Thông số vòng hở không hợp lệ");
 static_assert(FAILSAFE_TIMEOUT_MS > 1000 / CONTROL_LOOP_HZ, "FAILSAFE_TIMEOUT_MS quá nhỏ");
 
 namespace control {
@@ -60,7 +64,8 @@ void controlTask(void*) {
                                amr::PidController(gains, limits, PID_D_FILTER_TAU_S)};
 
   int32_t prev_ticks[2] = {g_encoders[0].count(), g_encoders[1].count()};
-  int64_t total_ticks[2] = {0, 0};
+  [[maybe_unused]] int64_t total_ticks[2] = {0, 0};
+  [[maybe_unused]] double wheel_pos_est[2] = {0.0, 0.0};  // rad, chỉ dùng khi không encoder
   float vel[2] = {0.0f, 0.0f};
   uint32_t runaway_ms[2] = {0, 0};
   uint32_t stall_ms[2] = {0, 0};
@@ -70,6 +75,15 @@ void controlTask(void*) {
   uint32_t failsafe_cmd_seq = 0;
   uint32_t last_cmd_seq = 0;
   RobotStateSample sample;
+#if !USE_WHEEL_ENCODERS
+  amr::OpenLoopModel open_loop;
+  open_loop.full_speed = OPENLOOP_FULL_SPEED_RAD_S;
+  open_loop.min_duty = OPENLOOP_MIN_DUTY;
+  open_loop.max_duty = MOTOR_MAX_DUTY;
+  open_loop.stop_speed = kMinWheelTarget;
+  float applied_duty[2] = {0.0f, 0.0f};  // duty chu kỳ trước -> vận tốc ước lượng
+  APP_LOG("CTRL", "USE_WHEEL_ENCODERS 0: chay VONG HO, odom chi la uoc luong theo lenh");
+#endif
 
   cutMotors();
   int64_t prev_us = esp_timer_get_time();
@@ -91,10 +105,18 @@ void controlTask(void*) {
       const int32_t ticks = g_encoders[i].count();
       const int32_t d = amr::quad::tickDelta(ticks, prev_ticks[i]);  // đúng cả khi tràn 32 bit
       prev_ticks[i] = ticks;
+#if USE_WHEEL_ENCODERS
       total_ticks[i] += d;
       d_rad[i] = amr::quad::ticksToRadians(d, ENCODER_TICKS_PER_REV);
       const float raw_vel = static_cast<float>(d_rad[i]) / dt;
       vel[i] += WHEEL_VEL_FILTER_ALPHA * (raw_vel - vel[i]);
+#else
+      // Không tin encoder: vận tốc = ước lượng từ duty đã đặt ở chu kỳ trước.
+      (void)d;
+      vel[i] = amr::openLoopSpeed(applied_duty[i], open_loop);
+      d_rad[i] = static_cast<double>(vel[i]) * dt;
+      wheel_pos_est[i] += d_rad[i];
+#endif
     }
 
     // ---- 2. Odometry (động học vi sai) ---------------------------------------
@@ -164,12 +186,16 @@ void controlTask(void*) {
         state = DriveState::kIdle;
       } else {
         for (int i = 0; i < 2; ++i) {
+#if USE_WHEEL_ENCODERS
           duty[i] = pid[i].update(target_arr[i], vel[i], dt);
+#else
+          duty[i] = amr::openLoopDuty(target_arr[i], open_loop);
+#endif
           g_motors.setDuty(static_cast<MotorDriverL298N::Side>(i), duty[i]);
         }
         state = DriveState::kRunning;
 
-#if DRIVE_FAULT_DETECTION
+#if DRIVE_FAULT_DETECTION && USE_WHEEL_ENCODERS
         for (int i = 0; i < 2 && state == DriveState::kRunning; ++i) {
           const bool saturated = std::fabs(duty[i]) >= kFaultDuty;
           const bool reversed = saturated && duty[i] * vel[i] < 0.0f && std::fabs(vel[i]) > kRunawaySpeed;
@@ -201,6 +227,11 @@ void controlTask(void*) {
       }
     }
 
+#if !USE_WHEEL_ENCODERS
+    applied_duty[0] = duty[0];
+    applied_duty[1] = duty[1];
+#endif
+
     // ---- 6. Chia sẻ trạng thái cho micro-ROS task ---------------------------------
     sample.stamp_us = now_us;
     ++sample.seq;
@@ -210,7 +241,11 @@ void controlTask(void*) {
     sample.linear = twist.linear;
     sample.angular = twist.angular;
     for (int i = 0; i < 2; ++i) {
+#if USE_WHEEL_ENCODERS
       sample.wheel_pos_rad[i] = amr::quad::ticksToRadians(total_ticks[i], ENCODER_TICKS_PER_REV);
+#else
+      sample.wheel_pos_rad[i] = wheel_pos_est[i];
+#endif
       sample.wheel_vel_rad_s[i] = vel[i];
       sample.wheel_target_rad_s[i] = target_arr[i];
       sample.duty[i] = duty[i];

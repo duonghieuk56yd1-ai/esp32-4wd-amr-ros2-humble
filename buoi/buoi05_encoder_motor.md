@@ -138,6 +138,7 @@ Xoay tay bánh trái đúng 1 vòng: số đầu tăng khoảng **6,28** (= 2π 
 | `encErr` tăng khi motor chạy | Dây encoder chạy sát dây motor: tách xa |
 | `tick` chỉ nhảy ±1 quanh một số | Mất một kênh A hoặc B: kiểm tra dây vàng/cam ở cột S |
 | Một bánh quay nhanh hơn bánh kia | Bình thường lúc đầu. PID sẽ bù (Buổi 06) |
+| Xoay bánh mà `tick` không đổi, `pin=L11 R11` đứng yên | Encoder không phát xung: đo theo [Phụ lục E phần B](phu_luc_e_chay_khong_encoder.md#phần-b-sửa-encoder-khi-có-đồng-hồ-vạn-năng). Trong lúc chờ, chạy tạm không encoder ([Phụ lục E phần A](phu_luc_e_chay_khong_encoder.md#phần-a-chạy-tạm-không-encoder)) |
 
 ## 7. Ghi vào sổ tay
 

@@ -224,7 +224,7 @@ Macro `APP_LOG(tag, ...)` in một dòng `[millis][TAG] nội dung`. Các tag: `
 | `amr_lds006.h/.cpp` | LDS-006: `lds006DecodeFrame` (gói 22 byte, tổng kiểm), `Lds006Parser` (ghép byte, bắt lại đầu gói khi lệch), `Lds006RevolutionDetector` (phát hiện hết vòng), `Lds006StillParser` (gói đứng yên). Đầu file `.h` có **bảng định dạng gói** |
 | `amr_scan_packet.h/.cpp` | `ScanAssembler` (gom điểm vào N ô, đổi chiều quay, bù góc lắp, lọc tầm đo, giữ điểm gần nhất); `encodeScanPacket` / `decodeScanPacket`. Đầu file `.h` có **bảng định dạng gói** từng byte |
 
-### `test/` — 54 unit test chạy trên laptop
+### `test/` — 60 unit test chạy trên laptop
 
 | Bộ | Số test | Kiểm tra |
 |---|---|---|
@@ -233,6 +233,7 @@ Macro `APP_LOG(tag, ...)` in một dòng `[millis][TAG] nội dung`. Các tag: `
 | `test_quadrature` | 6 | bảng giải mã, nảy cạnh, mất cạnh, 1 vòng = 1496 tick, tràn bộ đếm |
 | `test_scan_packet` | 10 | gom tia, bố cục header từng byte, đóng gói/giải mã, gói hỏng, gói do bộ mã hoá Python tạo |
 | `test_lds006` | 8 | giải mã gói LDS-006, tổng kiểm, bắt lại đầu gói, 1 vòng = 360 tia, cửa sổ gói lấy speed, gói "đứng yên" `5A A5` |
+| `test_open_loop` | 6 | chạy vòng hở khi không encoder: vùng chết, đối xứng tiến/lùi, kẹp duty, duty ↔ tốc độ ngược nhau, đầu vào lỗi |
 
 Chạy: `cd firmware_esp32 && pio test -e native`. Chạy một bộ: `pio test -e native -f test_pid`.
 
@@ -297,7 +298,7 @@ Danh sách mã nguồn cần tải bằng `vcs import` để build micro-ROS Age
 
 * **Trên laptop:** `pio test -e native` (56 test firmware) và `colcon test` (87 test ROS).
 * **Trên GitHub** (`.github/workflows/ci.yml`), mỗi lần đẩy code:
-  * job `firmware`: cài PlatformIO, chạy 54 test, **build firmware ESP32** thật (cả chương trình thử `lds006_test`);
+  * job `firmware`: cài PlatformIO, chạy 60 test, **build firmware ESP32** thật (cả chương trình thử `lds006_test`);
   * job `ros2`: trong môi trường Ubuntu 22.04 + ROS 2 Humble, chạy đúng các bước của Buổi 01 (`vcs
     import`, `rosdep`, `colcon build`, `colcon test`).
 

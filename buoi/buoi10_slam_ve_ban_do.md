@@ -68,6 +68,10 @@ Dự án còn có `slam_handheld.launch.py`: vẽ bản đồ khi **cầm LiDAR 
 yên). Xe đã chạy đủ rồi thì **không cần**: bản đồ vẽ bằng robot dùng odometry làm gợi ý, quét đúng độ
 cao robot (~15 cm), nên chính xác hơn, và **đây là bản đồ Nav2 dùng** ở Buổi 11.
 
+**Encoder chưa chạy** (firmware `USE_WHEEL_ENCODERS 0`)? Vẫn vẽ bằng xe được: thay lệnh ở mục 4.1 bằng
+`ros2 launch amr_bringup slam.launch.py encoders:=false` và lái thật chậm. Xem
+[Phụ lục E](phu_luc_e_chay_khong_encoder.md#a5-vẽ-bản-đồ).
+
 ## 4. Làm
 
 ### 4.1. Khởi động

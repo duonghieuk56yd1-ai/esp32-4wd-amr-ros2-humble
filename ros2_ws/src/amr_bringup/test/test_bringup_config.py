@@ -191,3 +191,16 @@ def test_slam_handheld_launch_has_no_agent():
     assert "'--frame-id', 'odom', '--child-frame-id', 'base_footprint'" in source
     assert launch_defaults('slam_handheld.launch.py')['slam_params_file'].endswith(
         'mapper_params_handheld.yaml')
+
+
+def test_slam_launch_encoders_switch():
+    """encoders:=false (firmware USE_WHEEL_ENCODERS 0) -> tham số SLAM cầm tay."""
+    defaults = launch_defaults('slam.launch.py')
+    assert defaults['encoders'] == 'true'
+    assert defaults['slam_params_file'] == ''
+    with open(os.path.join(PKG_DIR, 'launch', 'slam.launch.py'), encoding='utf-8') as f:
+        source = f.read()
+    assert 'mapper_params_online_async.yaml' in source
+    assert 'mapper_params_handheld.yaml' in source
+    fw = firmware_defines()
+    assert fw['USE_WHEEL_ENCODERS'] in ('0', '1')

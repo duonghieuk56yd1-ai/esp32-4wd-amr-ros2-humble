@@ -82,12 +82,13 @@ void updateStatusLed(uint32_t now) {
   const bool wifi = WiFi.status() == WL_CONNECTED;
 
   Serial.printf(
-      "[%8lu][STAT] wifi=%s rssi=%d agent=%s link=%ldms state=%s cmd=(%.2f,%.2f) "
+      "[%8lu][STAT] wifi=%s rssi=%d agent=%s link=%ldms state=%s%s cmd=(%.2f,%.2f) "
       "wL=%.2f/%.2f wR=%.2f/%.2f rad/s duty=(%.2f,%.2f) tick=(%ld,%ld) encErr=(%lu,%lu) "
       "pin=L%d%d R%d%d\r\n",
       static_cast<unsigned long>(millis()), wifi ? "OK" : "--", wifi ? static_cast<int>(WiFi.RSSI()) : 0,
       shared::agentConnected() ? "ON" : "--",
-      link_ms == UINT32_MAX ? -1L : static_cast<long>(link_ms), driveStateName(s.state), c.linear,
+      link_ms == UINT32_MAX ? -1L : static_cast<long>(link_ms), driveStateName(s.state),
+      USE_WHEEL_ENCODERS ? "" : "(VONG HO)", c.linear,
       c.angular, s.wheel_vel_rad_s[0], s.wheel_target_rad_s[0], s.wheel_vel_rad_s[1],
       s.wheel_target_rad_s[1], s.duty[0], s.duty[1], static_cast<long>(s.ticks[0]),
       static_cast<long>(s.ticks[1]), static_cast<unsigned long>(s.encoder_errors[0]),
