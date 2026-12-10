@@ -83,14 +83,16 @@ void updateStatusLed(uint32_t now) {
 
   Serial.printf(
       "[%8lu][STAT] wifi=%s rssi=%d agent=%s link=%ldms state=%s cmd=(%.2f,%.2f) "
-      "wL=%.2f/%.2f wR=%.2f/%.2f rad/s duty=(%.2f,%.2f) tick=(%ld,%ld) encErr=(%lu,%lu)\r\n",
+      "wL=%.2f/%.2f wR=%.2f/%.2f rad/s duty=(%.2f,%.2f) tick=(%ld,%ld) encErr=(%lu,%lu) "
+      "pin=L%d%d R%d%d\r\n",
       static_cast<unsigned long>(millis()), wifi ? "OK" : "--", wifi ? static_cast<int>(WiFi.RSSI()) : 0,
       shared::agentConnected() ? "ON" : "--",
       link_ms == UINT32_MAX ? -1L : static_cast<long>(link_ms), driveStateName(s.state), c.linear,
       c.angular, s.wheel_vel_rad_s[0], s.wheel_target_rad_s[0], s.wheel_vel_rad_s[1],
       s.wheel_target_rad_s[1], s.duty[0], s.duty[1], static_cast<long>(s.ticks[0]),
       static_cast<long>(s.ticks[1]), static_cast<unsigned long>(s.encoder_errors[0]),
-      static_cast<unsigned long>(s.encoder_errors[1]));
+      static_cast<unsigned long>(s.encoder_errors[1]), digitalRead(PIN_ENC_L_A),
+      digitalRead(PIN_ENC_L_B), digitalRead(PIN_ENC_R_A), digitalRead(PIN_ENC_R_B));
   Serial.printf(
       "[%8lu][STAT] odom=(%.3f m, %.3f m, %.1f deg) v=%.2f w=%.2f | lidar=%s %.1fHz valid=%u "
       "sent=%lu sendErr=%lu decErr=%lu lspd=%u | stack(c/u/l)=%u/%u/%u heap=%lu\r\n",
