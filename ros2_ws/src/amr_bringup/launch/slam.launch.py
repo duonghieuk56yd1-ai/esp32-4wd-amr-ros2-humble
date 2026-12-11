@@ -62,7 +62,7 @@ def generate_launch_description():
         DeclareLaunchArgument('use_sim_time', default_value='false'),
         DeclareLaunchArgument(
             'encoders', default_value='true', choices=['true', 'false'],
-            description='false khi firmware USE_WHEEL_ENCODERS 0 (odom chỉ là ước lượng)'),
+            description='false khi firmware USE_WHEEL_ENCODERS 0 (odom đứng yên, chỉ dựa LiDAR)'),
         DeclareLaunchArgument(
             'slam_params_file', default_value='',
             description='File tham số slam_toolbox (để trống: chọn theo encoders)'),
