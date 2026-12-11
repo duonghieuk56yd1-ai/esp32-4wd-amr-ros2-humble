@@ -15,6 +15,13 @@ install(
   RENAME calibrate_odom
 )
 
+# ros2 run amr_bringup save_map [~/maps/ten]  (lưu .pgm/.yaml + .posegraph/.data)
+install(
+  PROGRAMS scripts/save_map.sh
+  DESTINATION lib/${PROJECT_NAME}
+  RENAME save_map
+)
+
 if(BUILD_TESTING)
   find_package(ament_cmake_pytest REQUIRED)
   ament_add_pytest_test(test_bringup_config test/test_bringup_config.py)

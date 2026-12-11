@@ -276,3 +276,28 @@ def test_merge_params_is_deep():
     merged = nav.merge_params(base, {'a': {'c': {'d': 9}}, 'f': [5]})
     assert merged == {'a': {'b': 1, 'c': {'d': 9, 'e': 3}}, 'f': [5]}
     assert base['a']['c']['d'] == 2  # không sửa dict gốc
+
+
+def test_reuse_saved_map():
+    """posegraph:= -> slam_toolbox localization trên bản đồ đã lưu bằng save_map."""
+    slam = _launch_module('slam.launch.py')
+    home = os.path.expanduser('~')
+    assert slam.posegraph_base('') == ''
+    for given in ('~/maps/amr_map', '~/maps/amr_map.posegraph', '~/maps/amr_map.data',
+                  '~/maps/amr_map.yaml'):
+        assert slam.posegraph_base(given) == os.path.join(home, 'maps', 'amr_map'), given
+    params = slam.localization_overrides('/x/amr_map')
+    assert params['mode'] == 'localization' and params['map_file_name'] == '/x/amr_map'
+    # Tham số đè phải là tham số có thật của slam_toolbox (có trong file mapper)
+    for name in ('mapper_params_handheld.yaml', 'mapper_params_online_async.yaml'):
+        base = load_yaml(name)['slam_toolbox']['ros__parameters']
+        assert 'mode' in base
+    assert launch_defaults('slam.launch.py')['posegraph'] == ''
+    assert launch_defaults('navigation.launch.py')['posegraph'] == ''
+    with open(os.path.join(PKG_DIR, 'launch', 'navigation.launch.py'), encoding='utf-8') as f:
+        assert "'posegraph': LaunchConfiguration('posegraph')" in f.read()
+    script = os.path.join(PKG_DIR, 'scripts', 'save_map.sh')
+    assert os.access(script, os.X_OK)
+    with open(script, encoding='utf-8') as f:
+        text = f.read()
+    assert 'map_saver_cli' in text and '/slam_toolbox/serialize_map' in text

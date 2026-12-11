@@ -13,7 +13,14 @@ Encoder chưa chạy (firmware USE_WHEEL_ENCODERS 0, odom đứng yên ở gốc
 
 Lưu bản đồ khi quét xong (đặt tên khớp mặc định của navigation.launch.py):
 
-    mkdir -p ~/maps && ros2 run nav2_map_server map_saver_cli -f ~/maps/amr_map
+    ros2 run amr_bringup save_map              # ~/maps/amr_map .pgm/.yaml + .posegraph/.data
+
+Dùng lại bản đồ đã lưu (slam_toolbox chế độ localization: không vẽ thêm, chỉ định vị):
+
+    ros2 launch amr_bringup slam.launch.py encoders:=false posegraph:=~/maps/amr_map
+
+-> xe bắt đầu ở chỗ đứng lúc bắt đầu vẽ bản đồ đó; đặt chỗ khác thì dùng
+   "2D Pose Estimate" trong RViz.
 """
 
 import os
@@ -21,12 +28,29 @@ import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import (DeclareLaunchArgument, GroupAction, IncludeLaunchDescription,
-                            LogInfo, OpaqueFunction)
+                            LogInfo, OpaqueFunction, Shutdown)
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
+
+
+def posegraph_base(path):
+    """'~/maps/amr_map(.posegraph|.data)' -> đường dẫn tuyệt đối không đuôi ('' nếu trống)."""
+    path = path.strip()
+    if not path:
+        return ''
+    path = os.path.abspath(os.path.expanduser(path))
+    for ext in ('.posegraph', '.data', '.yaml', '.pgm'):
+        if path.endswith(ext):
+            return path[:-len(ext)]
+    return path
+
+
+def localization_overrides(posegraph):
+    """Tham số đè để slam_toolbox nạp bản đồ đã lưu và chỉ định vị trên đó."""
+    return {'mode': 'localization', 'map_file_name': posegraph, 'map_start_at_dock': True}
 
 
 def _slam_toolbox(context):
@@ -42,12 +66,30 @@ def _slam_toolbox(context):
             actions.append(LogInfo(msg='encoders:=false -> SLAM chỉ dựa vào so khớp LiDAR '
                                        '(mapper_params_handheld.yaml). Lái chậm, quay chậm.'))
     use_sim_time = LaunchConfiguration('use_sim_time').perform(context).lower() == 'true'
+    posegraph = posegraph_base(LaunchConfiguration('posegraph').perform(context))
+    if not posegraph:
+        actions.append(Node(
+            package='slam_toolbox',
+            executable='async_slam_toolbox_node',
+            name='slam_toolbox',
+            output='screen',
+            parameters=[params_file, {'use_sim_time': use_sim_time}]))
+        return actions
+    missing = [posegraph + ext for ext in ('.posegraph', '.data')
+               if not os.path.isfile(posegraph + ext)]
+    if missing:
+        return [LogInfo(msg=f'[LỖI] Không thấy {", ".join(missing)}. Lưu bản đồ bằng '
+                            '"ros2 run amr_bringup save_map" lúc SLAM còn chạy.'),
+                Shutdown(reason='thiếu file bản đồ posegraph')]
+    actions.append(LogInfo(msg=f'Dùng lại bản đồ {posegraph}.posegraph: chỉ định vị, không vẽ '
+                               'thêm. Xe đặt ở chỗ bắt đầu vẽ, hoặc dùng 2D Pose Estimate.'))
     actions.append(Node(
         package='slam_toolbox',
-        executable='async_slam_toolbox_node',
+        executable='localization_slam_toolbox_node',
         name='slam_toolbox',
         output='screen',
-        parameters=[params_file, {'use_sim_time': use_sim_time}]))
+        parameters=[params_file, localization_overrides(posegraph),
+                    {'use_sim_time': use_sim_time}]))
     return actions
 
 
@@ -66,6 +108,9 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'slam_params_file', default_value='',
             description='File tham số slam_toolbox (để trống: chọn theo encoders)'),
+        DeclareLaunchArgument(
+            'posegraph', default_value='',
+            description='Bản đồ đã lưu bằng save_map (vd ~/maps/amr_map): chỉ định vị trên đó'),
 
         # GroupAction: rviz:=false chỉ áp dụng cho bringup, không ghi đè 'rviz' của file này
         GroupAction([

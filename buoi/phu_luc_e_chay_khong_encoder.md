@@ -97,11 +97,18 @@ Mẹo lái để bản đồ đẹp (quan trọng hơn bình thường):
 * Tường bắt đầu **tách đôi** thì dừng ngay, lùi chậm về chỗ cũ. SLAM thường tự khớp lại.
 * Đi dọc tường, tránh khoảng trống rộng không có vật để LiDAR bám.
 
-Lưu bản đồ như Buổi 10:
+Lưu bản đồ khi **SLAM còn đang chạy**, ở terminal mới:
 
 ```bash
-mkdir -p ~/maps && ros2 run nav2_map_server map_saver_cli -f ~/maps/amr_map
+ros2 run amr_bringup save_map
 ```
+
+Lệnh tạo 4 file trong `~/maps/`:
+
+* `amr_map.pgm` + `amr_map.yaml`: ảnh bản đồ như Buổi 10;
+* `amr_map.posegraph` + `amr_map.data`: bản đồ dạng slam_toolbox, để **dùng lại khi không encoder** (A.7).
+
+Muốn đặt tên khác: `ros2 run amr_bringup save_map ~/maps/phong_khach`.
 
 ### A.6. Tự dẫn đường (Nav2) không encoder
 
@@ -125,7 +132,7 @@ Cách chạy:
 
 1. Đặt xe ở chỗ xuất phát, bấm **EN** trên ESP32, chạy lệnh trên. Chờ `agent=ON`.
 2. **Bản đồ bắt đầu trống:** lái tay bằng teleop một vòng ngắn quanh khu vực muốn đi để có bản đồ
-   (như A.5). Bản đồ đã lưu bằng `map_saver_cli` **không** dùng được ở chế độ này.
+   (như A.5). Muốn khỏi vẽ lại mỗi lần, lưu lại rồi dùng lại theo A.7.
 3. Tắt teleop (Ctrl+C) để nó không gửi `/cmd_vel` tranh với Nav2.
 4. RViz: **2D Goal Pose**, bấm vào chỗ **đã có bản đồ** (vùng xám trắng), kéo để chọn hướng.
    **Không cần** 2D Pose Estimate.
@@ -139,7 +146,30 @@ Khó khăn hay gặp:
 | Đường đi (màu xanh) vẽ xuyên qua vùng chưa có bản đồ rồi xe dừng | Planner cho đi qua vùng chưa biết | Lái tay vẽ thêm bản đồ vùng đó trước |
 | Vị trí xe trên bản đồ nhảy, tường tách đôi | SLAM lạc (phòng trống, hành lang dài) | Dừng, lái tay chậm về chỗ nhiều đồ vật, đợi khớp lại |
 
-### A.7. Giới hạn
+### A.7. Dùng lại bản đồ đã lưu
+
+Vẽ một lần (A.5 hoặc A.6), lưu bằng `ros2 run amr_bringup save_map`. Lần sau:
+
+```bash
+ros2 launch amr_bringup navigation.launch.py encoders:=false posegraph:=~/maps/amr_map
+```
+
+slam_toolbox chạy chế độ **localization**: nạp `amr_map.posegraph`, **không vẽ thêm**, chỉ so khớp LiDAR
+với bản đồ cũ để biết xe ở đâu. Chỉ chạy SLAM để xem (không Nav2) thì dùng
+`slam.launch.py encoders:=false posegraph:=~/maps/amr_map`.
+
+1. **Đặt xe đúng chỗ bắt đầu vẽ** bản đồ đó, quay đầu như lúc vẽ. Xe sẽ hiện ngay đúng chỗ.
+2. Đặt xe chỗ khác: RViz **2D Pose Estimate**, bấm vào chỗ xe đứng thật, kéo theo hướng đầu xe.
+   Chờ vài giây cho các chấm đỏ (LiDAR) nằm khớp lên tường.
+3. Khớp rồi thì **2D Goal Pose** như A.6.
+
+| Hiện tượng | Làm |
+|---|---|
+| Launch tắt ngay, báo `Không thấy ….posegraph` | Chưa lưu bằng `save_map` (lệnh `map_saver_cli` chỉ tạo `.pgm/.yaml`), hoặc sai tên |
+| Chấm đỏ lệch tường, xe hiện sai chỗ | 2D Pose Estimate lại, cẩn thận hướng đầu xe |
+| Đồ đạc trong phòng đã đổi nhiều | Vẽ lại bản đồ mới |
+
+### A.8. Giới hạn
 
 * Nav2 chạy được nhưng **chậm, hay khựng**, dễ lạc ở chỗ trống. Đủ để trình diễn ngắn trong phòng nhiều đồ. Chạy tốt thì cần encoder (Phần B).
 * Không có báo kẹt bánh: luôn đứng gần, sẵn sàng **tắt công tắc pin**.

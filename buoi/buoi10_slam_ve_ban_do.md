@@ -123,6 +123,10 @@ Tạo 2 file:
 
 Tên `amr_map` là tên Buổi 11 dùng mặc định.
 
+> Encoder chưa chạy? Lưu bằng `ros2 run amr_bringup save_map` thay cho lệnh trên: thêm 2 file
+> `.posegraph` + `.data` để dùng lại bản đồ khi không encoder
+> ([Phụ lục E, A.7](phu_luc_e_chay_khong_encoder.md#a7-dùng-lại-bản-đồ-đã-lưu)).
+
 Mở ảnh xem thử:
 
 ```bash

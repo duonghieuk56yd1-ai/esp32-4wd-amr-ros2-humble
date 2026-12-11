@@ -10,7 +10,9 @@ Vừa quét bản đồ vừa dẫn đường (slam_toolbox thay cho map_server 
 Encoder chưa chạy (firmware USE_WHEEL_ENCODERS 0, odom đứng yên):
     ros2 launch amr_bringup navigation.launch.py encoders:=false
 -> slam_toolbox (so khớp LiDAR) vừa vẽ bản đồ MỚI vừa định vị, Nav2 dùng thêm
-   nav2_params_no_encoder.yaml (khung map, chạy chậm). Bản đồ đã lưu không dùng được.
+   nav2_params_no_encoder.yaml (khung map, chạy chậm).
+Dùng lại bản đồ đã lưu bằng "ros2 run amr_bringup save_map":
+    ros2 launch amr_bringup navigation.launch.py encoders:=false posegraph:=~/maps/amr_map
 
 Trong RViz2: "2D Pose Estimate" đặt vị trí ban đầu (chế độ AMCL), rồi
 "2D Goal Pose" / "Nav2 Goal" bấm điểm đích để xe tự chạy.
@@ -70,6 +72,7 @@ def _slam(context, bringup_share, use_sim_time):
                 os.path.join(bringup_share, 'launch', 'slam.launch.py')),
             launch_arguments={'bringup': 'false', 'rviz': 'false',
                               'encoders': 'true' if encoders else 'false',
+                              'posegraph': LaunchConfiguration('posegraph'),
                               'use_sim_time': use_sim_time}.items()),
     ])]
 
@@ -150,6 +153,10 @@ def generate_launch_description():
             'encoders', default_value='true', choices=['true', 'false'],
             description='false khi firmware USE_WHEEL_ENCODERS 0: slam_toolbox định vị, '
                         'Nav2 khung map, chạy chậm'),
+        DeclareLaunchArgument(
+            'posegraph', default_value='',
+            description='Bản đồ slam_toolbox đã lưu (vd ~/maps/amr_map) khi slam_toolbox '
+                        'định vị: dùng lại thay vì vẽ mới'),
         DeclareLaunchArgument('bringup', default_value='true',
                               description='Chạy kèm bringup.launch.py (agent, LiDAR, URDF)'),
         DeclareLaunchArgument('rviz', default_value='true',
