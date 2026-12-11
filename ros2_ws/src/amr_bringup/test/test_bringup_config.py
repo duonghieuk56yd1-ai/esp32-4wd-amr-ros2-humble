@@ -204,3 +204,60 @@ def test_slam_launch_encoders_switch():
     assert 'mapper_params_handheld.yaml' in source
     fw = firmware_defines()
     assert fw['USE_WHEEL_ENCODERS'] in ('0', '1')
+
+
+def _launch_module(name):
+    path = os.path.join(PKG_DIR, 'launch', name)
+    spec = importlib.util.spec_from_file_location(name.replace('.', '_') + '_mod', path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _leaf_keys(d, prefix=''):
+    for key, value in d.items():
+        if isinstance(value, dict):
+            yield from _leaf_keys(value, f'{prefix}{key}.')
+        else:
+            yield f'{prefix}{key}'
+
+
+def test_nav2_no_encoder_params():
+    """encoders:=false: chỉ đè tham số có thật, mọi khung đo chuyển động chuyển sang map."""
+    base = load_yaml('nav2_params.yaml')
+    override = load_yaml('nav2_params_no_encoder.yaml')
+    base_keys = set(_leaf_keys(base))
+    unknown = [k for k in _leaf_keys(override) if k not in base_keys]
+    assert not unknown, f'Gõ sai tên tham số (không có trong nav2_params.yaml): {unknown}'
+
+    nav = _launch_module('navigation.launch.py')
+    merged_file = nav.no_encoder_params_file(
+        os.path.join(PKG_DIR, 'config', 'nav2_params.yaml'),
+        os.path.join(PKG_DIR, 'config', 'nav2_params_no_encoder.yaml'))
+    try:
+        with open(merged_file, encoding='utf-8') as f:
+            merged = yaml.safe_load(f)
+    finally:
+        os.remove(merged_file)
+    assert set(_leaf_keys(merged)) == base_keys
+
+    local = merged['local_costmap']['local_costmap']['ros__parameters']
+    assert local['global_frame'] == 'map'
+    assert merged['behavior_server']['ros__parameters']['global_frame'] == 'map'
+    rpp = merged['controller_server']['ros__parameters']['FollowPath']
+    assert rpp['use_velocity_scaled_lookahead_dist'] is False
+    assert rpp['regulated_linear_scaling_min_speed'] <= rpp['desired_linear_vel'] <= 0.15
+    smoother = merged['velocity_smoother']['ros__parameters']
+    assert smoother['max_velocity'][0] <= 0.15 and smoother['max_velocity'][2] <= 0.5
+    assert rpp['desired_linear_vel'] <= smoother['max_velocity'][0]
+    # Tham số không đè giữ nguyên
+    assert merged['amcl'] == base['amcl']
+    assert launch_defaults('navigation.launch.py')['encoders'] == 'true'
+
+
+def test_merge_params_is_deep():
+    nav = _launch_module('navigation.launch.py')
+    base = {'a': {'b': 1, 'c': {'d': 2, 'e': 3}}, 'f': [1, 2]}
+    merged = nav.merge_params(base, {'a': {'c': {'d': 9}}, 'f': [5]})
+    assert merged == {'a': {'b': 1, 'c': {'d': 9, 'e': 3}}, 'f': [5]}
+    assert base['a']['c']['d'] == 2  # không sửa dict gốc

@@ -7,11 +7,17 @@ Bản đồ có sẵn (map_server + AMCL):
 Vừa quét bản đồ vừa dẫn đường (slam_toolbox thay cho map_server + AMCL):
     ros2 launch amr_bringup navigation.launch.py slam:=true
 
+Encoder chưa chạy (firmware USE_WHEEL_ENCODERS 0, odom đứng yên):
+    ros2 launch amr_bringup navigation.launch.py encoders:=false
+-> slam_toolbox (so khớp LiDAR) vừa vẽ bản đồ MỚI vừa định vị, Nav2 dùng thêm
+   nav2_params_no_encoder.yaml (khung map, chạy chậm). Bản đồ đã lưu không dùng được.
+
 Trong RViz2: "2D Pose Estimate" đặt vị trí ban đầu (chế độ AMCL), rồi
 "2D Goal Pose" / "Nav2 Goal" bấm điểm đích để xe tự chạy.
 """
 
 import os
+import tempfile
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
@@ -22,12 +28,80 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
+import yaml
+
+
+def _is_true(context, name):
+    return LaunchConfiguration(name).perform(context).strip().lower() in ('true', '1', 'yes')
+
+
+def merge_params(base, override):
+    """Ghép đệ quy: khoá trong override đè lên base (dict lồng nhau), trả về dict mới."""
+    merged = dict(base)
+    for key, value in override.items():
+        if isinstance(value, dict) and isinstance(merged.get(key), dict):
+            merged[key] = merge_params(merged[key], value)
+        else:
+            merged[key] = value
+    return merged
+
+
+def no_encoder_params_file(base_file, override_file):
+    """Ghi nav2_params + nav2_params_no_encoder ra file tạm, trả về đường dẫn."""
+    with open(base_file, encoding='utf-8') as f:
+        base = yaml.safe_load(f)
+    with open(override_file, encoding='utf-8') as f:
+        override = yaml.safe_load(f)
+    out = tempfile.NamedTemporaryFile(
+        'w', prefix='amr_nav2_no_encoder_', suffix='.yaml', delete=False, encoding='utf-8')
+    with out:
+        yaml.safe_dump(merge_params(base, override), out, sort_keys=False)
+    return out.name
+
+
+def _slam(context, bringup_share, use_sim_time):
+    """slam:=true hoặc encoders:=false -> slam_toolbox định vị (thay map_server + AMCL)."""
+    encoders = _is_true(context, 'encoders')
+    if not _is_true(context, 'slam') and encoders:
+        return []
+    return [GroupAction([
+        IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(
+                os.path.join(bringup_share, 'launch', 'slam.launch.py')),
+            launch_arguments={'bringup': 'false', 'rviz': 'false',
+                              'encoders': 'true' if encoders else 'false',
+                              'use_sim_time': use_sim_time}.items()),
+    ])]
+
+
+def _navigation(context, bringup_share, nav2_launch_dir, nav2_common_args):
+    """Nav2 (planner, controller, behaviors...); encoders:=false ghép thêm tham số riêng."""
+    args = dict(nav2_common_args)
+    if not _is_true(context, 'encoders'):
+        params = no_encoder_params_file(
+            LaunchConfiguration('params_file').perform(context),
+            os.path.join(bringup_share, 'config', 'nav2_params_no_encoder.yaml'))
+        args['params_file'] = params
+        actions = [LogInfo(msg='encoders:=false -> Nav2 khung map, chạy chậm 0.10 m/s, '
+                               f'định vị bằng slam_toolbox. Tham số ghép: {params}')]
+    else:
+        actions = []
+    actions.append(GroupAction([
+        IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(
+                os.path.join(nav2_launch_dir, 'navigation_launch.py')),
+            launch_arguments=args.items()),
+    ]))
+    return actions
 
 
 def _localization(context, nav2_launch_dir, nav2_common_args):
     """Bản đồ có sẵn -> map_server + AMCL; mở rộng '~' vì bash không làm sau 'map:='."""
-    if LaunchConfiguration('slam').perform(context).lower() in ('true', '1', 'yes'):
+    if _is_true(context, 'slam'):
         return []
+    if not _is_true(context, 'encoders'):
+        return [LogInfo(msg='encoders:=false: AMCL cần odom nên không dùng bản đồ đã lưu; '
+                            'slam_toolbox vẽ bản đồ mới trong lúc dẫn đường')]
     map_yaml = os.path.abspath(os.path.expanduser(LaunchConfiguration('map').perform(context)))
     if not os.path.isfile(map_yaml):
         reason = (f'Không tìm thấy bản đồ "{map_yaml}". Quét bằng slam.launch.py rồi lưu: '
@@ -53,7 +127,6 @@ def generate_launch_description():
     params_file = LaunchConfiguration('params_file')
     autostart = LaunchConfiguration('autostart')
     log_level = LaunchConfiguration('log_level')
-    slam = LaunchConfiguration('slam')
 
     nav2_common_args = {
         'use_sim_time': use_sim_time,
@@ -73,6 +146,10 @@ def generate_launch_description():
             description='File tham số Nav2'),
         DeclareLaunchArgument('slam', default_value='false',
                               description='true: dùng slam_toolbox thay cho map_server + AMCL'),
+        DeclareLaunchArgument(
+            'encoders', default_value='true', choices=['true', 'false'],
+            description='false khi firmware USE_WHEEL_ENCODERS 0: slam_toolbox định vị, '
+                        'Nav2 khung map, chạy chậm'),
         DeclareLaunchArgument('bringup', default_value='true',
                               description='Chạy kèm bringup.launch.py (agent, LiDAR, URDF)'),
         DeclareLaunchArgument('rviz', default_value='true',
@@ -91,23 +168,13 @@ def generate_launch_description():
                 launch_arguments={'rviz': 'false', 'use_sim_time': use_sim_time}.items()),
         ], condition=IfCondition(LaunchConfiguration('bringup'))),
 
-        # Định vị: slam_toolbox (slam:=true) hoặc map_server + AMCL
-        GroupAction([
-            IncludeLaunchDescription(
-                PythonLaunchDescriptionSource(
-                    os.path.join(bringup_share, 'launch', 'slam.launch.py')),
-                launch_arguments={'bringup': 'false', 'rviz': 'false',
-                                  'use_sim_time': use_sim_time}.items()),
-        ], condition=IfCondition(slam)),
+        # Định vị: slam_toolbox (slam:=true hoặc encoders:=false) hoặc map_server + AMCL
+        OpaqueFunction(function=_slam, args=[bringup_share, use_sim_time]),
         OpaqueFunction(function=_localization, args=[nav2_launch_dir, nav2_common_args]),
 
         # Planner, controller (Regulated Pure Pursuit), behaviors, BT navigator, velocity smoother
-        GroupAction([
-            IncludeLaunchDescription(
-                PythonLaunchDescriptionSource(
-                    os.path.join(nav2_launch_dir, 'navigation_launch.py')),
-                launch_arguments=nav2_common_args.items()),
-        ]),
+        OpaqueFunction(function=_navigation,
+                       args=[bringup_share, nav2_launch_dir, nav2_common_args]),
 
         Node(
             package='rviz2',

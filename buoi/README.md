@@ -48,7 +48,7 @@ Sơ đồ đấu dây trực quan: <https://claude.ai/artifact/FhRZbSpnSi4Efttw7
 | [B — Kỹ năng cơ bản](phu_luc_b_ky_nang_co_ban.md) | Terminal Linux, sửa file, Git, đồng hồ vạn năng, hàn, đấu dây, an toàn pin | Trước Buổi 01 (terminal) và Buổi 02 (đo điện) |
 | [C — Đọc hiểu mã nguồn](phu_luc_c_doc_hieu_ma_nguon.md) | Từng file của dự án; một lệnh lái đi qua những file nào; muốn sửa X thì mở file nào | Khi một buổi nhắc tới file đó, hoặc khi muốn sửa dự án |
 | [D — Từ điển thuật ngữ](phu_luc_d_tu_dien_thuat_ngu.md) | ROS 2, robot tự hành, firmware, điện tử, mạng | Gặp từ lạ |
-| [E — Chạy khi encoder chưa hoạt động](phu_luc_e_chay_khong_encoder.md) | Chế độ vòng hở `USE_WHEEL_ENCODERS 0`, SLAM `encoders:=false`, đo encoder bằng đồng hồ | Xoay bánh mà `tick` không đổi |
+| [E — Chạy khi encoder chưa hoạt động](phu_luc_e_chay_khong_encoder.md) | Chế độ vòng hở `USE_WHEEL_ENCODERS 0`, SLAM và Nav2 `encoders:=false`, đo encoder bằng đồng hồ | Xoay bánh mà `tick` không đổi |
 
 ## Gợi ý lịch làm
 

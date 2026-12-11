@@ -103,9 +103,45 @@ Lưu bản đồ như Buổi 10:
 mkdir -p ~/maps && ros2 run nav2_map_server map_saver_cli -f ~/maps/amr_map
 ```
 
-### A.6. Giới hạn
+### A.6. Tự dẫn đường (Nav2) không encoder
 
-* **Nav2 (Buổi 11) chưa dùng được:** AMCL cần odom để biết xe đã di chuyển. Odom đứng yên thì AMCL không theo được xe. Muốn tự dẫn đường phải có encoder (Phần B).
+AMCL (Buổi 11) cần odom để biết xe đã di chuyển nên không dùng được. Thay vào đó, **slam_toolbox vừa vẽ
+bản đồ vừa định vị** trong lúc Nav2 dẫn đường:
+
+```bash
+ros2 launch amr_bringup navigation.launch.py encoders:=false
+```
+
+Lệnh này chạy bringup, slam_toolbox (`encoders:=false`), Nav2 và RViz. Nav2 dùng `nav2_params.yaml` có
+**ghép đè** `config/nav2_params_no_encoder.yaml`:
+
+| Thay đổi | Vì sao |
+|---|---|
+| Costmap cục bộ, quay/lùi (behavior) đo trong khung `map` thay cho `odom` | odom đứng yên, đo trong `odom` thì xe như không bao giờ nhúc nhích |
+| Tốc độ 0.10 m/s, quay 0.3 rad/s | LiDAR chỉ định vị khoảng 3 lần/giây, đi nhanh là lạc |
+| Tắt tính năng dựa vào vận tốc đo, nới dung sai TF và đích | `/odom` vận tốc luôn 0, vị trí cập nhật giật cục |
+
+Cách chạy:
+
+1. Đặt xe ở chỗ xuất phát, bấm **EN** trên ESP32, chạy lệnh trên. Chờ `agent=ON`.
+2. **Bản đồ bắt đầu trống:** lái tay bằng teleop một vòng ngắn quanh khu vực muốn đi để có bản đồ
+   (như A.5). Bản đồ đã lưu bằng `map_saver_cli` **không** dùng được ở chế độ này.
+3. Tắt teleop (Ctrl+C) để nó không gửi `/cmd_vel` tranh với Nav2.
+4. RViz: **2D Goal Pose**, bấm vào chỗ **đã có bản đồ** (vùng xám trắng), kéo để chọn hướng.
+   **Không cần** 2D Pose Estimate.
+5. Xe đi chậm, có lúc dừng lại xoay tìm hướng: bình thường. Đứng gần, sẵn sàng tắt pin.
+
+Khó khăn hay gặp:
+
+| Hiện tượng | Lý do | Làm |
+|---|---|---|
+| Xe đứng im, Nav2 báo `Failed to make progress` | `OPENLOOP_MIN_DUTY` thấp: lệnh 0.10 m/s không đủ làm bánh lăn | Tăng `OPENLOOP_MIN_DUTY` 0.05 (A.3) |
+| Đường đi (màu xanh) vẽ xuyên qua vùng chưa có bản đồ rồi xe dừng | Planner cho đi qua vùng chưa biết | Lái tay vẽ thêm bản đồ vùng đó trước |
+| Vị trí xe trên bản đồ nhảy, tường tách đôi | SLAM lạc (phòng trống, hành lang dài) | Dừng, lái tay chậm về chỗ nhiều đồ vật, đợi khớp lại |
+
+### A.7. Giới hạn
+
+* Nav2 chạy được nhưng **chậm, hay khựng**, dễ lạc ở chỗ trống. Đủ để trình diễn ngắn trong phòng nhiều đồ. Chạy tốt thì cần encoder (Phần B).
 * Không có báo kẹt bánh: luôn đứng gần, sẵn sàng **tắt công tắc pin**.
 
 ---

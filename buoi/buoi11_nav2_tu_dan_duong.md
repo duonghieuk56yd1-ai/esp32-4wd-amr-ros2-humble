@@ -130,6 +130,18 @@ ros2 launch amr_bringup navigation.launch.py slam:=true
 
 Bấm Nav2 Goal vào vùng **đã thấy** trên bản đồ, robot vừa đi vừa vẽ tiếp.
 
+
+### 4.6. Encoder chưa chạy
+
+Firmware đang `USE_WHEEL_ENCODERS 0` thì AMCL không theo được xe. Dùng chế độ riêng: slam_toolbox định vị,
+Nav2 chạy chậm trong khung `map`:
+
+```bash
+ros2 launch amr_bringup navigation.launch.py encoders:=false
+```
+
+Cách làm và giới hạn: [Phụ lục E, A.6](phu_luc_e_chay_khong_encoder.md#a6-tự-dẫn-đường-nav2-không-encoder).
+
 ## 5. Kiểm tra cuối buổi
 
 - [ ] Chấm LiDAR trùng tường sau khi khởi động (hoặc sau 2D Pose Estimate)
