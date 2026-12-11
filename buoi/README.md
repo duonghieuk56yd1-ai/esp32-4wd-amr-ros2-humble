@@ -40,6 +40,12 @@ Terminal của VS Code (**Ctrl+`**).
 
 Sơ đồ đấu dây trực quan: <https://claude.ai/artifact/FhRZbSpnSi4Efttw7vyPNb>
 
+## Bài giảng tổng kết
+
+[**Bài giảng tổng kết**](bai_giang_tong_ket.md): hệ thống lại cả dự án từ điện, motor, encoder tới
+micro-ROS, TF, SLAM, Nav2 và chế độ không encoder, kèm ví dụ bằng số của xe, bảng dò lỗi và câu hỏi tự
+kiểm tra. Đọc khi ôn lại hoặc trước khi trình bày.
+
 ## Phụ lục (tra cứu khi cần)
 
 | Phụ lục | Nội dung | Đọc khi |
