@@ -110,18 +110,33 @@ def test_nav2_params_for_wifi_diff_drive():
 
 
 def test_footprint_covers_robot_body():
-    """robot_radius phải phủ mọi góc thân xe quanh base_link (tâm quay)."""
+    """footprint (hình chữ nhật) phải phủ thân xe và 2 bánh quanh base_footprint."""
     robot = urdf()
-    base = next(link for link in robot.findall('link') if link.get('name') == 'base_link')
-    box = base.find('collision')
+    links = {link.get('name'): link for link in robot.findall('link')}
+    joints = {j.get('name'): j for j in robot.findall('joint')}
+    box = links['base_link'].find('collision')
     size = [float(v) for v in box.find('geometry/box').get('size').split()]
     cx, cy, _ = (float(v) for v in box.find('origin').get('xyz').split())
-    corner = max(math.hypot(cx + sx * size[0] / 2, cy + sy * size[1] / 2)
-                 for sx in (-1, 1) for sy in (-1, 1))
+    points = [(cx + sx * size[0] / 2, cy + sy * size[1] / 2)
+              for sx in (-1, 1) for sy in (-1, 1)]
+    for side in ('left', 'right'):
+        cyl = links[f'{side}_wheel_link'].find('collision/geometry/cylinder')
+        r, w = float(cyl.get('radius')), float(cyl.get('length'))
+        wx, wy, _ = (float(v) for v in
+                     joints[f'{side}_wheel_joint'].find('origin').get('xyz').split())
+        points += [(wx + sx * r, wy + sy * w / 2) for sx in (-1, 1) for sy in (-1, 1)]
     nav2 = load_yaml('nav2_params.yaml')
     for costmap in ('local_costmap', 'global_costmap'):
-        radius = nav2[costmap][costmap]['ros__parameters']['robot_radius']
-        assert radius >= corner, (costmap, radius, corner)
+        params = nav2[costmap][costmap]['ros__parameters']
+        assert 'robot_radius' not in params, costmap
+        polygon = yaml.safe_load(params['footprint'])
+        xs = [p[0] for p in polygon]
+        ys = [p[1] for p in polygon]
+        assert len(polygon) == 4
+        for x, y in points:
+            assert min(xs) <= x <= max(xs) and min(ys) <= y <= max(ys), (costmap, x, y)
+        # Vùng đệm mỏng để lọt chỗ hẹp, nhưng vẫn có
+        assert 0.1 <= params['inflation_layer']['inflation_radius'] <= 0.25
 
 
 def test_slam_params():

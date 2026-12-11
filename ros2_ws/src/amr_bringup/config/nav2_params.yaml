@@ -8,8 +8,9 @@
 #  * Bộ điều khiển Regulated Pure Pursuit: quay tại chỗ khi lệch hướng, ít tham số,
 #    bám đường ổn định với robot vi sai nhỏ.
 #  * Vận tốc giữ dưới giới hạn firmware (MAX_LINEAR_VEL_MPS 0.40, MAX_ANGULAR_VEL_RAD_S 3.0).
-#  * Footprint: hình tròn bán kính 0.26 m quanh base_link (tâm trục bánh sau), phủ
-#    vùng thân xe quét qua khi quay tại chỗ (góc trước thân cách tâm ~0.249 m).
+#  * Footprint: hình chữ nhật đúng thân xe (x -0.065..0.245 m, y ±0.12 m quanh tâm
+#    trục bánh), lọt chỗ hẹp ~0.25 m. Quay tại chỗ vẫn quét bán kính ~0.27 m: Nav2
+#    tự kiểm tra va chạm theo hình chữ nhật này. Vùng đệm inflation 0.20 m.
 # =============================================================================
 
 amcl:
@@ -195,7 +196,10 @@ local_costmap:
       width: 3
       height: 3
       resolution: 0.05
-      robot_radius: 0.26
+      # Hình chữ nhật đúng thân xe quanh base_footprint (tâm trục 2 bánh, +x về phía
+      # bánh mắt trâu): thân 0.28 x 0.18 m tâm lệch trước 0.092 m, bánh Ø110 ở y ±0.10.
+      footprint: "[[0.245, 0.12], [0.245, -0.12], [-0.065, -0.12], [-0.065, 0.12]]"
+      footprint_padding: 0.01
       plugins: ["obstacle_layer", "inflation_layer"]
       obstacle_layer:
         plugin: "nav2_costmap_2d::ObstacleLayer"
@@ -214,7 +218,7 @@ local_costmap:
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
         cost_scaling_factor: 5.0
-        inflation_radius: 0.35
+        inflation_radius: 0.20
       always_send_full_costmap: True
 
 global_costmap:
@@ -226,7 +230,10 @@ global_costmap:
       global_frame: map
       robot_base_frame: base_footprint
       transform_tolerance: 0.5
-      robot_radius: 0.26
+      # Hình chữ nhật đúng thân xe quanh base_footprint (tâm trục 2 bánh, +x về phía
+      # bánh mắt trâu): thân 0.28 x 0.18 m tâm lệch trước 0.092 m, bánh Ø110 ở y ±0.10.
+      footprint: "[[0.245, 0.12], [0.245, -0.12], [-0.065, -0.12], [-0.065, 0.12]]"
+      footprint_padding: 0.01
       resolution: 0.05
       track_unknown_space: true
       plugins: ["static_layer", "obstacle_layer", "inflation_layer"]
@@ -250,7 +257,7 @@ global_costmap:
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
         cost_scaling_factor: 5.0
-        inflation_radius: 0.35
+        inflation_radius: 0.20
       always_send_full_costmap: True
 
 map_server:

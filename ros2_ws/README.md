@@ -212,8 +212,8 @@ ros2 launch amr_bringup navigation.launch.py slam:=true
 | `transform_tolerance` | 0.5 s (AMCL, BT navigator, costmap, controller, behavior) | TF/odom qua Wi-Fi bị trễ, giật |
 | Controller | Regulated Pure Pursuit, 10 Hz, 0.25 m/s, quay tại chỗ khi lệch > 45° | ít tham số, bám đường ổn định với robot vi sai nhỏ |
 | `velocity_smoother` | 20 Hz, OPEN_LOOP, ≤ 0.30 m/s, ≤ 1.5 rad/s | gửi `/cmd_vel` đều (không dính timeout 500 ms của firmware), không phụ thuộc odom trễ |
-| Footprint | hình tròn 0.26 m quanh `base_link` | phủ vùng thân xe quét qua khi quay quanh trục bánh sau |
-| Costmap | lớp `obstacle_layer` 2D từ `/scan`, inflation 0.35 m | LiDAR 2D, robot nhỏ |
+| Footprint | chữ nhật x −0.065…0.245 m, y ±0.12 m quanh `base_link` | đúng thân xe + 2 bánh, lọt chỗ hẹp; Nav2 tự kiểm tra va chạm khi quay tại chỗ |
+| Costmap | lớp `obstacle_layer` 2D từ `/scan`, inflation 0.20 m | LiDAR 2D, robot nhỏ |
 | AMCL | `DifferentialMotionModel`, laser 0.1–8 m, `set_initial_pose` tại gốc map | xe vi sai, LiDAR LDS-006 |
 
 ### slam_toolbox (`amr_bringup/config/mapper_params_online_async.yaml`)

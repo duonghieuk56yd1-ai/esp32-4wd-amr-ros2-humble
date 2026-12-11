@@ -66,13 +66,20 @@ Muốn hiểu URDF từ con số 0: [hoc/bai10](../hoc/bai10_urdf/) (tự viết
 
 ### 3.4. Một con số trong Nav2 cũng phụ thuộc kích thước xe
 
-`ros2_ws/src/amr_bringup/config/nav2_params.yaml` có `robot_radius: 0.26` (xuất hiện **2 lần**: local
-và global costmap). Nav2 coi xe là một **hình tròn** bán kính 0,26 m quanh `base_link`, và không cho
-hình tròn này chạm vật cản. Con số này phải bằng **khoảng cách từ tâm trục bánh tới điểm xa nhất
-của thân xe**, cộng 1–2 cm.
+`ros2_ws/src/amr_bringup/config/nav2_params.yaml` có dòng `footprint` (xuất hiện **2 lần**: local
+và global costmap):
+
+```yaml
+footprint: "[[0.245, 0.12], [0.245, -0.12], [-0.065, -0.12], [-0.065, 0.12]]"
+```
+
+Đây là 4 góc (mét) của một **hình chữ nhật** quanh `base_link` (tâm trục 2 bánh, +x về phía bánh mắt
+trâu). Nav2 coi xe là hình chữ nhật này và không cho nó chạm vật cản. Hình phải phủ **thân xe và 2
+bánh**, rộng thêm 1–2 cm: phía trước tới mép thân (0,232 m), phía sau tới mép bánh (0,055 m), hai bên
+tới mép ngoài bánh (0,1075 m).
 
 Nếu bạn sửa kích thước thân xe trong xacro (`chassis_length`, `chassis_width`, `chassis_x_offset`)
-mà quên tăng `robot_radius`, test `test_footprint_covers_robot_body` sẽ báo lỗi để nhắc.
+mà quên nới `footprint`, test `test_footprint_covers_robot_body` sẽ báo lỗi để nhắc.
 
 ### 3.5. Khi trình bày, bị hỏi "URDF viết thế nào?"
 
@@ -121,7 +128,7 @@ trục các link: **đỏ = X = phía trước**, xanh lá = Y = bên trái, xan
 | **Khoảng cách 2 bánh** | Đo từ **giữa mặt lốp** bánh trái tới **giữa mặt lốp** bánh phải. Mẹo: đo mép ngoài–mép ngoài và mép trong–mép trong, rồi lấy trung bình | xe dự án: 200 mm |
 | **Độ cao tia LiDAR** | Từ sàn tới **giữa phần đầu quay** của LiDAR (nơi phát tia) | xe dự án: ~147 mm |
 | **LiDAR cách trục bánh** | Theo chiều dọc xe, từ trục bánh tới tâm LiDAR (về phía trước là dương) | ví dụ 60 mm |
-| **Điểm xa nhất của thân** | Từ tâm trục bánh tới góc thân xe xa nhất | để tính `robot_radius` |
+| **Điểm xa nhất của thân** | Từ tâm trục bánh tới góc thân xe xa nhất | để kiểm tra `footprint` |
 
 Số đo khớp xe dự án (bảng Buổi 02, 3.1) thì **bỏ qua mục 4.3**: code đã đúng sẵn.
 
@@ -140,7 +147,7 @@ Sửa các `default="..."` của `wheel_radius`, `wheel_separation`, `lidar_heig
 #define WHEEL_SEPARATION_M      0.200f
 ```
 
-Nếu `robot_radius` cần đổi, sửa **cả 2 dòng** trong `nav2_params.yaml`.
+Nếu `footprint` cần đổi, sửa **cả 2 dòng** trong `nav2_params.yaml`.
 
 Kiểm tra lại: xem mô hình (4.1) và chạy test để chắc hai bên khớp nhau:
 

@@ -290,7 +290,7 @@ Danh sách mã nguồn cần tải bằng `vcs import` để build micro-ROS Age
 | `config/nav2_params.yaml` | Tham số Nav2, các khối: `amcl`, `bt_navigator`, `controller_server` (Regulated Pure Pursuit), `local_costmap`, `global_costmap`, `map_server`, `map_saver`, `planner_server` (NavFn), `smoother_server`, `behavior_server`, `waypoint_follower`, `velocity_smoother`. Đầu file tóm tắt các lựa chọn cho Wi-Fi ([Buổi 11](buoi11_nav2_tu_dan_duong.md#33-file-của-dự-án-dùng-trong-buổi-này)) |
 | `rviz/slam.rviz`, `rviz/navigation.rviz` | Cấu hình RViz (Fixed Frame `map`; bản đồ, costmap, đường đi, nút đặt vị trí và đích) |
 | `scripts/calibrate_odom.py` | Công cụ hiệu chỉnh odometry: `OdomTracker` cộng dồn quãng đường và góc (tính cả nhiều vòng); `corrected_wheel_radius`, `corrected_wheel_separation`; đọc giá trị mặc định từ URDF ([Buổi 08](buoi08_hieu_chinh_odometry.md)) |
-| `test/test_bringup_config.py` | Các launch file nạp được, không rò tham số; tham số Nav2 hợp với Wi-Fi; `robot_radius` phủ thân xe; tham số SLAM; **thông số khớp firmware** |
+| `test/test_bringup_config.py` | Các launch file nạp được, không rò tham số; tham số Nav2 hợp với Wi-Fi; `footprint` phủ thân xe và bánh; tham số SLAM; **thông số khớp firmware** |
 | `test/test_naming_consistency.py` | **Tên topic và frame thống nhất** giữa firmware ↔ URDF ↔ bridge ↔ slam_toolbox ↔ Nav2 ↔ RViz |
 | `test/test_calibrate_odom.py` | Toán của công cụ hiệu chỉnh, mô phỏng sai số thật |
 
@@ -320,7 +320,7 @@ Dấu tích xanh trên GitHub nghĩa là cả hai đều qua.
 | Tốc độ quay LDS-006 | `robot_config.h` | `LDS006_TARGET_SPEED`, `LDS006_MOTOR_CONTROL` |
 | Hướng LiDAR | `robot_config.h` | `LIDAR_ANGLE_CLOCKWISE`, `LIDAR_YAW_OFFSET_DEG` |
 | Vị trí LiDAR trên xe | xacro | `lidar_height`, `lidar_x` |
-| Kích thước xe với Nav2 | `nav2_params.yaml` | `robot_radius` (2 chỗ), `inflation_radius` (2 chỗ) |
+| Kích thước xe với Nav2 | `nav2_params.yaml` | `footprint` (2 chỗ), `inflation_radius` (2 chỗ) |
 | Độ chi tiết bản đồ | `mapper_params_online_async.yaml` | `resolution` |
 | Cổng UDP | `secrets.h` / `robot_config.h` **và** lệnh launch | `AGENT_PORT`, `LIDAR_UDP_PORT` / `agent_port:=`, `lidar_port:=` |
 | Nhiều robot cùng mạng | `robot_config.h` + laptop | `ROS_DOMAIN_ID` (firmware) và `export ROS_DOMAIN_ID=...` (laptop); `allowed_source_ip` trong `lidar_bridge.yaml` |

@@ -61,7 +61,7 @@ Mỗi thuật ngữ: nghĩa ngắn gọn, và buổi giải thích kỹ hơn. D�
 | **2D Pose Estimate** | Nút trong RViz để báo cho AMCL vị trí ban đầu của xe | 11 |
 | **Costmap** | Bản đồ "chi phí": vật cản và vùng đệm quanh vật cản | 11 |
 | **Inflation** (vùng đệm) | Vùng chi phí cao quanh vật cản, giữ xe xa tường | 11 |
-| **`robot_radius`** | Bán kính hình tròn Nav2 coi là kích thước xe | 07, 11 |
+| **`footprint`** | Hình (ở đây là chữ nhật) Nav2 coi là kích thước xe, cho bằng 4 góc | 07, 11 |
 | **Planner** | Tìm đường từ xe tới đích (NavFn) | 11 |
 | **Controller** | Bám theo đường, ra lệnh `/cmd_vel` (Regulated Pure Pursuit) | 11 |
 | **Velocity smoother** | Làm mượt và gửi đều `/cmd_vel` | 11 |

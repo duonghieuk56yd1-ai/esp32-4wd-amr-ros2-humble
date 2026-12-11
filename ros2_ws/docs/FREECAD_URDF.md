@@ -187,9 +187,9 @@ toán odometry, SLAM và Nav2, nên phải khớp với hình bạn vẽ:
 | Kích thước thân (va chạm, quán tính) | `chassis_length/width/height`, `chassis_x_offset`, `chassis_clearance` | – |
 | Vị trí bánh mắt trâu | `caster_x`, `caster_radius` | – |
 
-Nếu thân xe đổi kích thước nhiều, sửa thêm **cả hai** dòng `robot_radius` (local và global
-costmap) trong `amr_bringup/config/nav2_params.yaml`. Giá trị là khoảng cách từ `base_link` tới
-điểm xa nhất của thân xe, cộng thêm 1–2 cm (mặc định 0.21 m).
+Nếu thân xe đổi kích thước nhiều, sửa thêm **cả hai** dòng `footprint` (local và global
+costmap) trong `amr_bringup/config/nav2_params.yaml`. Đó là 4 góc hình chữ nhật (mét) quanh
+`base_link` (tâm trục 2 bánh, +x về phía bánh mắt trâu), phủ thân xe và 2 bánh, rộng thêm 1–2 cm.
 
 `colcon test` sẽ báo lỗi nếu bánh trong `wheel.stl` lệch quá 1 mm so với `wheel_radius`, hoặc URDF
 lệch với `robot_config.h`.

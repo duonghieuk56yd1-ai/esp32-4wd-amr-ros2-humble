@@ -43,11 +43,12 @@ Mỗi ô bản đồ có một **chi phí**:
 
 ```
   tường ███ │ chắc chắn va chạm │ vùng đệm (inflation): chi phí giảm dần │ trống
-            │ (robot_radius)    │ (inflation_radius 0,35 m)              │
+            │ (footprint)       │ (inflation_radius 0,20 m)              │
 ```
 
-* `robot_radius: 0.26`: xe là hình tròn bán kính 26 cm (Buổi 07). Tâm xe vào vùng này là chắc chắn va chạm.
-* `inflation_radius: 0.35`: ngoài vùng đó, chi phí vẫn cao rồi giảm dần, nên planner thích đi **giữa
+* `footprint`: xe là **hình chữ nhật** đúng thân xe, khoảng 31 × 24 cm tính cả bánh (Buổi 07). Thân xe
+  chạm vào tường là va chạm. Nav2 tự kiểm tra cả lúc quay tại chỗ (đầu xe quét bán kính ~27 cm).
+* `inflation_radius: 0.20`: ngoài vùng đó, chi phí vẫn cao rồi giảm dần, nên planner thích đi **giữa
   lối** hơn là sát tường.
 
 Trên RViz bạn sẽ thấy costmap là các vùng **màu** quanh tường.
@@ -72,8 +73,8 @@ navigation.launch.py  (map:=~/maps/amr_map.yaml mặc định)
 | `transform_tolerance` | 0.5 | chờ TF trễ tới 0,5 s (Wi-Fi) | Nav2 báo lỗi TF liên tục → tăng |
 | `desired_linear_vel` | 0.25 | tốc độ đi thẳng (m/s) | muốn nhanh/chậm hơn |
 | `rotate_to_heading_min_angle` | 0.785 | lệch hướng > 45° thì quay tại chỗ trước | |
-| `robot_radius` (2 chỗ) | 0.26 | kích thước xe | đổi thân xe |
-| `inflation_radius` (2 chỗ) | 0.35 | vùng đệm quanh vật cản | xe không chịu qua cửa hẹp → giảm |
+| `footprint` (2 chỗ) | chữ nhật x −0,065…0,245, y ±0,12 | kích thước xe | đổi thân xe |
+| `inflation_radius` (2 chỗ) | 0.20 | vùng đệm quanh vật cản | xe không chịu qua cửa hẹp → giảm |
 | `xy_goal_tolerance` | 0.15 | tới cách đích 15 cm là coi như tới | |
 | `velocity_smoother` `max_velocity` | [0.30, 0.0, 1.5] | trần tốc độ cuối cùng gửi ESP32 | |
 
@@ -160,7 +161,7 @@ Cách làm và giới hạn: [Phụ lục E, A.6](phu_luc_e_chay_khong_encoder.m
 | Có đường xanh nhưng xe không nhúc nhích | Log Serial: `state=FAILSAFE`/`FAULT`? Kiểm tra `ros2 topic echo /cmd_vel` có lệnh không |
 | Xe quay vòng, lắc lư mãi gần đích | Định vị sai: 2D Pose Estimate lại; giảm `desired_linear_vel` |
 | Không có đường tới đích (`Failed to create plan`) | Đích nằm trong vùng đệm hoặc vùng xám; lối đi hẹp hơn 2 × `inflation_radius` |
-| Xe không chịu đi qua cửa | Giảm `inflation_radius` (0,35 → 0,25), không giảm `robot_radius` dưới kích thước thật |
+| Xe không chịu đi qua cửa | Giảm `inflation_radius` (0,20 → 0,15), không thu `footprint` nhỏ hơn thân xe thật |
 | Đi một lúc thì định vị trôi, chấm đỏ lệch tường | Phòng thay đổi nhiều so với lúc vẽ; vẽ lại bản đồ; kiểm tra odometry |
 | Lỗi `transform ... timeout` liên tục | Wi-Fi trễ: kiểm tra `link=` trong `[STAT]`, đưa laptop lại gần |
 

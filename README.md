@@ -572,7 +572,7 @@ ros2 launch amr_bringup navigation.launch.py slam:=true
 ```
 
 Các thông số Nav2 đã tối ưu cho xe vi sai nhỏ qua Wi-Fi (`transform_tolerance: 0.5` s, Regulated
-Pure Pursuit 10 Hz, footprint tròn 0.26 m, inflation 0.35 m) —
+Pure Pursuit 10 Hz, footprint chữ nhật đúng thân xe, inflation 0.20 m) —
 xem [`ros2_ws/README.md`](ros2_ws/README.md#cấu-hình-chính).
 
 ### Chạy nhanh hằng ngày
