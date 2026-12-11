@@ -4,7 +4,7 @@ Quét bản đồ 2D bằng slam_toolbox (online async) qua Wi-Fi + RViz2.
     ros2 launch amr_bringup slam.launch.py                 # gồm cả bringup (agent, LiDAR, URDF)
     ros2 launch amr_bringup slam.launch.py bringup:=false  # khi bringup.launch.py đang chạy riêng
 
-Encoder chưa chạy (firmware USE_WHEEL_ENCODERS 0, odom chỉ là ước lượng theo lệnh):
+Encoder chưa chạy (firmware USE_WHEEL_ENCODERS 0, odom đứng yên ở gốc):
 
     ros2 launch amr_bringup slam.launch.py encoders:=false
 

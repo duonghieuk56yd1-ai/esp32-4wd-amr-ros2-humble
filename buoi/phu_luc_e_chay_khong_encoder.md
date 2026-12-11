@@ -21,12 +21,18 @@ Hai phần dùng chung một công tắc trong `include/robot_config.h`:
 | | Có encoder (`1`) | Không encoder (`0`) |
 |---|---|---|
 | Điều khiển bánh | PID giữ đúng tốc độ | **Vòng hở**: duty PWM tính thẳng từ lệnh lái |
-| `/odom`, TF `odom → base_footprint` | Đo thật từ bánh | **Ước lượng** theo lệnh, sai dần |
-| Vị trí trên bản đồ | odom + LiDAR | **LiDAR tự sửa** (slam_toolbox so khớp vòng quét) |
+| `/odom`, TF `odom → base_footprint` | Đo thật từ bánh | **Đứng yên ở gốc** (không đoán) |
+| Vị trí trên bản đồ | odom + LiDAR | **Chỉ LiDAR** (slam_toolbox so khớp vòng quét) |
 | Báo kẹt bánh (FAULT) | Có | Không (cần encoder) |
 | Dòng `[STAT]` | `state=RUN` | `state=RUN(VONG HO)` |
 
 Encoder vẫn được đọc và in ra `tick`, `pin` để bạn tiếp tục dò lỗi.
+
+Vì sao không đoán vị trí theo lệnh lái? Muốn biết xe **đã đi đâu** thì phải **đo** bánh thật sự quay
+bao nhiêu, mà việc đó cần encoder. Đoán theo lệnh thì sai dần (bánh trượt, pin yếu, 2 motor không đều),
+nhất là khi xe quay. Góc đoán sai quá khoảng 20° là SLAM lạc, tường bị vẽ chồng lệch nhau. Để odom
+đứng yên, slam_toolbox tìm vị trí mới quanh vị trí cũ (±0,4 m, ±20° mỗi 0,3 s), giống hệt
+chế độ vẽ cầm tay.
 
 Công thức vòng hở (trong `lib/amr_core/src/amr_open_loop.h`):
 
@@ -61,13 +67,17 @@ ros2 run teleop_twist_keyboard teleop_twist_keyboard
 
 ### A.4. Chỉnh tốc độ tối đa (`OPENLOOP_FULL_SPEED_RAD_S`)
 
-1. Đánh dấu vạch xuất phát trên sàn. Chạy RViz (bringup đã mở sẵn).
-2. Teleop tốc độ **0.10 m/s**. Giữ `i` cho tới khi trong RViz xe đi được khoảng **1 m** (xem lưới 1 m), rồi thả phím.
+Odom đứng yên nên RViz không cho biết xe đi bao xa. Dùng đồng hồ bấm giờ:
+
+1. Đánh dấu vạch xuất phát trên sàn.
+2. Teleop tốc độ **0.10 m/s** (`speed 0.10`). Giữ `i` đúng **10 giây**, rồi bấm `k`. Đúng ra xe đi được 1 m.
 3. Đo quãng đường **thật** `d` (m) bằng thước.
 4. Đặt `OPENLOOP_FULL_SPEED_RAD_S` mới = cũ × `d`. Ví dụ: 10.0 × 1.25 = **12.5**.
 5. Nạp lại, thử lại tới khi sai số dưới khoảng 10 %.
 
-Hai bánh motor ATM có thể chạy không đều, nên xe đi hơi cong. Chuyện này bình thường ở chế độ vòng hở, vì không có encoder để bù. LiDAR sẽ sửa vị trí trên bản đồ.
+Hai bánh motor ATM có thể chạy không đều, nên xe đi hơi cong. Chuyện này bình thường ở chế độ vòng hở, vì không có encoder để bù. LiDAR vẫn tìm đúng vị trí trên bản đồ.
+
+Thông số này chỉ để tốc độ thật gần với tốc độ bạn ra lệnh, **không ảnh hưởng tới bản đồ**.
 
 ### A.5. Vẽ bản đồ
 
@@ -83,7 +93,8 @@ ros2 launch amr_bringup slam.launch.py encoders:=false
 Mẹo lái để bản đồ đẹp (quan trọng hơn bình thường):
 
 * Đi **chậm**: dưới 0.15 m/s, quay dưới 0.5 rad/s.
-* **Quay tại chỗ thật chậm.** Quay nhanh là kiểu chuyển động dễ làm SLAM lạc nhất.
+* **Quay tại chỗ thật chậm** (`turn` khoảng 0.2–0.3). Quay nhanh là kiểu chuyển động dễ làm SLAM lạc nhất. Sau mỗi lần rẽ, dừng khoảng 2 giây.
+* Tường bắt đầu **tách đôi** thì dừng ngay, lùi chậm về chỗ cũ. SLAM thường tự khớp lại.
 * Đi dọc tường, tránh khoảng trống rộng không có vật để LiDAR bám.
 
 Lưu bản đồ như Buổi 10:
@@ -94,7 +105,7 @@ mkdir -p ~/maps && ros2 run nav2_map_server map_saver_cli -f ~/maps/amr_map
 
 ### A.6. Giới hạn
 
-* **Nav2 (Buổi 11)** vẫn chạy được nhưng kém: AMCL cần odom tương đối đúng, nên xe hay đi lệch và phải dừng lại sửa. Dùng để trình diễn ngắn thì được, chạy thật nên có encoder.
+* **Nav2 (Buổi 11) chưa dùng được:** AMCL cần odom để biết xe đã di chuyển. Odom đứng yên thì AMCL không theo được xe. Muốn tự dẫn đường phải có encoder (Phần B).
 * Không có báo kẹt bánh: luôn đứng gần, sẵn sàng **tắt công tắc pin**.
 
 ---

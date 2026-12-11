@@ -82,7 +82,7 @@ void controlTask(void*) {
   open_loop.max_duty = MOTOR_MAX_DUTY;
   open_loop.stop_speed = kMinWheelTarget;
   float applied_duty[2] = {0.0f, 0.0f};  // duty chu kỳ trước -> vận tốc ước lượng
-  APP_LOG("CTRL", "USE_WHEEL_ENCODERS 0: chay VONG HO, odom chi la uoc luong theo lenh");
+  APP_LOG("CTRL", "USE_WHEEL_ENCODERS 0: chay VONG HO, odom dung yen (SLAM tu dinh vi bang LiDAR)");
 #endif
 
   cutMotors();
@@ -120,11 +120,18 @@ void controlTask(void*) {
     }
 
     // ---- 2. Odometry (động học vi sai) ---------------------------------------
+#if USE_WHEEL_ENCODERS
     odom.update(d_rad[0] * WHEEL_RADIUS_M, d_rad[1] * WHEEL_RADIUS_M, WHEEL_SEPARATION_M);
     amr::WheelPair measured;
     measured.left = vel[0];
     measured.right = vel[1];
     const amr::BodyTwist twist = kin.toBodyTwist(measured);
+#else
+    // Không encoder = không ĐO được chuyển động -> KHÔNG đoán: odom đứng yên ở gốc
+    // (x = y = yaw = 0, vận tốc 0). slam_toolbox (encoders:=false) tự tìm vị trí xe
+    // hoàn toàn bằng so khớp LiDAR và dồn chuyển động vào TF map -> odom.
+    const amr::BodyTwist twist{};
+#endif
 
     // ---- 3. Lệnh /cmd_vel & failsafe -----------------------------------------
     const CmdVelSample cmd = shared::cmdVel();

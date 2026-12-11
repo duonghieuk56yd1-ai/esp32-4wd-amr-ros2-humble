@@ -29,14 +29,15 @@
 //  1b. CHẾ ĐỘ KHÔNG ENCODER (tạm thời, khi encoder chưa chạy)
 //  1 = bình thường: PID vận tốc + odometry từ encoder.
 //  0 = VÒNG HỞ: duty PWM tính thẳng từ /cmd_vel theo mô hình dưới đây,
-//      /odom và TF là ƯỚC LƯỢNG theo lệnh (kém chính xác) -> chạy SLAM với
-//      encoders:=false để slam_toolbox tự sửa vị trí bằng so khớp LiDAR.
+//      KHÔNG đoán vị trí: /odom và TF odom -> base_footprint đứng yên ở gốc.
+//      Chạy SLAM với encoders:=false để slam_toolbox tự tìm vị trí xe hoàn
+//      toàn bằng so khớp LiDAR.
 //      Không có phát hiện kẹt bánh (cần encoder). Encoder vẫn được đọc và in
 //      ra [STAT] (tick, pin) để tiếp tục dò lỗi.
 // ===========================================================================
 #define USE_WHEEL_ENCODERS      0
-// Tốc độ bánh (rad/s) khi duty = 1, xe chạy trên sàn. Chỉnh theo Buổi 08:
-// cho xe chạy thẳng 1 m theo RViz, đo quãng đường thật d (m) rồi đặt
+// Tốc độ bánh (rad/s) khi duty = 1, xe chạy trên sàn. Chỉnh (Phụ lục E, A.4):
+// teleop 0.10 m/s trong 10 s (đúng ra 1 m), đo quãng đường thật d (m) rồi đặt
 // giá trị mới = giá trị cũ x d.
 #define OPENLOOP_FULL_SPEED_RAD_S  10.0f
 // Duty nhỏ nhất để bánh bắt đầu lăn trên sàn (thử tăng dần tới khi xe nhích).
