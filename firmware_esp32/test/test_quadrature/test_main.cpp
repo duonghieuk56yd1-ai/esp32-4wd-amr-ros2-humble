@@ -115,6 +115,46 @@ void test_ticks_to_radians() {
   TEST_ASSERT_DOUBLE_WITHIN(1e-3, 0.1365, mm_per_tick);
 }
 
+// Mô phỏng ISR một kênh: chuỗi mức A, chiều theo từng mẫu duty.
+int32_t runSingle(const std::vector<uint8_t>& a_levels, const std::vector<float>& duties) {
+  int32_t count = 0;
+  int8_t dir = 1;
+  uint8_t prev = a_levels.front();
+  for (size_t i = 1; i < a_levels.size(); ++i) {
+    dir = amr::quad::directionFromDuty(duties[i], dir);
+    if (a_levels[i] == prev) continue;  // mức không đổi -> không đếm
+    prev = a_levels[i];
+    count += dir * amr::quad::kSingleChannelTicksPerEdge;
+  }
+  return count;
+}
+
+void test_direction_from_duty() {
+  TEST_ASSERT_EQUAL_INT8(1, amr::quad::directionFromDuty(0.4f, -1));
+  TEST_ASSERT_EQUAL_INT8(-1, amr::quad::directionFromDuty(-0.4f, 1));
+  // duty ~0: giữ chiều cũ
+  TEST_ASSERT_EQUAL_INT8(-1, amr::quad::directionFromDuty(0.0f, -1));
+  TEST_ASSERT_EQUAL_INT8(1, amr::quad::directionFromDuty(0.0f, 1));
+  TEST_ASSERT_EQUAL_INT8(1, amr::quad::directionFromDuty(0.0005f, 1));
+}
+
+void test_single_channel_matches_x4_units() {
+  // 1 vòng bánh = ENCODER_PPR xung trên kênh A = 2*PPR cạnh -> phải ra đủ tick x4
+  std::vector<uint8_t> a{0};
+  for (int i = 0; i < ENCODER_PPR; ++i) {
+    a.push_back(1);
+    a.push_back(0);
+  }
+  std::vector<float> fwd(a.size(), 0.5f);
+  std::vector<float> rev(a.size(), -0.5f);
+  TEST_ASSERT_EQUAL_INT32(ENCODER_TICKS_PER_REV, runSingle(a, fwd));
+  TEST_ASSERT_EQUAL_INT32(-ENCODER_TICKS_PER_REV, runSingle(a, rev));
+  // Ngắt lặp cùng mức (nảy) không đếm thêm
+  TEST_ASSERT_EQUAL_INT32(4, runSingle({0, 1, 1, 1, 0}, std::vector<float>(5, 0.5f)));
+  // Lệnh về 0 giữa chừng: giữ chiều lùi trước đó
+  TEST_ASSERT_EQUAL_INT32(-6, runSingle({0, 1, 0, 1}, {-0.5f, -0.5f, 0.0f, 0.0f}));
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_quadrature_forward_and_reverse);
@@ -123,5 +163,7 @@ int main(int, char**) {
   RUN_TEST(test_quadrature_table_is_antisymmetric);
   RUN_TEST(test_tick_delta_handles_counter_wraparound);
   RUN_TEST(test_ticks_to_radians);
+  RUN_TEST(test_direction_from_duty);
+  RUN_TEST(test_single_channel_matches_x4_units);
   return UNITY_END();
 }

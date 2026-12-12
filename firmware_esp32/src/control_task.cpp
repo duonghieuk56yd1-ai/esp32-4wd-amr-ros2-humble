@@ -234,6 +234,11 @@ void controlTask(void*) {
       }
     }
 
+    // Encoder một kênh: chiều đếm theo dấu lệnh motor (duty ~0 thì giữ chiều cũ)
+    for (int i = 0; i < 2; ++i) {
+      g_encoders[i].setDirection(amr::quad::directionFromDuty(duty[i], g_encoders[i].direction()));
+    }
+
 #if !USE_WHEEL_ENCODERS
     applied_duty[0] = duty[0];
     applied_duty[1] = duty[1];
@@ -268,8 +273,16 @@ void controlTask(void*) {
 
 void init() {
   g_motors.begin();  // motor về trạng thái an toàn trước mọi thứ khác
+#if ENCODER_LEFT_SINGLE_CHANNEL
+  g_encoders[0].beginSingleChannel(PIN_ENC_L_A);
+#else
   g_encoders[0].begin(PIN_ENC_L_A, PIN_ENC_L_B, ENCODER_LEFT_INVERTED != 0);
+#endif
+#if ENCODER_RIGHT_SINGLE_CHANNEL
+  g_encoders[1].beginSingleChannel(PIN_ENC_R_A);
+#else
   g_encoders[1].begin(PIN_ENC_R_A, PIN_ENC_R_B, ENCODER_RIGHT_INVERTED != 0);
+#endif
 }
 
 void start() {

@@ -33,6 +33,31 @@ void IRAM_ATTR QuadratureEncoder::isr(void* arg) {
   }
 }
 
+void IRAM_ATTR QuadratureEncoder::isrSingle(void* arg) {
+  QuadratureEncoder* self = static_cast<QuadratureEncoder*>(arg);
+  const uint8_t a = static_cast<uint8_t>(readPinFast(self->pin_a_));
+  if (a == self->state_) return;  // nảy/ngắt trùng: mức chưa đổi -> không đếm
+  self->state_ = a;
+  self->count_ = self->count_ + self->dir_ * amr::quad::kSingleChannelTicksPerEdge;
+}
+
+void QuadratureEncoder::beginSingleChannel(uint8_t pin_a) {
+  pin_a_ = pin_a;
+  pin_b_ = pin_a;
+  inverted_ = false;  // chiều lấy từ lệnh motor, đã đúng quy ước
+  single_ = true;
+  dir_ = 1;
+
+  pinMode(pin_a, pin_a >= 34 ? INPUT : INPUT_PULLUP);
+  delayMicroseconds(50);
+
+  count_ = 0;
+  errors_ = 0;
+  state_ = static_cast<uint8_t>(readPinFast(pin_a));
+
+  attachInterruptArg(digitalPinToInterrupt(pin_a), isrSingle, this, CHANGE);
+}
+
 void QuadratureEncoder::begin(uint8_t pin_a, uint8_t pin_b, bool inverted) {
   pin_a_ = pin_a;
   pin_b_ = pin_b;

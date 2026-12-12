@@ -25,6 +25,14 @@
 #define ENCODER_LEFT_INVERTED   0
 #define ENCODER_RIGHT_INVERTED  1
 
+// Encoder chỉ còn 1 kênh chạy (chip Hall kênh B hỏng). 1 = chỉ đếm kênh A
+// (chân PIN_ENC_*_A), mỗi cạnh tính 2 tick nên ENCODER_TICKS_PER_REV giữ nguyên;
+// chiều quay lấy theo dấu lệnh motor (lệnh tiến -> đếm dương), nên cờ
+// ENCODER_*_INVERTED của bánh đó không còn tác dụng. Bánh bị đẩy ngược bằng tay
+// lúc không có lệnh sẽ đếm sai chiều.
+#define ENCODER_LEFT_SINGLE_CHANNEL   0
+#define ENCODER_RIGHT_SINGLE_CHANNEL  1   // bánh phải: chip Hall kênh B (chân hàn 6) hỏng
+
 // ===========================================================================
 //  1b. CHẾ ĐỘ KHÔNG ENCODER (tạm thời, khi encoder chưa chạy)
 //  1 = bình thường: PID vận tốc + odometry từ encoder.

@@ -230,7 +230,7 @@ Macro `APP_LOG(tag, ...)` in một dòng `[millis][TAG] nội dung`. Các tag: `
 |---|---|---|
 | `test_kinematics` | 15 | động học thuận/nghịch, giới hạn tốc độ, odometry (đi thẳng, quay tại chỗ, cung tròn, vòng khép kín), chuỗi tick → odometry so với lời giải toán học |
 | `test_pid` | 15 | từng thành phần P/I/D, kẹp, chống tích luỹ, đổi tham số không giật, vòng kín với mô hình motor JGA25 |
-| `test_quadrature` | 6 | bảng giải mã, nảy cạnh, mất cạnh, 1 vòng = 1496 tick, tràn bộ đếm |
+| `test_quadrature` | 8 | bảng giải mã, nảy cạnh, mất cạnh, 1 vòng = 1496 tick, tràn bộ đếm; encoder một kênh (chiều theo lệnh motor) |
 | `test_scan_packet` | 10 | gom tia, bố cục header từng byte, đóng gói/giải mã, gói hỏng, gói do bộ mã hoá Python tạo |
 | `test_lds006` | 8 | giải mã gói LDS-006, tổng kiểm, bắt lại đầu gói, 1 vòng = 360 tia, cửa sổ gói lấy speed, gói "đứng yên" `5A A5` |
 | `test_open_loop` | 6 | chạy vòng hở khi không encoder: vùng chết, đối xứng tiến/lùi, kẹp duty, duty ↔ tốc độ ngược nhau, đầu vào lỗi |
@@ -299,7 +299,7 @@ Danh sách mã nguồn cần tải bằng `vcs import` để build micro-ROS Age
 
 * **Trên laptop:** `pio test -e native` (56 test firmware) và `colcon test` (87 test ROS).
 * **Trên GitHub** (`.github/workflows/ci.yml`), mỗi lần đẩy code:
-  * job `firmware`: cài PlatformIO, chạy 60 test, **build firmware ESP32** thật (cả chương trình thử `lds006_test`);
+  * job `firmware`: cài PlatformIO, chạy 62 test, **build firmware ESP32** thật (cả chương trình thử `lds006_test`);
   * job `ros2`: trong môi trường Ubuntu 22.04 + ROS 2 Humble, chạy đúng các bước của Buổi 01 (`vcs
     import`, `rosdep`, `colcon build`, `colcon test`).
 

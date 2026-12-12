@@ -302,7 +302,7 @@ pio test -e native
 | `test_kinematics` | động học vi sai thuận/nghịch, giới hạn tốc độ giữ độ cong, chuẩn hoá góc, odometry (thẳng, lùi, quay tại chỗ, cung tròn, vòng tròn khép kín, không phụ thuộc bước tích phân, liền mạch quanh ngưỡng RK2/cung tròn), chuỗi tick encoder → odometry so với nghiệm giải tích, giới hạn trong `robot_config.h` tự nhất quán |
 | `test_pid` | P/I/D, kẹp, anti-windup (I chỉ tích phân tới đúng biên bão hoà), D trên giá trị đo + lọc, đối xứng tiến/lùi, reset, đổi gain không giật, đầu vào NaN; vòng kín với mô hình motor JGA25 + encoder lượng tử hoá (bám đích, đảo chiều, chịu tải, hồi phục sau bão hoà) |
 | `test_scan_packet` | gom tia (đổi chiều quay, bù góc, quấn 360°, giữ điểm gần nhất, lọc tầm đo), bố cục header từng byte, đóng gói/giải mã, giới hạn MTU, gói hỏng/cắt cụt, giải mã gói do `amr_lidar_bridge/packet.py` tạo |
-| `test_quadrature` | bảng giải mã x4 (phản đối xứng, nảy cạnh, mất cạnh), 1 vòng bánh = 1496 tick, bộ đếm tràn 32 bit, tick → rad |
+| `test_quadrature` | bảng giải mã x4 (phản đối xứng, nảy cạnh, mất cạnh), 1 vòng bánh = 1496 tick, bộ đếm tràn 32 bit, tick → rad, encoder một kênh |
 | `test_lds006` | giải mã gói LDS-006 22 byte (gói ghi tay, tổng kiểm, chỉ số sai, gói báo sai tốc độ, mã khoảng cách không hợp lệ), bắt lại đầu gói sau rác/gói cụt/gói hỏng, 90 gói = đủ 360 tia, bộ PI điều tốc motor quét hội tụ với 2 mô hình motor, giới hạn duty và chống bão hoà, cửa sổ gói lấy speed `A6..F3`, gói "đứng yên" `5A A5` |
 
 ## Xử lý sự cố

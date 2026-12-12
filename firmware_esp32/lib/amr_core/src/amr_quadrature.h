@@ -53,6 +53,18 @@ constexpr int8_t delta(uint8_t code) {
   return code == kForward ? 1 : (code == kReverse ? -1 : 0);
 }
 
+// ---- Encoder chỉ còn MỘT kênh (A) -------------------------------------------
+// Mỗi cạnh lên/xuống của A tính 2 tick: 1 xung = 2 cạnh = 4 tick, giữ nguyên đơn
+// vị ENCODER_TICKS_PER_REV như giải mã x4 hai kênh.
+constexpr int32_t kSingleChannelTicksPerEdge = 2;
+
+// Một kênh không cho biết chiều quay -> lấy theo dấu duty đang ra lệnh cho motor
+// (đã ở quy ước "dương = bánh lăn về phía trước"). Duty ~0 (dừng, bánh trôi
+// theo quán tính) thì giữ chiều cũ.
+constexpr int8_t directionFromDuty(float duty, int8_t last, float eps = 1e-3f) {
+  return duty > eps ? 1 : (duty < -eps ? -1 : (last < 0 ? -1 : 1));
+}
+
 // Số tick đã đi giữa hai lần đọc bộ đếm 32 bit, đúng cả khi bộ đếm tràn
 // (INT32_MAX -> INT32_MIN) nhờ phép trừ không dấu.
 constexpr int32_t tickDelta(int32_t now, int32_t prev) {
